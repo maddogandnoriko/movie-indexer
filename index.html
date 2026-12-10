@@ -28,7 +28,7 @@
       <button id="exportCsvBtn" class="secondary" disabled>Download .CSV</button>
       <button id="undoBtn" class="undo-btn" style="display: none;">Undo Delete</button>
       <button id="clearBtn" class="danger" disabled>Clear List</button>
-      <button id="manualAddBtn" class="add-manual-btn">+ Add Title</button>
+      <button id="manualAddBtn" class="manual-btn">+ Add Title</button>
     </div>
 
     <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv" style="display: none;">
@@ -83,6 +83,38 @@
       </div>
       <div class="modal-footer">
         <button id="doneSettingsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+  <!-- Manual Add Modal -->
+  <div id="addModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Title Manually</h2>
+        <button id="closeAddBtn" class="close-modal-btn" title="Close">×</button>
+      </div>
+      <div class="setting-list">
+        <div>
+          <label for="manualTitleInput" style="display:block; margin-bottom:6px; font-weight:600;">Movie or Series Title</label>
+          <input type="text" id="manualTitleInput" placeholder="e.g., The Matrix (1999)" style="margin-bottom:0;">
+        </div>
+        <label>
+          <input type="checkbox" id="manualIsSeries">
+          <div>
+            This is a TV Series
+            <span class="setting-desc">Check to add season details</span>
+          </div>
+        </label>
+        <div id="manualSeriesFields" style="display:none; flex-direction:column; gap:10px;">
+          <div>
+            <label for="manualSeasonsInput" style="display:block; margin-bottom:4px; font-size:0.85rem;">Seasons Owned (optional)</label>
+            <input type="text" id="manualSeasonsInput" placeholder="e.g., S1-S3 or S1, S4" style="margin-bottom:0;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="gap:8px;">
+        <button id="cancelAddBtn" style="background:#3f3f46;">Cancel</button>
+        <button id="saveManualBtn" class="secondary">Add to List</button>
       </div>
     </div>
   </div>
