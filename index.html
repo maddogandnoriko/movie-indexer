@@ -86,14 +86,19 @@
       </div>
     </div>
   </div>
+  
   <!-- Manual Add Modal -->
   <div id="addModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Add Title Manually</h2>
+        <h2>Add Title</h2>
         <button id="closeAddBtn" class="close-modal-btn" title="Close">×</button>
       </div>
       <div class="setting-list">
+        <div>
+          <button type="button" id="pickSingleFileBtn" class="load-btn" style="width:100%;">📄 Choose Video File (Auto-Fill)</button>
+          <input type="file" id="singleVideoInput" accept="video/*,.mkv,.avi,.mov,.wmv,.flv,.webm,.m4v,.mpg,.mpeg,.ts,.vob,.iso" style="display:none;">
+        </div>
         <div>
           <label for="manualTitleInput" style="display:block; margin-bottom:6px; font-weight:600;">Movie or Series Title</label>
           <input type="text" id="manualTitleInput" placeholder="e.g., The Matrix (1999)" style="margin-bottom:0;">
