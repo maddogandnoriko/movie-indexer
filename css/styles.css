@@ -68,6 +68,9 @@ button.load-btn { background: #7c3aed; }
 button.secondary { background: #10b981; }
 button.undo-btn { background: #d97706; }
 button.danger { background: #dc2626; }
+button.manual-btn { 
+  background: #0284c7; 
+}
 
 .quick-filter {
   display: flex;
@@ -241,7 +244,4 @@ ul.simple-mode .title-text { font-weight: 400; }
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-}
-button.manual-btn { 
-  background: #0284c7; 
 }
