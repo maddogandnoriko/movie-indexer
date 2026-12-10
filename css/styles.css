@@ -242,3 +242,4 @@ ul.simple-mode .title-text { font-weight: 400; }
   display: flex;
   justify-content: flex-end;
 }
+button.manual-btn { background: #0284c7; }
