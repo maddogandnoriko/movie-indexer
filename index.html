@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <title>Movie & TV Library Indexer</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <div id="updateBanner">
+      <span>A new version of the app is ready!</span>
+      <button id="reloadAppBtn">Update Now</button>
+    </div>
+
+    <div class="header-row">
+      <h1>Movie & TV Library Indexer</h1>
+      <button id="openSettingsBtn" class="settings-btn" title="Settings">⚙️</button>
+    </div>
+    <p class="subtitle">Scan folders or load a saved <strong>.TXT / .CSV</strong> file.</p>
+
+    <div class="controls">
+      <button id="pickBtn">+ Add Folder</button>
+      <button id="loadBtn" class="load-btn">+ Load List (.TXT/.CSV)</button>
+      <button id="exportTxtBtn" class="secondary" disabled>Download .TXT</button>
+      <button id="exportCsvBtn" class="secondary" disabled>Download .CSV</button>
+      <button id="undoBtn" class="undo-btn" style="display: none;">Undo Delete</button>
+      <button id="clearBtn" class="danger" disabled>Clear List</button>
+    </div>
+
+    <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv" style="display: none;">
+
+    <div class="quick-filter">
+      <label><input type="checkbox" id="onlyNeedsRename"> Show only "Needs Rename"</label>
+      <label><input type="checkbox" id="onlyDuplicates"> Show only "Duplicates"</label>
+    </div>
+
+    <div id="status">Loading script...</div>
+    <input type="text" id="searchInput" placeholder="Search your library..." disabled>
+    <div id="alphaBar" class="alpha-bar"></div>
+    <ul id="movieList"></ul>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button id="closeSettingsBtn" class="close-modal-btn" title="Close">×</button>
+      </div>
+      <div class="setting-list">
+        <label>
+          <input type="checkbox" id="showDeleteBtns">
+          <div>
+            Show delete (×) buttons
+            <span class="setting-desc">Turn on to prune unwanted or duplicate videos from the list</span>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" id="simpleView">
+          <div>
+            Simple view
+            <span class="setting-desc">Hide folder paths for a clean straight list</span>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" id="groupSeries" checked>
+          <div>
+            Group TV series & show seasons
+            <span class="setting-desc">Collapse S01E01 episodes into single series entries</span>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" id="stripExt" checked>
+          <div>
+            Remove file extensions
+            <span class="setting-desc">Hide .mkv, .mp4, .avi when scanning folders</span>
+          </div>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button id="doneSettingsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
