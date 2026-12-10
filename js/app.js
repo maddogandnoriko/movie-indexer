@@ -64,6 +64,68 @@ settingsModal.onclick = function (e) {
   if (e.target === settingsModal) closeSettings();
 };
 
+
+var manualAddBtn = document.getElementById('manualAddBtn');
+var addModal = document.getElementById('addModal');
+var closeAddBtn = document.getElementById('closeAddBtn');
+var cancelAddBtn = document.getElementById('cancelAddBtn');
+var saveManualBtn = document.getElementById('saveManualBtn');
+var manualTitleInput = document.getElementById('manualTitleInput');
+var manualIsSeries = document.getElementById('manualIsSeries');
+var manualSeriesFields = document.getElementById('manualSeriesFields');
+var manualSeasonsInput = document.getElementById('manualSeasonsInput');
+
+manualAddBtn.onclick = function() {
+  manualTitleInput.value = '';
+  manualIsSeries.checked = false;
+  manualSeriesFields.style.display = 'none';
+  manualSeasonsInput.value = '';
+  addModal.classList.add('open');
+  setTimeout(function() { manualTitleInput.focus(); }, 50);
+};
+
+function closeAddModal() {
+  addModal.classList.remove('open');
+}
+
+closeAddBtn.onclick = closeAddModal;
+cancelAddBtn.onclick = closeAddModal;
+addModal.onclick = function(e) {
+  if (e.target === addModal) closeAddModal();
+};
+
+manualIsSeries.onchange = function() {
+  manualSeriesFields.style.display = manualIsSeries.checked ? 'flex' : 'none';
+};
+
+saveManualBtn.onclick = function() {
+  var title = manualTitleInput.value.trim();
+  if (!title) {
+    manualTitleInput.focus();
+    return;
+  }
+
+  var isTv = manualIsSeries.checked;
+  var seasons = isTv ? manualSeasonsInput.value.trim() : '';
+
+  importedItems.push({
+    title: title,
+    folder: 'Manual Entry',
+    isSeries: isTv,
+    needsRename: !isTv && RENAME_RE.test(title),
+    seasonsText: seasons,
+    count: 1
+  });
+
+  refreshAll();
+  closeAddModal();
+  statusEl.textContent = 'Added "' + title + '" to your library.';
+};
+
+manualTitleInput.onkeydown = function(e) {
+  if (e.key === 'Enter') saveManualBtn.onclick();
+};
+
 // Normalizes titles so "The Way (2021)" and "Way, The (2021)" produce the exact same key
 function getNormalizedKey(title) {
   var t = title.toLowerCase().trim();
