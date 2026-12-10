@@ -135,6 +135,27 @@ singleVideoInput.onchange = function(e) {
   }
 };
 
+// Helper to parse "S1-S3, S5" into a Set of numbers [1, 2, 3, 5]
+function parseSeasonNumbers(str) {
+  var set = new Set();
+  if (!str) return set;
+  var parts = str.split(',');
+  for (var i = 0; i < parts.length; i++) {
+    var range = parts[i].replace(/s/gi, '').trim().split(/[-–]/);
+    if (range.length === 2) {
+      var start = parseInt(range[0], 10);
+      var end = parseInt(range[1], 10);
+      if (!isNaN(start) && !isNaN(end)) {
+        for (var n = start; n <= end; n++) set.add(n);
+      }
+    } else if (range.length === 1) {
+      var single = parseInt(range[0], 10);
+      if (!isNaN(single)) set.add(single);
+    }
+  }
+  return set;
+}
+
 saveManualBtn.onclick = function() {
   var title = manualTitleInput.value.trim();
   if (!title) {
@@ -143,14 +164,68 @@ saveManualBtn.onclick = function() {
   }
 
   var isTv = manualIsSeries.checked;
-  var seasons = isTv ? manualSeasonsInput.value.trim() : '';
+  var newSeasons = isTv ? manualSeasonsInput.value.trim() : '';
+  var sourceTag = pickedSingleFileMode ? 'Single File' : 'Manual Entry';
 
+  if (isTv) {
+    var normKey = getNormalizedKey(title);
+    var existingShow = null;
+
+    // Look for an existing TV series with the same normalized name
+    for (var i = 0; i < processedItems.length; i++) {
+      if (processedItems[i].isSeries && getNormalizedKey(processedItems[i].title) === normKey) {
+        existingShow = processedItems[i];
+        break;
+      }
+    }
+
+    if (existingShow) {
+      // Merge old seasons + new seasons into a clean range (e.g., S1 + S2 -> S1-S2)
+      var combinedSet = parseSeasonNumbers(existingShow.seasonsText);
+      var addedSet = parseSeasonNumbers(newSeasons);
+      addedSet.forEach(function(num) { combinedSet.add(num); });
+
+      if (combinedSet.size > 0) {
+        existingShow.seasonsText = formatSeasons(combinedSet);
+      } else if (newSeasons) {
+        existingShow.seasonsText = existingShow.seasonsText
+          ? (existingShow.seasonsText + ', ' + newSeasons)
+          : newSeasons;
+      }
+
+      if (pickedSingleFileMode) {
+        existingShow.count = (existingShow.count || 1) + 1;
+      }
+
+      if (existingShow.folder && existingShow.folder.indexOf(sourceTag) === -1) {
+        existingShow.folder += ' + ' + sourceTag;
+      } else if (!existingShow.folder) {
+        existingShow.folder = sourceTag;
+      }
+
+      // Sync merged entry back into importedItems/rawFiles so refreshAll preserves it
+      rawFiles = rawFiles.filter(function(f) {
+        var m = f.cleanName.match(EP_RE);
+        if (!m) return true;
+        var showName = f.cleanName.slice(0, m.index).replace(/[._-]+$/, '').trim();
+        return getNormalizedKey(showName) !== normKey;
+      });
+      importedItems = processedItems.slice();
+
+      refreshAll();
+      closeAddModal();
+      statusEl.textContent = 'Merged into existing "' + existingShow.title + '" (' + (existingShow.seasonsText || 'updated') + ').';
+      return;
+    }
+  }
+
+  // Otherwise add as a brand-new movie or series
   importedItems.push({
     title: title,
-    folder: pickedSingleFileMode ? 'Single File' : 'Manual Entry',
+    folder: sourceTag,
     isSeries: isTv,
     needsRename: !isTv && RENAME_RE.test(title),
-    seasonsText: seasons,
+    seasonsText: newSeasons,
     count: 1
   });
 
@@ -158,6 +233,7 @@ saveManualBtn.onclick = function() {
   closeAddModal();
   statusEl.textContent = 'Added "' + title + '" to your library.';
 };
+
 
 manualTitleInput.onkeydown = function(e) {
   if (e.key === 'Enter') saveManualBtn.onclick();
