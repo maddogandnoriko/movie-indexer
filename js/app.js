@@ -64,18 +64,23 @@ settingsModal.onclick = function (e) {
   if (e.target === settingsModal) closeSettings();
 };
 
-
+// Manual Add Modal Start
 var manualAddBtn = document.getElementById('manualAddBtn');
 var addModal = document.getElementById('addModal');
 var closeAddBtn = document.getElementById('closeAddBtn');
 var cancelAddBtn = document.getElementById('cancelAddBtn');
 var saveManualBtn = document.getElementById('saveManualBtn');
+var pickSingleFileBtn = document.getElementById('pickSingleFileBtn');
+var singleVideoInput = document.getElementById('singleVideoInput');
 var manualTitleInput = document.getElementById('manualTitleInput');
 var manualIsSeries = document.getElementById('manualIsSeries');
 var manualSeriesFields = document.getElementById('manualSeriesFields');
 var manualSeasonsInput = document.getElementById('manualSeasonsInput');
 
+var pickedSingleFileMode = false;
+
 manualAddBtn.onclick = function() {
+  pickedSingleFileMode = false;
   manualTitleInput.value = '';
   manualIsSeries.checked = false;
   manualSeriesFields.style.display = 'none';
@@ -98,6 +103,38 @@ manualIsSeries.onchange = function() {
   manualSeriesFields.style.display = manualIsSeries.checked ? 'flex' : 'none';
 };
 
+pickSingleFileBtn.onclick = function() {
+  singleVideoInput.value = '';
+  singleVideoInput.click();
+};
+
+singleVideoInput.onchange = function(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+
+  var name = file.name;
+  var dot = name.lastIndexOf('.');
+  var cleanName = (dot !== -1 && stripExtCb.checked) ? name.slice(0, dot) : name;
+  var baseForMatch = (dot !== -1) ? name.slice(0, dot) : name;
+
+  pickedSingleFileMode = true;
+
+  var epMatch = groupSeriesCb.checked ? baseForMatch.match(EP_RE) : null;
+  if (epMatch) {
+    var showTitle = baseForMatch.slice(0, epMatch.index).replace(/[._-]+$/, '').trim();
+    var sNum = parseInt(epMatch[1] || epMatch[2], 10);
+    manualTitleInput.value = showTitle;
+    manualIsSeries.checked = true;
+    manualSeriesFields.style.display = 'flex';
+    manualSeasonsInput.value = !isNaN(sNum) ? ('S' + sNum) : '';
+  } else {
+    manualTitleInput.value = cleanName;
+    manualIsSeries.checked = false;
+    manualSeriesFields.style.display = 'none';
+    manualSeasonsInput.value = '';
+  }
+};
+
 saveManualBtn.onclick = function() {
   var title = manualTitleInput.value.trim();
   if (!title) {
@@ -110,7 +147,7 @@ saveManualBtn.onclick = function() {
 
   importedItems.push({
     title: title,
-    folder: 'Manual Entry',
+    folder: pickedSingleFileMode ? 'Single File' : 'Manual Entry',
     isSeries: isTv,
     needsRename: !isTv && RENAME_RE.test(title),
     seasonsText: seasons,
@@ -125,6 +162,14 @@ saveManualBtn.onclick = function() {
 manualTitleInput.onkeydown = function(e) {
   if (e.key === 'Enter') saveManualBtn.onclick();
 };
+
+// Manual add modal End
+
+
+
+
+
+
 
 // Normalizes titles so "The Way (2021)" and "Way, The (2021)" produce the exact same key
 function getNormalizedKey(title) {
