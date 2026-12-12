@@ -1,11 +1,11 @@
 // version # = 'MAJOR.Minor.patch'
-const CACHE_VERSION = '0.11.2';
+const CACHE_VERSION = '0.12.0';
 const CACHE_NAME = 'media-indexer-' + CACHE_VERSION;
 
 const ASSETS = [
   './',
   './index.html',
-  './css/styles.css',
+  './css/style.css',
   './js/app.js',
   './manifest.json',
   './icon.png'
