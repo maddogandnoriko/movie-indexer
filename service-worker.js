@@ -1,4 +1,4 @@
-const CACHE_VERSION = '0.1.0';
+const CACHE_VERSION = '0.11.0';
 const CACHE_NAME = 'media-indexer-' + CACHE_VERSION;
 
 const ASSETS = [
