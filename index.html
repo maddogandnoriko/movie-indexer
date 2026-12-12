@@ -87,15 +87,15 @@
     </div>
   </div>
   
-  <!-- Manual Add Modal -->
+  <!-- Add / Edit Title Modal -->
   <div id="addModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Add Title</h2>
+        <h2 id="addModalTitle">Add Title</h2>
         <button id="closeAddBtn" class="close-modal-btn" title="Close">×</button>
       </div>
       <div class="setting-list">
-        <div>
+        <div id="singleFilePickerRow">
           <button type="button" id="pickSingleFileBtn" class="load-btn" style="width:100%;">📄 Choose Video File (Auto-Fill)</button>
           <input type="file" id="singleVideoInput" accept="video/*,.mkv,.avi,.mov,.wmv,.flv,.webm,.m4v,.mpg,.mpeg,.ts,.vob,.iso" style="display:none;">
         </div>
@@ -115,11 +115,15 @@
             <label for="manualSeasonsInput" style="display:block; margin-bottom:4px; font-size:0.85rem;">Seasons Owned (optional)</label>
             <input type="text" id="manualSeasonsInput" placeholder="e.g., S1-S3 or S1, S4" style="margin-bottom:0;">
           </div>
+          <div>
+            <label for="manualEpCountInput" style="display:block; margin-bottom:4px; font-size:0.85rem;">Episode Count</label>
+            <input type="number" id="manualEpCountInput" min="1" value="1" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #333; background:#121212; color:white; font-size:1rem;">
+          </div>
         </div>
       </div>
       <div class="modal-footer" style="gap:8px;">
         <button id="cancelAddBtn" style="background:#3f3f46;">Cancel</button>
-        <button id="saveManualBtn" class="secondary">Add to List</button>
+        <button id="saveManualBtn" class="secondary">Save</button>
       </div>
     </div>
   </div>
