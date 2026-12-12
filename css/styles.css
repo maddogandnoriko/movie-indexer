@@ -248,3 +248,29 @@ ul.simple-mode .title-text { font-weight: 400; }
   display: flex;
   justify-content: flex-end;
 }
+
+.tab-bar {
+  display: flex; 
+  gap: 8px; 
+  margin-bottom: 14px;
+}
+
+.tab-btn {
+  flex: 1; 
+  background: #1e1e1e; 
+  border: 1px solid #333; 
+  color: #aaa;
+}
+
+.tab-btn.active {
+  background: #2563eb; 
+  border-color: #3b82f6; 
+  color: #fff;
+}
+
+.got-it-btn {
+  background: #059669; 
+  font-size: 0.75rem; 
+  padding: 3px 8px; 
+  border-radius: 4px;
+}
