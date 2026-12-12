@@ -21,6 +21,8 @@
     </div>
     <p class="subtitle">Scan folders or load a saved <strong>.TXT / .CSV</strong> file.</p>
 
+    <button id="tabOwnedBtn" class="tab-btn active">Owned Library</button> and <button id="tabWishBtn" class="tab-btn">Wishlist</button>.
+    
     <div class="controls">
       <button id="pickBtn">+ Add Folder</button>
       <button id="manualAddBtn" class="manual-btn">+ Add Title</button>
@@ -103,6 +105,19 @@
           <label for="manualTitleInput" style="display:block; margin-bottom:6px; font-weight:600;">Movie or Series Title</label>
           <input type="text" id="manualTitleInput" placeholder="e.g., The Matrix (1999)" style="margin-bottom:0;">
         </div>
+
+
+        
+        <label>
+          <input type="checkbox" id="manualIsWish">
+          <div>
+            Add to Wishlist (Looking For)
+            <span class="setting-desc">????</span>
+          </div>
+        </label>
+
+        
+        
         <label>
           <input type="checkbox" id="manualIsSeries">
           <div>
