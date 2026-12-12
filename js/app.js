@@ -64,9 +64,11 @@ settingsModal.onclick = function (e) {
   if (e.target === settingsModal) closeSettings();
 };
 
-// Manual Add Modal Start
+/* Manual Add Modal Start */
 var manualAddBtn = document.getElementById('manualAddBtn');
 var addModal = document.getElementById('addModal');
+var addModalTitle = document.getElementById('addModalTitle');
+var singleFilePickerRow = document.getElementById('singleFilePickerRow');
 var closeAddBtn = document.getElementById('closeAddBtn');
 var cancelAddBtn = document.getElementById('cancelAddBtn');
 var saveManualBtn = document.getElementById('saveManualBtn');
@@ -76,21 +78,44 @@ var manualTitleInput = document.getElementById('manualTitleInput');
 var manualIsSeries = document.getElementById('manualIsSeries');
 var manualSeriesFields = document.getElementById('manualSeriesFields');
 var manualSeasonsInput = document.getElementById('manualSeasonsInput');
+var manualEpCountInput = document.getElementById('manualEpCountInput');
 
 var pickedSingleFileMode = false;
+var editingItem = null;
 
 manualAddBtn.onclick = function() {
+  editingItem = null;
   pickedSingleFileMode = false;
+  addModalTitle.textContent = 'Add Title';
+  saveManualBtn.textContent = 'Add to List';
+  singleFilePickerRow.style.display = 'block';
   manualTitleInput.value = '';
   manualIsSeries.checked = false;
   manualSeriesFields.style.display = 'none';
   manualSeasonsInput.value = '';
+  manualEpCountInput.value = '1';
   addModal.classList.add('open');
   setTimeout(function() { manualTitleInput.focus(); }, 50);
 };
 
+function openEditModal(item) {
+  editingItem = item;
+  pickedSingleFileMode = false;
+  addModalTitle.textContent = 'Edit Title';
+  saveManualBtn.textContent = 'Save Changes';
+  singleFilePickerRow.style.display = 'none';
+  manualTitleInput.value = item.title;
+  manualIsSeries.checked = !!item.isSeries;
+  manualSeriesFields.style.display = item.isSeries ? 'flex' : 'none';
+  manualSeasonsInput.value = item.seasonsText || '';
+  manualEpCountInput.value = item.count || 1;
+  addModal.classList.add('open');
+  setTimeout(function() { manualTitleInput.focus(); }, 50);
+}
+
 function closeAddModal() {
   addModal.classList.remove('open');
+  editingItem = null;
 }
 
 closeAddBtn.onclick = closeAddModal;
@@ -127,15 +152,16 @@ singleVideoInput.onchange = function(e) {
     manualIsSeries.checked = true;
     manualSeriesFields.style.display = 'flex';
     manualSeasonsInput.value = !isNaN(sNum) ? ('S' + sNum) : '';
+    manualEpCountInput.value = '1';
   } else {
     manualTitleInput.value = cleanName;
     manualIsSeries.checked = false;
     manualSeriesFields.style.display = 'none';
     manualSeasonsInput.value = '';
+    manualEpCountInput.value = '1';
   }
 };
 
-// Helper to parse "S1-S3, S5" into a Set of numbers [1, 2, 3, 5]
 function parseSeasonNumbers(str) {
   var set = new Set();
   if (!str) return set;
@@ -165,13 +191,43 @@ saveManualBtn.onclick = function() {
 
   var isTv = manualIsSeries.checked;
   var newSeasons = isTv ? manualSeasonsInput.value.trim() : '';
+  var epCount = isTv ? (parseInt(manualEpCountInput.value, 10) || 1) : 1;
+
+  // MODE 1: Editing an existing entry
+  if (editingItem) {
+    var oldTitleLower = editingItem.title.toLowerCase();
+
+    // Remove matching scanned rawFiles so refreshAll() keeps our edited entry
+    rawFiles = rawFiles.filter(function(f) {
+      if (f.cleanName.toLowerCase() === oldTitleLower || f.rawName.toLowerCase() === oldTitleLower) return false;
+      var m = f.cleanName.match(EP_RE);
+      if (m) {
+        var sTitle = f.cleanName.slice(0, m.index).replace(/[._-]+$/, '').trim().toLowerCase();
+        if (sTitle === oldTitleLower) return false;
+      }
+      return true;
+    });
+
+    editingItem.title = title;
+    editingItem.isSeries = isTv;
+    editingItem.needsRename = !isTv && RENAME_RE.test(title);
+    editingItem.seasonsText = newSeasons;
+    editingItem.count = epCount;
+
+    importedItems = processedItems.slice();
+    refreshAll();
+    closeAddModal();
+    statusEl.textContent = 'Updated "' + title + '".';
+    return;
+  }
+
+  // MODE 2: Adding a new entry (with auto-merge for existing TV series)
   var sourceTag = pickedSingleFileMode ? 'Single File' : 'Manual Entry';
 
   if (isTv) {
     var normKey = getNormalizedKey(title);
     var existingShow = null;
 
-    // Look for an existing TV series with the same normalized name
     for (var i = 0; i < processedItems.length; i++) {
       if (processedItems[i].isSeries && getNormalizedKey(processedItems[i].title) === normKey) {
         existingShow = processedItems[i];
@@ -180,7 +236,6 @@ saveManualBtn.onclick = function() {
     }
 
     if (existingShow) {
-      // Merge old seasons + new seasons into a clean range (e.g., S1 + S2 -> S1-S2)
       var combinedSet = parseSeasonNumbers(existingShow.seasonsText);
       var addedSet = parseSeasonNumbers(newSeasons);
       addedSet.forEach(function(num) { combinedSet.add(num); });
@@ -203,7 +258,6 @@ saveManualBtn.onclick = function() {
         existingShow.folder = sourceTag;
       }
 
-      // Sync merged entry back into importedItems/rawFiles so refreshAll preserves it
       rawFiles = rawFiles.filter(function(f) {
         var m = f.cleanName.match(EP_RE);
         if (!m) return true;
@@ -219,14 +273,13 @@ saveManualBtn.onclick = function() {
     }
   }
 
-  // Otherwise add as a brand-new movie or series
   importedItems.push({
     title: title,
     folder: sourceTag,
     isSeries: isTv,
     needsRename: !isTv && RENAME_RE.test(title),
     seasonsText: newSeasons,
-    count: 1
+    count: epCount
   });
 
   refreshAll();
@@ -234,17 +287,11 @@ saveManualBtn.onclick = function() {
   statusEl.textContent = 'Added "' + title + '" to your library.';
 };
 
-
 manualTitleInput.onkeydown = function(e) {
   if (e.key === 'Enter') saveManualBtn.onclick();
 };
 
-// Manual add modal End
-
-
-
-
-
+/* Manual Add Modal End */
 
 
 // Normalizes titles so "The Way (2021)" and "Way, The (2021)" produce the exact same key
@@ -695,6 +742,10 @@ function renderList() {
       var tSpan = document.createElement("span");
       tSpan.className = "title-text";
       tSpan.textContent = it.title;
+      tSpan.title = 'Tap to edit';
+      tSpan.onclick = function() {
+        openEditModal(it);
+      };
       li.appendChild(tSpan);
       if (it.isDuplicate) {
         var dBadge = document.createElement("span");
