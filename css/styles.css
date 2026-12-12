@@ -151,6 +151,9 @@ ul.simple-mode .title-text { font-weight: 400; }
 .rename-badge { font-size: 0.75rem; background: #7f1d1d; color: #fca5a5; border: 1px solid #b91c1c; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
 .dup-badge { font-size: 0.75rem; background: #78350f; color: #fde68a; border: 1px solid #d97706; padding: 1px 7px; border-radius: 4px; font-weight: 600; }
 
+.title-text { font-weight: 500; cursor: pointer; }
+.title-text:active { color: #60a5fa; text-decoration: underline; }
+
 .item-actions {
   margin-left: auto;
   display: flex;
