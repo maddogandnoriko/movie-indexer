@@ -1,419 +1,811 @@
-var VIDEO_EXTS = {
-  '.mp4':1, '.mkv':1, '.avi':1, '.mov':1, '.wmv':1, '.flv':1,
-  '.webm':1, '.m4v':1, '.mpg':1, '.mpeg':1, '.ts':1, '.vob':1, '.iso':1
-};
+(() => {
+  "use strict";
 
-var EP_RE = new RegExp('[\\s._-]+(?:s(\\d{1,2})e\\d{1,3}(?:e\\d{1,3})*|(\\d{1,2})x\\d{1,3}).*$', 'i');
-var RENAME_RE = new RegExp('(?:[\\s._-]+(?:e|ep|episode)\\s*\\d{1,3}(?:[\\s._-]|$)|[\\s._]+-\\s*\\d{2,3}(?:[\\s._-]|$))', 'i');
-var STRIP_EP_RE = new RegExp('(?:[\\s._-]+(?:e|ep|episode)\\s*\\d{1,3}|[\\s._]+-\\s*\\d{2,3}).*$', 'i');
+  const STORAGE_KEY = "savedMediaLibrary";
+  const SETTINGS_KEY = "mediaIndexerSettings";
+  const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
-var rawFiles = [];
-var importedItems = [];
-var processedItems = [];
-var deletedStack = [];
-var currentTab = 'owned'; // 'owned' or 'wish'
-
-var tabOwnedBtn = document.getElementById('tabOwnedBtn');
-var tabWishBtn = document.getElementById('tabWishBtn');
-
-var pickBtn = document.getElementById('pickBtn');
-var loadBtn = document.getElementById('loadBtn');
-var fileInput = document.getElementById('fileInput');
-var exportTxtBtn = document.getElementById('exportTxtBtn');
-var exportCsvBtn = document.getElementById('exportCsvBtn');
-var undoBtn = document.getElementById('undoBtn');
-var clearBtn = document.getElementById('clearBtn');
-
-var openSettingsBtn = document.getElementById('openSettingsBtn');
-var closeSettingsBtn = document.getElementById('closeSettingsBtn');
-var doneSettingsBtn = document.getElementById('doneSettingsBtn');
-var settingsModal = document.getElementById('settingsModal');
-
-var showDeleteCb = document.getElementById('showDeleteBtns');
-var simpleViewCb = document.getElementById('simpleView');
-var groupSeriesCb = document.getElementById('groupSeries');
-var stripExtCb = document.getElementById('stripExt');
-var onlyRenameCb = document.getElementById('onlyNeedsRename');
-var onlyDupCb = document.getElementById('onlyDuplicates');
-
-var statusEl = document.getElementById('status');
-var searchInput = document.getElementById('searchInput');
-var alphaBarEl = document.getElementById('alphaBar');
-var movieListEl = document.getElementById('movieList');
-
-statusEl.textContent = 'Ready. Tap "+ Add Folder" or "+ Load List" to begin.';
-
-// Tab switching
-tabOwnedBtn.onclick = function() {
-  currentTab = 'owned';
-  tabOwnedBtn.classList.add('active');
-  tabWishBtn.classList.remove('active');
-  renderList();
-};
-
-tabWishBtn.onclick = function() {
-  currentTab = 'wish';
-  tabWishBtn.classList.add('active');
-  tabOwnedBtn.classList.remove('active');
-  renderList();
-};
-
-// Settings modal
-openSettingsBtn.onclick = function() { settingsModal.classList.add('open'); };
-function closeSettings() { settingsModal.classList.remove('open'); }
-closeSettingsBtn.onclick = closeSettings;
-doneSettingsBtn.onclick = closeSettings;
-settingsModal.onclick = function(e) { if (e.target === settingsModal) closeSettings(); };
-
-function getNormalizedKey(title) {
-  var t = title.toLowerCase().trim();
-  t = t.replace(/,\s*(the|a|an)(?=(\s*\(\d{4}\)|\s*\[\d{4}\]|\s*$))/i, '');
-  t = t.replace(/^(the|a|an)\s+/i, '');
-  t = t.replace(/[._:,'"-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return t;
-}
-
-function getJumpLetter(title) {
-  var clean = title.trim().replace(/^(the|a|an)\s+/i, '');
-  var ch = clean.charAt(0).toUpperCase();
-  return (ch >= 'A' && ch <= 'Z') ? ch : '#';
-}
-
-function parseCsvLine(line) {
-  var res = [], cur = '', inQ = false;
-  for (var i = 0; i < line.length; i++) {
-    var ch = line.charAt(i);
-    if (inQ) {
-      if (ch === '"' && line.charAt(i + 1) === '"') { cur += '"'; i++; }
-      else if (ch === '"') { inQ = false; }
-      else { cur += ch; }
-    } else {
-      if (ch === '"') { inQ = true; }
-      else if (ch === ',') { res.push(cur.trim()); cur = ''; }
-      else { cur += ch; }
-    }
-  }
-  res.push(cur.trim());
-  return res;
-}
-
-function parseTxtLine(ln) {
-  var isWish = false;
-  if (ln.slice(-10).toLowerCase() === '[wishlist]') {
-    isWish = true;
-    ln = ln.slice(0, -10).trim();
-  }
-
-  var idx = ln.lastIndexOf('[TV Series');
-  if (idx !== -1 && ln.slice(-1) === ']') {
-    var baseTitle = ln.slice(0, idx).trim();
-    var inside = ln.slice(idx + 10, -1).trim();
-    var parts = inside.split(/\||•/).map(function(p) { return p.trim(); }).filter(Boolean);
-    var seasons = '';
-    var epCount = 1;
-    for (var i = 0; i < parts.length; i++) {
-      var epMatch = parts[i].match(/(\d+)\s*eps/i);
-      if (epMatch) epCount = parseInt(epMatch[1], 10);
-      else seasons = parts[i].replace(/^-+\s*/, '').trim();
-    }
-    return {
-      title: baseTitle,
-      isSeries: true,
-      isWishlist: isWish,
-      needsRename: false,
-      seasonsText: seasons,
-      count: epCount,
-      folder: ''
-    };
-  }
-
-  var rm = ln.match(/^(.*?)\s*\[Needs Rename\]$/i);
-  if (rm) {
-    return {
-      title: rm[1].trim(),
-      isSeries: false,
-      isWishlist: isWish,
-      needsRename: true,
-      seasonsText: '',
-      count: 1,
-      folder: ''
-    };
-  }
-
-  return {
-    title: ln,
-    isSeries: false,
-    isWishlist: isWish,
-    needsRename: !isWish && RENAME_RE.test(ln),
-    seasonsText: '',
-    count: 1,
-    folder: ''
+  const DEFAULT_SETTINGS = {
+    showDelete: true,
+    simpleView: false,
+    groupTv: true,
+    stripExt: true
   };
-}
 
-function formatSeasons(setObj) {
-  var nums = Array.from(setObj).sort(function(a, b) { return a - b; });
-  if (!nums.length) return '';
-  var out = [], start = nums[0], end = nums[0];
-  for (var i = 1; i < nums.length; i++) {
-    if (nums[i] === end + 1) { end = nums[i]; }
-    else {
-      out.push(start === end ? 'S' + start : 'S' + start + '-S' + end);
-      start = end = nums[i];
+  let state = {
+    items: [],
+    activeTab: "owned", // "owned" | "wishlist"
+    searchQuery: "",
+    onlyNeedsRename: false,
+    onlyDuplicates: false,
+    lastDeleted: null,
+    settings: { ...DEFAULT_SETTINGS }
+  };
+
+  const dom = {};
+
+  function cacheDom() {
+    const ids = [
+      "openAddBtn",
+      "openSettingsBtn",
+      "tabOwned",
+      "tabWishlist",
+      "ownedCount",
+      "wishlistCount",
+      "searchInput",
+      "scanFolderBtn",
+      "fileInput",
+      "ownedFilters",
+      "filterNeedsRename",
+      "filterDuplicates",
+      "undoDeleteBtn",
+      "libraryContainer",
+      "azBar",
+      "editModal",
+      "editModalTitle",
+      "closeEditModal",
+      "cancelEditBtn",
+      "editForm",
+      "editId",
+      "editStatus",
+      "editType",
+      "editTitle",
+      "editYear",
+      "tvFields",
+      "editSeasons",
+      "editEpisodes",
+      "editPath",
+      "settingsModal",
+      "closeSettingsModal",
+      "saveSettingsBtn",
+      "settingShowDelete",
+      "settingSimpleView",
+      "settingGroupTv",
+      "settingStripExt"
+    ];
+
+    for (const id of ids) {
+      dom[id] = document.getElementById(id);
     }
   }
-  out.push(start === end ? 'S' + start : 'S' + start + '-S' + end);
-  return out.join(', ');
-}
 
-function extractBaseSeriesTitle(title) {
-  var m = title.match(STRIP_EP_RE);
-  if (m && m.index > 0) return title.slice(0, m.index).replace(/[._-]+$/, '').trim();
-  return title.trim();
-}
+  function makeId() {
+    return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
 
-async function scanDirectory(dirHandle, path, seen) {
-  for await (var entry of dirHandle.values()) {
-    if (entry.kind === 'file') {
-      var name = entry.name;
-      var dot = name.lastIndexOf('.');
-      if (dot !== -1 && VIDEO_EXTS[name.slice(dot).toLowerCase()]) {
-        var key = (path + '/' + name).toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          rawFiles.push({ rawName: name, cleanName: name.slice(0, dot), folder: path });
-          if (rawFiles.length % 50 === 0) {
-            statusEl.textContent = 'Scanning... ' + rawFiles.length + ' files found...';
-          }
+  function loadState() {
+    try {
+      const rawItems = localStorage.getItem(STORAGE_KEY);
+      if (rawItems) {
+        const parsed = JSON.parse(rawItems);
+        if (Array.isArray(parsed)) {
+          state.items = parsed.map((item) => ({
+            id: item.id || makeId(),
+            status: item.status === "wishlist" ? "wishlist" : "owned",
+            type: item.type === "tv" ? "tv" : "movie",
+            title: String(item.title || "").trim(),
+            year: item.year ? String(item.year).trim() : "",
+            seasons: Array.isArray(item.seasons) ? item.seasons : parseSeasonInput(item.seasons || ""),
+            episodes: Number(item.episodes) > 0 ? Number(item.episodes) : 0,
+            path: item.path ? String(item.path) : "",
+            needsRename: Boolean(item.needsRename)
+          }));
         }
       }
-    } else if (entry.kind === 'directory') {
-      if (entry.name.charAt(0) !== '.' && entry.name.charAt(0) !== '$') {
-        await scanDirectory(entry, path + '/' + entry.name, seen);
+    } catch (err) {
+      console.error("Failed to load library:", err);
+    }
+
+    try {
+      const rawSettings = localStorage.getItem(SETTINGS_KEY);
+      if (rawSettings) {
+        state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawSettings) };
+      }
+    } catch (err) {
+      console.error("Failed to load settings:", err);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    } catch (err) {
+      console.error("Failed to save state:", err);
+    }
+  }
+
+  function stripExtension(name) {
+    return name.replace(VIDEO_EXT_RE, "");
+  }
+
+  function normalizeTitleForKey(title) {
+    let clean = stripExtension(String(title || ""))
+      .replace(/\(?\b(19|20)\d{2}\b\)?/g, " ")
+      .replace(/\bS\d{1,2}E\d{1,2}\b/gi, " ")
+      .replace(/\b\d{1,2}x\d{1,2}\b/gi, " ")
+      .replace(/\bE\d{1,2}\b/gi, " ")
+      .replace(/[,_\-.]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Normalize trailing ", The", ", A", ", An" -> leading article
+    const trailingMatch = clean.match(/^(.*?),\s*(the|a|an)$/i);
+    if (trailingMatch) {
+      clean = `${trailingMatch[2]} ${trailingMatch[1]}`.trim();
+    }
+
+    return clean.toLowerCase();
+  }
+
+  function sortKeyTitle(title) {
+    return String(title || "")
+      .trim()
+      .replace(/^(the|a|an)\s+/i, "")
+      .toLowerCase();
+  }
+
+  function parseSeasonInput(input) {
+    if (Array.isArray(input)) {
+      return input.map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
+    }
+    const nums = new Set();
+    const parts = String(input || "").split(",");
+    for (const part of parts) {
+      const trimmed = part.trim();
+      const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (rangeMatch) {
+        const start = Number(rangeMatch[1]);
+        const end = Number(rangeMatch[2]);
+        if (start > 0 && end >= start && end - start <= 100) {
+          for (let s = start; s <= end; s++) nums.add(s);
+        }
+      } else if (/^\d+$/.test(trimmed)) {
+        const n = Number(trimmed);
+        if (n > 0) nums.add(n);
       }
     }
+    return Array.from(nums).sort((a, b) => a - b);
   }
-}
 
-function flagDuplicates(items) {
-  var counts = new Map();
-  for (var i = 0; i < items.length; i++) {
-    if (items[i].isWishlist) {
-      items[i].isDuplicate = false;
-      continue;
-    }
-    var k = getNormalizedKey(items[i].title) + '|' + (items[i].isSeries ? 'tv' : 'mv');
-    counts.set(k, (counts.get(k) || 0) + 1);
-  }
-  for (var j = 0; j < items.length; j++) {
-    if (!items[j].isWishlist) {
-      var k2 = getNormalizedKey(items[j].title) + '|' + (items[j].isSeries ? 'tv' : 'mv');
-      items[j].isDuplicate = counts.get(k2) > 1;
-    }
-  }
-}
+  function formatSeasonRange(seasons) {
+    const list = Array.isArray(seasons) ? [...seasons].sort((a, b) => a - b) : [];
+    if (!list.length) return "";
+    const ranges = [];
+    let start = list[0];
+    let prev = list[0];
 
-function buildList() {
-  var group = groupSeriesCb.checked;
-  var strip = stripExtCb.checked;
-  var scanned = [];
-  var seasonTrimRe = new RegExp('/(season|series|s)\\s*\\d+$', 'i');
-
-  if (!group) {
-    scanned = rawFiles.map(function(f) {
-      return {
-        title: strip ? f.cleanName : f.rawName,
-        folder: f.folder,
-        isSeries: false,
-        isWishlist: false,
-        needsRename: !EP_RE.test(f.cleanName) && RENAME_RE.test(f.cleanName),
-        seasonsText: '',
-        count: 1
-      };
-    });
-  } else {
-    var sMap = new Map();
-    var movies = [];
-    for (var i = 0; i < rawFiles.length; i++) {
-      var f = rawFiles[i];
-      var m = f.cleanName.match(EP_RE);
-      if (m) {
-        var show = f.cleanName.slice(0, m.index).replace(/[._-]+$/, '').trim();
-        var sNum = parseInt(m[1] || m[2], 10);
-        var key = show.toLowerCase();
-        var cleanDir = f.folder.replace(seasonTrimRe, '');
-        if (!sMap.has(key)) {
-          var sSet = new Set();
-          if (!isNaN(sNum)) sSet.add(sNum);
-          sMap.set(key, { title: show, folder: cleanDir, seasons: sSet, count: 1 });
-        } else {
-          var ex = sMap.get(key);
-          ex.count++;
-          if (!isNaN(sNum)) ex.seasons.add(sNum);
-          if (ex.folder.indexOf(cleanDir) === -1) ex.folder += ' + ' + cleanDir;
-        }
+    for (let i = 1; i <= list.length; i++) {
+      const curr = list[i];
+      if (curr === prev + 1) {
+        prev = curr;
       } else {
-        movies.push({
-          title: strip ? f.cleanName : f.rawName,
-          folder: f.folder,
-          isSeries: false,
-          isWishlist: false,
-          needsRename: RENAME_RE.test(f.cleanName),
-          seasonsText: '',
-          count: 1
-        });
+        ranges.push(start === prev ? `S${start}` : `S${start}-S${prev}`);
+        start = curr;
+        prev = curr;
       }
     }
-    var seriesArr = Array.from(sMap.values()).map(function(s) {
+    return ranges.join(", ");
+  }
+
+  function parseMediaName(rawName, relativePath = "") {
+    const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
+    const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
+    const year = yearMatch ? yearMatch[1] : "";
+
+    const sxeMatch = cleanedBase.match(/^(.*?)[.\s\-_]+S(\d{1,2})E(\d{1,2})/i);
+    const xMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(\d{1,2})x(\d{1,2})/i);
+    const orphanEpMatch = cleanedBase.match(/^(.*?)\s*-\s*E(\d{1,2})\b/i);
+
+    if (sxeMatch || xMatch) {
+      const match = sxeMatch || xMatch;
+      const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
+      const seasonNum = Number(match[2]);
       return {
-        title: s.title,
-        folder: s.folder,
-        isSeries: true,
-        isWishlist: false,
-        needsRename: false,
-        seasonsText: formatSeasons(s.seasons),
-        count: s.count
+        id: makeId(),
+        status: "owned",
+        type: "tv",
+        title: showTitle,
+        year,
+        seasons: seasonNum > 0 ? [seasonNum] : [],
+        episodes: 1,
+        path: relativePath || rawName,
+        needsRename: false
       };
-    });
-    scanned = movies.concat(seriesArr);
+    }
+
+    if (orphanEpMatch) {
+      const showTitle = orphanEpMatch[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
+      return {
+        id: makeId(),
+        status: "owned",
+        type: "tv",
+        title: showTitle,
+        year,
+        seasons: [],
+        episodes: 1,
+        path: relativePath || rawName,
+        needsRename: true
+      };
+    }
+
+    const movieTitle = cleanedBase
+      .replace(/\(?\b(?:19|20)\d{2}\b\)?/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim() || cleanedBase;
+
+    return {
+      id: makeId(),
+      status: "owned",
+      type: "movie",
+      title: movieTitle,
+      year,
+      seasons: [],
+      episodes: 0,
+      path: relativePath || rawName,
+      needsRename: false
+    };
   }
 
-  var combined = importedItems.concat(scanned);
-  var uMap = new Map();
-  for (var j = 0; j < combined.length; j++) {
-    var it = combined[j];
-    var uKey = it.title.toLowerCase() + '|' + (it.isSeries ? 'tv' : 'mv') + '|' + (it.isWishlist ? 'w' : 'o') + '|' + (it.folder || '').toLowerCase();
-    if (!uMap.has(uKey)) {
-      uMap.set(uKey, Object.assign({}, it));
-    } else {
-      var prev = uMap.get(uKey);
-      if (it.isSeries) {
-        prev.count = Math.max(prev.count, it.count);
-        if (!prev.seasonsText && it.seasonsText) prev.seasonsText = it.seasonsText;
+  function mergeOrAddEntry(incoming) {
+    if (incoming.type === "tv" && incoming.status === "owned") {
+      const key = normalizeTitleForKey(incoming.title);
+      const existingTv = state.items.find(
+        (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+      );
+      if (existingTv) {
+        const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
+        existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+        existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(incoming.episodes) || 1);
+        if (!existingTv.year && incoming.year) existingTv.year = incoming.year;
+        if (incoming.needsRename) existingTv.needsRename = true;
+        return existingTv;
       }
-      if (it.needsRename) prev.needsRename = true;
+    }
+
+    state.items.push(incoming);
+    return incoming;
+  }
+
+  function markFixed(itemId) {
+    const target = state.items.find((it) => it.id === itemId);
+    if (!target) return;
+
+    const key = normalizeTitleForKey(target.title);
+    const matching = state.items.filter(
+      (it) => it.status === target.status && normalizeTitleForKey(it.title) === key
+    );
+
+    const allSeasons = new Set(target.seasons || []);
+    let totalEpisodes = 0;
+
+    for (const m of matching) {
+      for (const s of m.seasons || []) allSeasons.add(s);
+      totalEpisodes += Number(m.episodes) > 0 ? Number(m.episodes) : 1;
+    }
+
+    target.type = "tv";
+    target.needsRename = false;
+    target.seasons = Array.from(allSeasons).sort((a, b) => a - b);
+    target.episodes = Math.max(1, totalEpisodes);
+
+    const removeIds = new Set(matching.filter((m) => m.id !== target.id).map((m) => m.id));
+    if (removeIds.size > 0) {
+      state.items = state.items.filter((it) => !removeIds.has(it.id));
+    }
+
+    saveState();
+    render();
+  }
+
+  function moveWishlistToOwned(itemId) {
+    const item = state.items.find((it) => it.id === itemId);
+    if (!item) return;
+
+    item.status = "owned";
+    if (item.type === "tv") {
+      const normKey = normalizeTitleForKey(item.title);
+      const duplicateOther = state.items.find(
+        (other) =>
+          other.id !== item.id &&
+          other.status === "owned" &&
+          other.type === "tv" &&
+          normalizeTitleForKey(other.title) === normKey
+      );
+      if (duplicateOther) {
+        const mergedSeasons = new Set([...(duplicateOther.seasons || []), ...(item.seasons || [])]);
+        duplicateOther.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+        duplicateOther.episodes = (Number(duplicateOther.episodes) || 0) + (Number(item.episodes) || 0);
+        state.items = state.items.filter((it) => it.id !== item.id);
+      }
+    }
+
+    saveState();
+    render();
+  }
+
+  function deleteItem(itemId) {
+    const idx = state.items.findIndex((it) => it.id === itemId);
+    if (idx === -1) return;
+    const [removed] = state.items.splice(idx, 1);
+    state.lastDeleted = { item: removed, index: idx };
+    saveState();
+    render();
+  }
+
+  function undoDelete() {
+    if (!state.lastDeleted) return;
+    const { item, index } = state.lastDeleted;
+    const insertAt = Math.min(Math.max(0, index), state.items.length);
+    state.items.splice(insertAt, 0, item);
+    state.lastDeleted = null;
+    saveState();
+    render();
+  }
+
+  function getDuplicateKeys(items) {
+    const counts = new Map();
+    for (const item of items) {
+      const k = `${item.type}:${normalizeTitleForKey(item.title)}`;
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const dups = new Set();
+    for (const [k, count] of counts.entries()) {
+      if (count > 1) dups.add(k);
+    }
+    return dups;
+  }
+
+  function getDisplayedItems() {
+    const tabItems = state.items.filter((it) => it.status === state.activeTab);
+    const dupKeys = getDuplicateKeys(tabItems);
+    const q = state.searchQuery.trim().toLowerCase();
+
+    let filtered = tabItems.filter((it) => {
+      if (q) {
+        const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      if (state.activeTab === "owned") {
+        if (state.onlyNeedsRename && !it.needsRename) return false;
+        if (state.onlyDuplicates && !dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    if (state.activeTab === "owned" && state.settings.groupTv) {
+      const groupedMap = new Map();
+      const nonGrouped = [];
+
+      for (const it of filtered) {
+        if (it.type === "tv" && !it.needsRename) {
+          const key = `tv:${normalizeTitleForKey(it.title)}`;
+          if (!groupedMap.has(key)) {
+            groupedMap.set(key, {
+              ...it,
+              seasons: [...(it.seasons || [])],
+              episodes: Number(it.episodes) || 0
+            });
+          } else {
+            const g = groupedMap.get(key);
+            const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
+            g.seasons = Array.from(sSet).sort((a, b) => a - b);
+            g.episodes += Number(it.episodes) || 0;
+            if (!g.year && it.year) g.year = it.year;
+          }
+        } else {
+          nonGrouped.push(it);
+        }
+      }
+
+      filtered = [...groupedMap.values(), ...nonGrouped];
+    }
+
+    filtered.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
+
+    return filtered.map((it) => ({
+      ...it,
+      isDuplicate: dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)
+    }));
+  }
+
+  function renderAzBar() {
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    dom.azBar.innerHTML = "";
+    for (const letter of letters) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "az-btn";
+      btn.textContent = letter;
+      btn.addEventListener("click", () => {
+        const anchor = document.getElementById(`letter-${letter}`);
+        if (anchor) {
+          anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      dom.azBar.appendChild(btn);
     }
   }
 
-  processedItems = Array.from(uMap.values()).sort(function(a, b) {
-    return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+  function render() {
+    const ownedTotal = state.items.filter((i) => i.status === "owned").length;
+    const wishlistTotal = state.items.filter((i) => i.status === "wishlist").length;
+
+    dom.ownedCount.textContent = String(ownedTotal);
+    dom.wishlistCount.textContent = String(wishlistTotal);
+
+    const isOwned = state.activeTab === "owned";
+    dom.tabOwned.classList.toggle("active", isOwned);
+    dom.tabOwned.setAttribute("aria-selected", String(isOwned));
+    dom.tabWishlist.classList.toggle("active", !isOwned);
+    dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
+
+    dom.ownedFilters.classList.toggle("hidden", !isOwned);
+    dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
+
+    const items = getDisplayedItems();
+    dom.libraryContainer.innerHTML = "";
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = isOwned
+        ? "No owned movies or shows match your current filter."
+        : "Your wishlist is empty. Add titles you are looking for!";
+      dom.libraryContainer.appendChild(empty);
+      return;
+    }
+
+    let currentLetter = "";
+    for (const item of items) {
+      const firstChar = (sortKeyTitle(item.title)[0] || "#").toUpperCase();
+      const bucketLetter = /[A-Z]/.test(firstChar) ? firstChar : "#";
+      if (bucketLetter !== currentLetter) {
+        currentLetter = bucketLetter;
+        const heading = document.createElement("h2");
+        heading.id = `letter-${bucketLetter}`;
+        heading.className = "section-heading";
+        heading.textContent = bucketLetter;
+        dom.libraryContainer.appendChild(heading);
+      }
+
+      const card = document.createElement("article");
+      card.className = "media-card";
+      card.addEventListener("click", () => openEditModal(item));
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "card-title";
+      const displayTitle = state.settings.stripExt ? stripExtension(item.title) : item.title;
+      titleEl.textContent = item.year ? `${displayTitle} (${item.year})` : displayTitle;
+
+      const badges = document.createElement("div");
+      badges.className = "badges";
+
+      if (item.type === "tv") {
+        const tvBadge = document.createElement("span");
+        tvBadge.className = "badge badge-tv";
+        const rangeText = formatSeasonRange(item.seasons);
+        const epText = item.episodes > 0 ? `${item.episodes} ep` : "";
+        tvBadge.textContent = ["TV", rangeText, epText].filter(Boolean).join(" · ");
+        badges.appendChild(tvBadge);
+      }
+
+      if (item.needsRename) {
+        const renameBadge = document.createElement("span");
+        renameBadge.className = "badge badge-rename";
+        renameBadge.textContent = "Needs Rename";
+        badges.appendChild(renameBadge);
+      }
+
+      if (item.isDuplicate) {
+        const dupBadge = document.createElement("span");
+        dupBadge.className = "badge badge-dup";
+        dupBadge.textContent = "Duplicate";
+        badges.appendChild(dupBadge);
+      }
+
+      top.appendChild(titleEl);
+      top.appendChild(badges);
+      card.appendChild(top);
+
+      if (!state.settings.simpleView && item.path) {
+        const pathEl = document.createElement("div");
+        pathEl.className = "card-path";
+        pathEl.textContent = state.settings.stripExt ? stripExtension(item.path) : item.path;
+        card.appendChild(pathEl);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "card-actions";
+      actions.addEventListener("click", (e) => e.stopPropagation());
+
+      if (item.status === "wishlist") {
+        const gotItBtn = document.createElement("button");
+        gotItBtn.type = "button";
+        gotItBtn.className = "btn btn-success";
+        gotItBtn.textContent = "Got It";
+        gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
+        actions.appendChild(gotItBtn);
+      }
+
+      if (item.needsRename) {
+        const markFixedBtn = document.createElement("button");
+        markFixedBtn.type = "button";
+        markFixedBtn.className = "btn btn-warn";
+        markFixedBtn.textContent = "Mark Fixed";
+        markFixedBtn.addEventListener("click", () => markFixed(item.id));
+        actions.appendChild(markFixedBtn);
+      }
+
+      if (state.settings.showDelete) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-delete";
+        delBtn.textContent = "×";
+        delBtn.title = "Delete";
+        delBtn.addEventListener("click", () => deleteItem(item.id));
+        actions.appendChild(delBtn);
+      }
+
+      if (actions.childElementCount > 0) {
+        card.appendChild(actions);
+      }
+
+      dom.libraryContainer.appendChild(card);
+    }
+  }
+
+  function toggleTvFields() {
+    const isTv = dom.editType.value === "tv";
+    dom.tvFields.classList.toggle("hidden", !isTv);
+  }
+
+  function openEditModal(existingItem = null) {
+    if (existingItem) {
+      dom.editModalTitle.textContent = "Edit Entry";
+      dom.editId.value = existingItem.id;
+      dom.editStatus.value = existingItem.status || state.activeTab;
+      dom.editType.value = existingItem.type || "movie";
+      dom.editTitle.value = existingItem.title || "";
+      dom.editYear.value = existingItem.year || "";
+      dom.editSeasons.value = formatSeasonRange(existingItem.seasons || []);
+      dom.editEpisodes.value = existingItem.episodes ? String(existingItem.episodes) : "";
+      dom.editPath.value = existingItem.path || "";
+    } else {
+      dom.editModalTitle.textContent =
+        state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
+      dom.editId.value = "";
+      dom.editStatus.value = state.activeTab;
+      dom.editType.value = "movie";
+      dom.editTitle.value = "";
+      dom.editYear.value = "";
+      dom.editSeasons.value = "";
+      dom.editEpisodes.value = "";
+      dom.editPath.value = "";
+    }
+
+    toggleTvFields();
+    dom.editModal.classList.remove("hidden");
+    dom.editTitle.focus();
+  }
+
+  function closeEditModal() {
+    dom.editModal.classList.add("hidden");
+  }
+
+  function handleEditSubmit(e) {
+    e.preventDefault();
+    const title = dom.editTitle.value.trim();
+    if (!title) return;
+
+    const id = dom.editId.value;
+    const status = dom.editStatus.value === "wishlist" ? "wishlist" : "owned";
+    const type = dom.editType.value === "tv" ? "tv" : "movie";
+    const year = dom.editYear.value.trim();
+    const seasons = type === "tv" ? parseSeasonInput(dom.editSeasons.value) : [];
+    const episodes = type === "tv" ? Math.max(0, Number(dom.editEpisodes.value) || 0) : 0;
+    const path = dom.editPath.value.trim();
+
+    if (id) {
+      const item = state.items.find((it) => it.id === id);
+      if (item) {
+        item.status = status;
+        item.type = type;
+        item.title = title;
+        item.year = year;
+        item.seasons = seasons;
+        item.episodes = episodes;
+        item.path = path;
+      }
+    } else {
+      mergeOrAddEntry({
+        id: makeId(),
+        status,
+        type,
+        title,
+        year,
+        seasons,
+        episodes,
+        path,
+        needsRename: false
+      });
+    }
+
+    state.activeTab = status;
+    saveState();
+    closeEditModal();
+    render();
+  }
+
+  function openSettingsModal() {
+    dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
+    dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
+    dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
+    dom.settingStripExt.checked = Boolean(state.settings.stripExt);
+    dom.settingsModal.classList.remove("hidden");
+  }
+
+  function closeSettingsModal() {
+    dom.settingsModal.classList.add("hidden");
+  }
+
+  function saveSettingsModal() {
+    state.settings = {
+      showDelete: Boolean(dom.settingShowDelete.checked),
+      simpleView: Boolean(dom.settingSimpleView.checked),
+      groupTv: Boolean(dom.settingGroupTv.checked),
+      stripExt: Boolean(dom.settingStripExt.checked)
+    };
+    saveState();
+    closeSettingsModal();
+    render();
+  }
+
+  function parseTextOrCsvList(text) {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      const firstCol = line.split(",")[0].replace(/^["']|["']$/g, "").trim();
+      if (!firstCol || /^title$/i.test(firstCol)) continue;
+      const parsed = parseMediaName(firstCol, firstCol);
+      mergeOrAddEntry(parsed);
+    }
+  }
+
+  async function processFileList(files) {
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
+        const text = await file.text();
+        parseTextOrCsvList(text);
+      } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
+        const rel = file.webkitRelativePath || file.name;
+        const parsed = parseMediaName(file.name, rel);
+        mergeOrAddEntry(parsed);
+      }
+    }
+    state.activeTab = "owned";
+    saveState();
+    render();
+  }
+
+  async function walkDirectoryHandle(dirHandle, prefix = "") {
+    for await (const [name, handle] of dirHandle.entries()) {
+      const relPath = prefix ? `${prefix}/${name}` : name;
+      if (handle.kind === "file") {
+        if (VIDEO_EXT_RE.test(name)) {
+          mergeOrAddEntry(parseMediaName(name, relPath));
+        }
+      } else if (handle.kind === "directory") {
+        await walkDirectoryHandle(handle, relPath);
+      }
+    }
+  }
+
+  async function handleScanFolder() {
+    if (typeof window.showDirectoryPicker === "function") {
+      try {
+        const dirHandle = await window.showDirectoryPicker();
+        await walkDirectoryHandle(dirHandle);
+        state.activeTab = "owned";
+        saveState();
+        render();
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+
+    // Fallback to folder file input if showDirectoryPicker is unsupported on device/browser
+    const fallbackInput = document.createElement("input");
+    fallbackInput.type = "file";
+    fallbackInput.webkitdirectory = true;
+    fallbackInput.multiple = true;
+    fallbackInput.addEventListener("change", async () => {
+      if (fallbackInput.files && fallbackInput.files.length > 0) {
+        await processFileList(Array.from(fallbackInput.files));
+      }
+    });
+    fallbackInput.click();
+  }
+
+  function bindEvents() {
+    dom.openAddBtn.addEventListener("click", () => openEditModal(null));
+    dom.openSettingsBtn.addEventListener("click", openSettingsModal);
+
+    dom.tabOwned.addEventListener("click", () => {
+      state.activeTab = "owned";
+      render();
+    });
+
+    dom.tabWishlist.addEventListener("click", () => {
+      state.activeTab = "wishlist";
+      render();
+    });
+
+    dom.searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value || "";
+      render();
+    });
+
+    dom.filterNeedsRename.addEventListener("change", (e) => {
+      state.onlyNeedsRename = Boolean(e.target.checked);
+      render();
+    });
+
+    dom.filterDuplicates.addEventListener("change", (e) => {
+      state.onlyDuplicates = Boolean(e.target.checked);
+      render();
+    });
+
+    dom.undoDeleteBtn.addEventListener("click", undoDelete);
+    dom.scanFolderBtn.addEventListener("click", handleScanFolder);
+
+    dom.fileInput.addEventListener("change", async (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        await processFileList(Array.from(e.target.files));
+        e.target.value = "";
+      }
+    });
+
+    dom.closeEditModal.addEventListener("click", closeEditModal);
+    dom.cancelEditBtn.addEventListener("click", closeEditModal);
+    dom.editType.addEventListener("change", toggleTvFields);
+    dom.editForm.addEventListener("submit", handleEditSubmit);
+
+    dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
+    dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
+
+    dom.editModal.addEventListener("click", (e) => {
+      if (e.target === dom.editModal) closeEditModal();
+    });
+    dom.settingsModal.addEventListener("click", (e) => {
+      if (e.target === dom.settingsModal) closeSettingsModal();
+    });
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch((err) => {
+          console.error("Service worker registration failed:", err);
+        });
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    cacheDom();
+    loadState();
+    renderAzBar();
+    bindEvents();
+    render();
+    registerServiceWorker();
   });
-
-  flagDuplicates(processedItems);
-}
-
-function saveCache() {
-try { localStorage.setItem('savedMediaLibrary', JSON.stringify(processedItems)); } catch (e) {}
-}
-function deleteItem(targetItem) {
-deletedStack.push(targetItem);
-rawFiles = rawFiles.filter(function(f) {
-var sameName = f.cleanName.toLowerCase() === targetItem.title.toLowerCase() ||
-f.rawName.toLowerCase() === targetItem.title.toLowerCase();
-if (!sameName) return true;
-if (targetItem.folder && f.folder !== targetItem.folder) return true;
-return false;
-});
-var removed = false;
-processedItems = processedItems.filter(function(it) {
-if (!removed && it === targetItem) {
-removed = true;
-return false;
-}
-return true;
-});
-flagDuplicates(processedItems);
-importedItems = processedItems.slice();
-saveCache();
-renderList();
-statusEl.textContent = 'Removed "' + targetItem.title + '".';
-}
-undoBtn.onclick = function() {
-if (!deletedStack.length) return;
-var restored = deletedStack.pop();
-importedItems.push(restored);
-refreshAll();
-statusEl.textContent = 'Restored "' + restored.title + '".';
-};
-// Move a Wishlist item into Owned Library (merging seasons if series already owned)
-function moveWishlistToOwned(wishItem) {
-wishItem.isWishlist = false;
-wishItem.folder = 'Purchased / Found';
-if (wishItem.isSeries) {
-var normKey = getNormalizedKey(wishItem.title);
-var existingShow = null;
-for (var i = 0; i < processedItems.length; i++) {
-if (processedItems[i] !== wishItem && !processedItems[i].isWishlist && processedItems[i].isSeries && getNormalizedKey(processedItems[i].title) === normKey) {
-existingShow = processedItems[i];
-break;
-}
-}
-if (existingShow) {
-var combinedSet = parseSeasonNumbers(existingShow.seasonsText);
-var addedSet = parseSeasonNumbers(wishItem.seasonsText);
-addedSet.forEach(function(num) { combinedSet.add(num); });
-if (combinedSet.size > 0) {
-existingShow.seasonsText = formatSeasons(combinedSet);
-} else if (wishItem.seasonsText) {
-existingShow.seasonsText = existingShow.seasonsText
-? (existingShow.seasonsText + ', ' + wishItem.seasonsText)
-: wishItem.seasonsText;
-}
-if (existingShow.folder && existingShow.folder.indexOf('Purchased') === -1) {
-existingShow.folder += ' + Purchased';
-}
-// Remove the separate wishlist item now that it merged into existingShow
-processedItems = processedItems.filter(function(it) { return it !== wishItem; });
-importedItems = processedItems.slice();
-refreshAll();
-statusEl.textContent = 'Moved "' + existingShow.title + '" to Owned Library (' + (existingShow.seasonsText || 'updated') + ')!';
-return;
-}
-}
-importedItems = processedItems.slice();
-refreshAll();
-statusEl.textContent = 'Moved "' + wishItem.title + '" to Owned Library!';
-}
-function markSeriesFixed(clickedItem) {
-var baseTitle = extractBaseSeriesTitle(clickedItem.title);
-var baseKey = baseTitle.toLowerCase();
-var seasonTrimRe = new RegExp('/(season|series|s)\s*\d+$', 'i');
-rawFiles = rawFiles.filter(function(f) {
-return extractBaseSeriesTitle(f.cleanName).toLowerCase() !== baseKey;
-});
-var matchedCount = 0;
-var mergedFolder = clickedItem.folder || '';
-var remaining = [];
-for (var i = 0; i < processedItems.length; i++) {
-var it = processedItems[i];
-var itBase = extractBaseSeriesTitle(it.title).toLowerCase();
-if (!it.isWishlist && itBase === baseKey) {
-matchedCount += (it.count || 1);
-if (it.folder) {
-var cleanF = it.folder.replace(seasonTrimRe, '');
-if (!mergedFolder) mergedFolder = cleanF;
-else if (mergedFolder.indexOf(cleanF) === -1) mergedFolder += ' + ' + cleanF;
-}
-} else {
-remaining.push(it);
-}
-}
-remaining.push({
-title: baseTitle,
-folder: mergedFolder,
-isSeries: true,
-isWishlist: false,
-needsRename: false,
-seasonsText: '',
-count: matchedCount
-});
-remaining.sort(function(a, b) {
-return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
-});
-flagDuplicates(remaining);
-processedItems = remaining;
-importedItems = remaining.slice();
-saveCache();
-renderList();
-statusEl.textContent = 'Condensed ' + matchedCount + ' episodes into "' + baseTitle + '".';
-}
+})();
