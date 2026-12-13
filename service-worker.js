@@ -1,11 +1,10 @@
-// version # = 'MAJOR.Minor.patch'
-const CACHE_VERSION = '0.12.3';
+const CACHE_VERSION = '0.13.0';
 const CACHE_NAME = 'media-indexer-' + CACHE_VERSION;
 
 const ASSETS = [
   './',
   './index.html',
-  './css/style.css',
+  './css/styles.css',
   './js/app.js',
   './manifest.json',
   './icon.png'
@@ -34,11 +33,14 @@ self.addEventListener('activate', function(e) {
   );
 });
 
+// Network-First with Offline Cache Fallback:
+// Always gets fresh GitHub updates when online, works 100% offline in stores.
 self.addEventListener('fetch', function(e) {
+  if (e.request.method !== 'GET') return;
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(function(cached) {
-      if (cached) return cached;
-      return fetch(e.request).then(function(networkRes) {
+    fetch(e.request)
+      .then(function(networkRes) {
         if (networkRes && networkRes.status === 200) {
           var copy = networkRes.clone();
           caches.open(CACHE_NAME).then(function(cache) {
@@ -46,7 +48,9 @@ self.addEventListener('fetch', function(e) {
           });
         }
         return networkRes;
-      });
-    })
+      })
+      .catch(function() {
+        return caches.match(e.request, { ignoreSearch: true });
+      })
   );
 });
