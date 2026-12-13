@@ -1,56 +1,51 @@
-const CACHE_VERSION = '0.13.0';
-const CACHE_NAME = 'media-indexer-' + CACHE_VERSION;
-
-const ASSETS = [
-  './',
-  './index.html',
-  './css/styles.css',
-  './js/app.js',
-  './manifest.json',
-  './icon.png'
+const CACHE_VERSION = "movie-indexer-v2";
+const ASSETS_TO_CACHE = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.png",
+  "./css/style.css",
+  "./js/app.js"
 ];
 
-self.addEventListener('install', function(e) {
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+  );
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(ASSETS);
-    })
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_VERSION)
+          .map((key) => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('activate', function(e) {
-  e.waitUntil(
-    caches.keys().then(function(keys) {
-      return Promise.all(
-        keys.map(function(k) {
-          if (k !== CACHE_NAME) return caches.delete(k);
-        })
-      );
-    }).then(function() {
-      return self.clients.claim();
-    })
-  );
-});
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
 
-// Network-First with Offline Cache Fallback:
-// Always gets fresh GitHub updates when online, works 100% offline in stores.
-self.addEventListener('fetch', function(e) {
-  if (e.request.method !== 'GET') return;
-
-  e.respondWith(
-    fetch(e.request)
-      .then(function(networkRes) {
-        if (networkRes && networkRes.status === 200) {
-          var copy = networkRes.clone();
-          caches.open(CACHE_NAME).then(function(cache) {
-            cache.put(e.request, copy);
-          });
+  event.respondWith(
+    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request).then((networkResponse) => {
+        if (
+          networkResponse &&
+          networkResponse.status === 200 &&
+          networkResponse.type === "basic"
+        ) {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, clone));
         }
-        return networkRes;
-      })
-      .catch(function() {
-        return caches.match(e.request, { ignoreSearch: true });
-      })
+        return networkResponse;
+      });
+    })
   );
 });
