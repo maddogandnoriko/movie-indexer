@@ -20,6 +20,8 @@
       <button id="openSettingsBtn" class="settings-btn" title="Settings">⚙️</button>
     </div>
     <p class="subtitle">Scan folders or load a saved <strong>.TXT / .CSV</strong> file.</p>
+
+    <button id="tabOwnedBtn" class="tab-btn active">Owned Library</button> and <button id="tabWishBtn" class="tab-btn">Wishlist</button>.
     
     <div class="controls">
       <button id="pickBtn">+ Add Folder</button>
@@ -104,6 +106,18 @@
           <input type="text" id="manualTitleInput" placeholder="e.g., The Matrix (1999)" style="margin-bottom:0;">
         </div>
 
+
+        
+        <label>
+          <input type="checkbox" id="manualIsWish">
+          <div>
+            Add to Wishlist (Looking For)
+            <span class="setting-desc">Add a title you want</span>
+          </div>
+        </label>
+
+        
+        
         <label>
           <input type="checkbox" id="manualIsSeries">
           <div>
