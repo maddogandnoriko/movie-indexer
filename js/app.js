@@ -1,8 +1,3 @@
-Here is the complete, self-contained js/app.js with full support for the Owned Library and Wishlist (Looking For) tabs, including the "Got It!" button that moves found items straight from your Wishlist into your Owned Library (and automatically merges seasons if you already own part of that TV series).
-
-Complete js/app.js
-
-javascript
 var VIDEO_EXTS = {
   '.mp4':1, '.mkv':1, '.avi':1, '.mov':1, '.wmv':1, '.flv':1,
   '.webm':1, '.m4v':1, '.mpg':1, '.mpeg':1, '.ts':1, '.vob':1, '.iso':1
