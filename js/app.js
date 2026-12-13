@@ -303,7 +303,6 @@ function buildList() {
 }
 
 function saveCache() {
-Use code with caution.
 try { localStorage.setItem('savedMediaLibrary', JSON.stringify(processedItems)); } catch (e) {}
 }
 function deleteItem(targetItem) {
