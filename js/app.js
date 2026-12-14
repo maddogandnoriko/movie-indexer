@@ -888,6 +888,8 @@
       if (e.target === dom.settingsModal) closeSettingsModal();
     });
 
+    dom.downloadCsvBtn.addEventListener("click", exportLibraryCsv);
+    
     window.addEventListener("resize", syncLayoutOffsets);
   }
 
