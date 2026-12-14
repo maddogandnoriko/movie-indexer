@@ -36,10 +36,10 @@ html, body {
   background: rgba(15, 19, 26, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
-  padding: 0.75rem;
+  padding: 0.65rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .header-top {
@@ -51,11 +51,13 @@ html, body {
 
 .header-top h1 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.header-actions,
 .import-controls,
 .filter-bar,
 .modal-actions,
@@ -80,10 +82,10 @@ html, body {
   border: none;
   background: transparent;
   color: var(--muted);
-  padding: 0.5rem 0.75rem;
+  padding: 0.45rem 0.65rem;
   border-radius: 7px;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
@@ -95,32 +97,33 @@ html, body {
 .toolbar {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .search-input {
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  padding: 0.55rem 0.7rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .btn {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  padding: 0.48rem 0.75rem;
+  padding: 0.45rem 0.7rem;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
+  white-space: nowrap;
 }
 
 .btn:hover {
@@ -142,7 +145,8 @@ html, body {
 }
 
 .btn-icon {
-  padding: 0.4rem 0.6rem;
+  padding: 0.38rem 0.55rem;
+  flex-shrink: 0;
 }
 
 .btn-success {
@@ -170,7 +174,7 @@ html, body {
   gap: 0.35rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 0.35rem 0.6rem;
+  padding: 0.32rem 0.58rem;
   border-radius: 999px;
   font-size: 0.82rem;
   cursor: pointer;
@@ -184,7 +188,7 @@ html, body {
 
 .library-container {
   flex: 1;
-  padding: 0.75rem 2rem 3rem 0.75rem;
+  padding: 0.75rem 2.1rem 3rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -196,6 +200,7 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--accent);
+  scroll-margin-top: 230px;
 }
 
 .media-card {
@@ -263,23 +268,24 @@ html, body {
 
 .az-bar {
   position: fixed;
-  right: 0.2rem;
-  top: 185px;
-  bottom: 12px;
-  width: 1.35rem;
+  right: 0.15rem;
+  top: 225px;
+  bottom: 8px;
+  width: 1.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   z-index: 15;
   user-select: none;
+  padding: 2px 0;
 }
 
 .az-btn {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 700;
   padding: 0;
   line-height: 1;
