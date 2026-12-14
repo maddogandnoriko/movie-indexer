@@ -17,6 +17,7 @@
   let state = {
     items: [],
     activeTab: "owned", // "owned" | "wishlist"
+    typeFilter: "all",  // "all" | "movie" | "tv"
     searchQuery: "",
     onlyNeedsRename: false,
     onlyDuplicates: false,
@@ -66,6 +67,8 @@
       "settingStripExt",
       "backupStatusBadge",
       "downloadCsvBtn",
+      "typeFilterBar",
+      "appVersionLabel",
     ];
 
     for (const id of ids) {
@@ -366,6 +369,10 @@
     const q = state.searchQuery.trim().toLowerCase();
 
     let filtered = tabItems.filter((it) => {
+      if (state.typeFilter !== "all" && it.type !== state.typeFilter) {
+        return false;
+      }
+      
       if (q) {
         const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -654,6 +661,9 @@
     dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
     dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
     dom.settingStripExt.checked = Boolean(state.settings.stripExt);
+    if (dom.appVersionLabel) {
+      dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
+    }
     updateBackupBadge();
     dom.settingsModal.classList.remove("hidden");
   }
@@ -1012,7 +1022,22 @@ function splitCsvRow(line) {
     });
 
     dom.downloadCsvBtn.addEventListener("click", exportLibraryCsv);
+
+    if (dom.typeFilterBar) {
+      dom.typeFilterBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-type-filter]");
+        if (!btn) return;
+        state.typeFilter = btn.dataset.typeFilter || "all";
     
+        dom.typeFilterBar.querySelectorAll("[data-type-filter]").forEach((pill) => {
+          const isActive = pill === btn;
+          pill.classList.toggle("active", isActive);
+          pill.setAttribute("aria-pressed", String(isActive));
+        });
+    
+        render();
+      });
+    }
     window.addEventListener("resize", syncLayoutOffsets);
   }
 
