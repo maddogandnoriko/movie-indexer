@@ -665,6 +665,7 @@
       dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
     }
     updateBackupBadge();
+    loadServiceWorkerVersion();
     dom.settingsModal.classList.remove("hidden");
   }
 
@@ -1062,6 +1063,25 @@ function splitCsvRow(line) {
     document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
   }
 
+  let resolvedAppVersion = "v1.3.0";
+
+  async function loadServiceWorkerVersion() {
+    try {
+      const res = await fetch("./service-worker.js", { cache: "no-store" });
+      if (!res.ok) return;
+      const source = await res.text();
+      const match = source.match(/const\s+APP_VERSION\s*=\s*["'`]([^"'`]+)["'`]/);
+      if (match && match[1]) {
+        resolvedAppVersion = match[1].trim();
+        if (dom.appVersionLabel) {
+          dom.appVersionLabel.textContent = `Version ${resolvedAppVersion}`;
+        }
+      }
+    } catch (err) {
+      console.warn("Could not read version from service-worker.js:", err);
+    }
+}
+  
   document.addEventListener("DOMContentLoaded", () => {
     cacheDom();
     loadState();
