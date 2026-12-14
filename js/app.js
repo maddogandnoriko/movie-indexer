@@ -653,6 +653,7 @@
     dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
     dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
     dom.settingStripExt.checked = Boolean(state.settings.stripExt);
+    updateBackupBadge();
     dom.settingsModal.classList.remove("hidden");
   }
 
