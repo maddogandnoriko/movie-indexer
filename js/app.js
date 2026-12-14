@@ -1040,6 +1040,10 @@ function splitCsvRow(line) {
         render();
       });
     }
+
+    if (dom.clearListBtn) {
+      dom.clearListBtn.addEventListener("click", clearCurrentTabList);
+    }
     
     window.addEventListener("resize", syncLayoutOffsets);
   }
@@ -1094,6 +1098,17 @@ function splitCsvRow(line) {
     }
     return "movie";
 }
+
+  function clearCurrentTabList() {
+    const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
+    const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
+    if (!confirmed) return;
+  
+    state.items = state.items.filter((item) => item.status !== state.activeTab);
+    state.lastDeleted = null;
+    saveState();
+    render();
+  }
   
   document.addEventListener("DOMContentLoaded", () => {
     cacheDom();
