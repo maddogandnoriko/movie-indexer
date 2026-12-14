@@ -264,10 +264,27 @@ html, body {
   color: #fca5a5;
 }
 
+.badge-res {
+  background: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+}
+
 .card-path {
   font-size: 0.78rem;
   color: var(--muted);
   word-break: break-word;
+}
+
+.card-details {
+  font-size: 0.78rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.details-label {
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.85;
 }
 
 .az-bar {
