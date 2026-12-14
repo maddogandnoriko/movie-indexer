@@ -1021,7 +1021,7 @@ function splitCsvRow(line) {
     } catch (err) {
       console.warn("Could not read version from service-worker.js:", err);
     }
-}
+  }
 
   function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
     const normType = String(explicitType || "").trim().toLowerCase();
@@ -1031,6 +1031,9 @@ function splitCsvRow(line) {
     if (Array.isArray(seasons) && seasons.length > 0) {
       return "tv";
     }
+    if (Number(episodes) > 1) {
+      return "tv";
+    }
   
     const combined = `${title} ${path}`;
     if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
@@ -1038,7 +1041,7 @@ function splitCsvRow(line) {
     }
     return "movie";
   }
-  
+    
   function parseTextOrCsvList(text) {
     const cleanText = String(text || "").replace(/^\uFEFF/, "");
     const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
