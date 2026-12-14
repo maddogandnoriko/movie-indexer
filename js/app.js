@@ -94,6 +94,7 @@
             year: item.year ? String(item.year).trim() : "",
             seasons: Array.isArray(item.seasons) ? item.seasons : parseSeasonInput(item.seasons || ""),
             episodes: Number(item.episodes) > 0 ? Number(item.episodes) : 0,
+            type: detectMediaType(item.title, item.path, seasons, episodes, item.type),
             path: item.path ? String(item.path) : "",
             needsRename: Boolean(item.needsRename)
           }));
@@ -1080,6 +1081,18 @@ function splitCsvRow(line) {
     } catch (err) {
       console.warn("Could not read version from service-worker.js:", err);
     }
+}
+
+  function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
+    if (explicitType === "tv" || explicitType === "series") return "tv";
+    if (Array.isArray(seasons) && seasons.length > 0) return "tv";
+    if (Number(episodes) > 0) return "tv";
+  
+    const combined = `${title} ${path}`;
+    if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
+      return "tv";
+    }
+    return "movie";
 }
   
   document.addEventListener("DOMContentLoaded", () => {
