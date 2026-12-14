@@ -1070,8 +1070,8 @@ function splitCsvRow(line) {
   
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCsvRow(lines[i]);
-        const title = (cols[colIndex.title] ?? "").trim();
-        if (!title) continue;
+        const rawTitle = (cols[colIndex.title] ?? "").trim();
+        if (!rawTitle) continue;
   
         const rawStatus =
           colIndex.status !== undefined
@@ -1089,13 +1089,11 @@ function splitCsvRow(line) {
         const episodes =
           Number.isFinite(rawEpisodes) && rawEpisodes > 0 ? Math.floor(rawEpisodes) : 0;
   
-        const yearMatch = title.match(/\(?\b((?:19|20)\d{2})\b\)?/);
-        const year =
-          colIndex.year !== undefined && String(cols[colIndex.year] ?? "").trim()
-            ? String(cols[colIndex.year]).trim()
-            : yearMatch
-              ? yearMatch[1]
-              : "";
+        const rawYear =
+          colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
+        const extracted = extractAndStripYear(rawTitle, rawYear);
+        const title = extracted.title;
+        const year = extracted.year;
   
         const path =
           pathIdx !== undefined && String(cols[pathIdx] ?? "").trim()
@@ -1148,7 +1146,7 @@ function splitCsvRow(line) {
   
     return { hasWishlist, hasOwned };
   }
-  
+    
   function clearCurrentTabList() {
     const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
     const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
