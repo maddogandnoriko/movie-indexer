@@ -1038,6 +1038,7 @@ function splitCsvRow(line) {
         render();
       });
     }
+    
     window.addEventListener("resize", syncLayoutOffsets);
   }
 
