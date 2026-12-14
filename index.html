@@ -6,16 +6,13 @@
   <title>Movie &amp; TV Library Indexer</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#12161f" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header class="app-header">
+  <header id="appHeader" class="app-header">
     <div class="header-top">
       <h1>Movie &amp; TV Library Indexer</h1>
-      <div class="header-actions">
-        <button id="openAddBtn" type="button" class="btn btn-primary">+ Add / Wishlist</button>
-        <button id="openSettingsBtn" type="button" class="btn btn-icon" aria-label="Settings" title="Settings">⚙️</button>
-      </div>
+      <button id="openSettingsBtn" type="button" class="btn btn-icon" aria-label="Settings" title="Settings">⚙️</button>
     </div>
 
     <div class="library-tabs" role="tablist" aria-label="Library sections">
@@ -31,6 +28,7 @@
       <input id="searchInput" type="search" class="search-input" placeholder="Search titles, years, or S01E01..." aria-label="Search library" />
 
       <div class="import-controls">
+        <button id="openAddBtn" type="button" class="btn btn-primary">+ Add / Wishlist</button>
         <button id="scanFolderBtn" type="button" class="btn btn-secondary">Scan Folder</button>
         <label for="fileInput" class="btn btn-secondary file-label">Pick Files / Lists</label>
         <input id="fileInput" type="file" multiple accept="video/*,.txt,.csv" hidden />
