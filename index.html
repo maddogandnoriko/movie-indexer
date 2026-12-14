@@ -1,119 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Movie &amp; TV Library Indexer</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#12161f" />
-  <link rel="stylesheet" href="css/styles.css" />
-</head>
-<body>
-  <header id="appHeader" class="app-header">
-    <div class="header-top">
-      <h1>Movie &amp; TV Library Indexer</h1>
-      <button id="openSettingsBtn" type="button" class="btn btn-icon" aria-label="Settings" title="Settings">⚙️</button>
-    </div>
-
-    <div class="library-tabs" role="tablist" aria-label="Library sections">
-      <button id="tabOwned" type="button" role="tab" aria-selected="true" class="tab-btn active" data-tab="owned">
-        Owned (<span id="ownedCount">0</span>)
-      </button>
-      <button id="tabWishlist" type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="wishlist">
-        Wishlist (<span id="wishlistCount">0</span>)
-      </button>
-    </div>
-
-    <div class="toolbar">
-      <input id="searchInput" type="search" class="search-input" placeholder="Search titles, years, or S01E01..." aria-label="Search library" />
-
-      <div class="import-controls">
-        <button id="openAddBtn" type="button" class="btn btn-primary">+ Add / Wishlist</button>
-        <button id="scanFolderBtn" type="button" class="btn btn-secondary">Scan Folder</button>
-        <label for="fileInput" class="btn btn-secondary file-label">Pick Files / Lists</label>
-        <input id="fileInput" type="file" multiple accept="video/*,.txt,.csv" hidden />
-      </div>
-    </div>
-
-    <div id="ownedFilters" class="filter-bar">
-      <label class="checkbox-pill">
-        <input id="filterNeedsRename" type="checkbox" />
-        <span>Needs Rename</span>
-      </label>
-      <label class="checkbox-pill">
-        <input id="filterDuplicates" type="checkbox" />
-        <span>Duplicates</span>
-      </label>
-      <button id="undoDeleteBtn" type="button" class="btn btn-ghost hidden">Undo Delete</button>
-    </div>
-  </header>
-
-  <div class="main-layout">
-    <main id="libraryContainer" class="library-container" aria-live="polite"></main>
-    <nav id="azBar" class="az-bar" aria-label="Alphabetical quick jump"></nav>
-  </div>
-
-  <!-- Add / Edit Modal -->
-  <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="editModalTitle">Add Entry</h2>
-        <button id="closeEditModal" type="button" class="btn btn-icon" aria-label="Close modal">✕</button>
-      </div>
-      <form id="editForm" class="modal-form">
-        <input id="editId" type="hidden" />
-
-        <label class="field">
-          <span>Status</span>
-          <select id="editStatus">
-            <option value="owned">Owned Library</option>
-            <option value="wishlist">Wishlist (Looking For)</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Type</span>
-          <select id="editType">
-            <option value="movie">Movie</option>
-            <option value="tv">TV Series</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Title</span>
-          <input id="editTitle" type="text" required placeholder="e.g., The Way or Severance" />
-        </label>
-
-        <label class="field">
-          <span>Year (optional)</span>
-          <input id="editYear" type="text" placeholder="e.g., 2021" />
-        </label>
-
-        <div id="tvFields" class="tv-fields hidden">
-          <label class="field">
-            <span>Seasons (e.g., 1, 1-3, 2)</span>
-            <input id="editSeasons" type="text" placeholder="e.g., 1-2" />
-          </label>
-          <label class="field">
-            <span>Episode Count</span>
-            <input id="editEpisodes" type="number" min="0" step="1" placeholder="e.g., 12" />
-          </label>
-        </div>
-
-        <label class="field">
-          <span>Path / Notes (optional)</span>
-          <input id="editPath" type="text" placeholder="Folder path, format, or note" />
-        </label>
-
-        <div class="modal-actions">
-          <button id="cancelEditBtn" type="button" class="btn btn-ghost">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Entry</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Settings Modal -->
+<!-- Settings Modal -->
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -137,13 +22,18 @@
           <span>Remove file extensions</span>
           <input id="settingStripExt" type="checkbox" />
         </label>
+
+        <div class="backup-box">
+          <div class="backup-info">
+            <span class="backup-title">Local Library Backup</span>
+            <span id="backupStatusBadge" class="backup-badge">Last backed up: Never</span>
+          </div>
+          <button id="downloadCsvBtn" type="button" class="btn btn-secondary">Download .CSV</button>
+        </div>
+
         <div class="modal-actions">
           <button id="saveSettingsBtn" type="button" class="btn btn-primary">Done</button>
         </div>
       </div>
     </div>
   </div>
-
-  <script src="js/app.js"></script>
-</body>
-</html>
