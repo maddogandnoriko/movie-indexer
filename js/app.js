@@ -870,6 +870,11 @@ function splitCsvRow(line) {
         const rawEpisodes = colIndex.episodes !== undefined ? Number(cols[colIndex.episodes]) : 0;
         const episodes = Number.isFinite(rawEpisodes) && rawEpisodes > 0 ? Math.floor(rawEpisodes) : 0;
 
+        const rawYear = colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
+        const extracted = extractAndStripYear(rawTitle, rawYear);
+        const title = extracted.title;
+        const year = extracted.year;
+        
         const type =
           rawType === "tv" || rawType === "series" || parsedSeasons.length > 0 || episodes > 0
             ? "tv"
