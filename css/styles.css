@@ -427,3 +427,44 @@ html, body {
   background: rgba(245, 158, 11, 0.18);
   color: #fcd34d;
 }
+
+.type-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.type-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 0.36rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.type-pill:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.type-pill.active {
+  background: rgba(79, 140, 255, 0.2);
+  border-color: var(--accent);
+  color: #93c5fd;
+}
+
+.settings-footer {
+  justify-content: space-between;
+  margin-top: 0.25rem;
+}
+
+.version-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
