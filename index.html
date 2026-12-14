@@ -25,6 +25,12 @@
     </div>
 
     <div class="toolbar">
+      <div id="typeFilterBar" class="type-filter-bar" role="group" aria-label="Filter by media type">
+        <button type="button" class="type-pill active" data-type-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="type-pill" data-type-filter="movie" aria-pressed="false">Movies</button>
+        <button type="button" class="type-pill" data-type-filter="tv" aria-pressed="false">TV Series</button>
+      </div>
+      
       <input id="searchInput" type="search" class="search-input" placeholder="Search titles, years, or S01E01..." aria-label="Search library" />
 
       <div class="import-controls">
