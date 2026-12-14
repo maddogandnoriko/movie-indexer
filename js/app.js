@@ -69,6 +69,7 @@
       "downloadCsvBtn",
       "typeFilterBar",
       "appVersionLabel",
+      "clearListBtn",
     ];
 
     for (const id of ids) {
