@@ -560,6 +560,7 @@
 
       dom.libraryContainer.appendChild(card);
     }
+    syncLayoutOffsets();
   }
 
   function toggleTvFields() {
