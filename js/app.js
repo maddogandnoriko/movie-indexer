@@ -800,6 +800,16 @@
     }
   }
 
+  function syncLayoutOffsets() {
+    const header = document.getElementById("appHeader");
+    if (!header) return;
+    const headerHeight = header.getBoundingClientRect().height;
+    if (dom.azBar) {
+      dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
+    }
+    document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     cacheDom();
     loadState();
