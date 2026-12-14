@@ -789,6 +789,8 @@
     dom.settingsModal.addEventListener("click", (e) => {
       if (e.target === dom.settingsModal) closeSettingsModal();
     });
+
+    window.addEventListener("resize", syncLayoutOffsets);
   }
 
   function registerServiceWorker() {
