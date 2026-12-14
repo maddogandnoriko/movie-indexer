@@ -767,33 +767,155 @@
     updateBackupBadge();
   }
     
+function splitCsvRow(line) {
+    const cells = [];
+    let current = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      const next = line[i + 1];
+
+      if (ch === '"' && inQuotes && next === '"') {
+        current += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = !inQuotes;
+      } else if (ch === "," && !inQuotes) {
+        cells.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+
+    cells.push(current.trim());
+    return cells;
+  }
+
   function parseTextOrCsvList(text) {
-    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const cleanText = String(text || "").replace(/^\uFEFF/, "");
+    const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return { hasWishlist: false, hasOwned: false };
+
+    const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
+    const isBackupCsv =
+      firstCells[0] === "title" &&
+      firstCells.includes("status") &&
+      firstCells.includes("type");
+
+    let hasWishlist = false;
+    let hasOwned = false;
+
+    if (isBackupCsv) {
+      const colIndex = {};
+      firstCells.forEach((name, idx) => {
+        colIndex[name] = idx;
+      });
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCsvRow(lines[i]);
+        const title = (cols[colIndex.title] ?? "").trim();
+        if (!title) continue;
+
+        const rawStatus = String(cols[colIndex.status] ?? "owned").trim().toLowerCase();
+        const status = rawStatus === "wishlist" ? "wishlist" : "owned";
+
+        const rawType = String(cols[colIndex.type] ?? "").trim().toLowerCase();
+        const rawSeasons = colIndex.seasons !== undefined ? cols[colIndex.seasons] : "";
+        const parsedSeasons = parseSeasonInput(rawSeasons);
+        const rawEpisodes = colIndex.episodes !== undefined ? Number(cols[colIndex.episodes]) : 0;
+        const episodes = Number.isFinite(rawEpisodes) && rawEpisodes > 0 ? Math.floor(rawEpisodes) : 0;
+
+        const type =
+          rawType === "tv" || rawType === "series" || parsedSeasons.length > 0 || episodes > 0
+            ? "tv"
+            : "movie";
+
+        const year = colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
+        const path =
+          colIndex.path !== undefined && String(cols[colIndex.path] ?? "").trim()
+            ? String(cols[colIndex.path]).trim()
+            : title;
+
+        const rawRename =
+          colIndex.needsrename !== undefined
+            ? String(cols[colIndex.needsrename] ?? "").trim().toLowerCase()
+            : "";
+        const needsRename = rawRename === "yes" || rawRename === "true" || rawRename === "1";
+
+        if (status === "wishlist") {
+          hasWishlist = true;
+          state.items.push({
+            id: makeId(),
+            status: "wishlist",
+            type,
+            title,
+            year,
+            seasons: parsedSeasons,
+            episodes,
+            path,
+            needsRename
+          });
+        } else {
+          hasOwned = true;
+          mergeOrAddEntry({
+            id: makeId(),
+            status: "owned",
+            type,
+            title,
+            year,
+            seasons: parsedSeasons,
+            episodes,
+            path,
+            needsRename
+          });
+        }
+      }
+
+      return { hasWishlist, hasOwned };
+    }
+
     for (const line of lines) {
-      const firstCol = line.split(",")[0].replace(/^["']|["']$/g, "").trim();
+      const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
       if (!firstCol || /^title$/i.test(firstCol)) continue;
       const parsed = parseMediaName(firstCol, firstCol);
       mergeOrAddEntry(parsed);
+      hasOwned = true;
     }
+
+    return { hasWishlist, hasOwned };
   }
 
   async function processFileList(files) {
+    let sawWishlist = false;
+    let sawOwned = false;
+
     for (const file of files) {
       const lower = file.name.toLowerCase();
       if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
         const text = await file.text();
-        parseTextOrCsvList(text);
+        const result = parseTextOrCsvList(text);
+        if (result.hasWishlist) sawWishlist = true;
+        if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const rel = file.webkitRelativePath || file.name;
         const parsed = parseMediaName(file.name, rel);
         mergeOrAddEntry(parsed);
+        sawOwned = true;
       }
     }
-    state.activeTab = "owned";
+
+    if (sawWishlist && !sawOwned) {
+      state.activeTab = "wishlist";
+    } else if (sawOwned) {
+      state.activeTab = "owned";
+    }
+
     saveState();
     render();
   }
-
+  
   async function walkDirectoryHandle(dirHandle, prefix = "") {
     for await (const [name, handle] of dirHandle.entries()) {
       const relPath = prefix ? `${prefix}/${name}` : name;
