@@ -858,7 +858,7 @@ function splitCsvRow(line) {
 
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCsvRow(lines[i]);
-        const title = (cols[colIndex.title] ?? "").trim();
+        //const title = (cols[colIndex.title] ?? "").trim();
         if (!title) continue;
 
         const rawStatus = String(cols[colIndex.status] ?? "owned").trim().toLowerCase();
@@ -880,7 +880,7 @@ function splitCsvRow(line) {
             ? "tv"
             : "movie";
 
-        const year = colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
+        //const year = colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
         const path =
           colIndex.path !== undefined && String(cols[colIndex.path] ?? "").trim()
             ? String(cols[colIndex.path]).trim()
