@@ -4,7 +4,8 @@
   const STORAGE_KEY = "savedMediaLibrary";
   const SETTINGS_KEY = "mediaIndexerSettings";
   const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
-
+  const BACKUP_KEY = "mediaIndexerLastBackup";
+  
   const DEFAULT_SETTINGS = {
     showDelete: true,
     simpleView: false,
@@ -61,7 +62,9 @@
       "settingShowDelete",
       "settingSimpleView",
       "settingGroupTv",
-      "settingStripExt"
+      "settingStripExt",
+      "backupStatusBadge",
+      "downloadCsvBtn",
     ];
 
     for (const id of ids) {
