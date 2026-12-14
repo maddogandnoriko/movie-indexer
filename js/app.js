@@ -1096,17 +1096,131 @@ function splitCsvRow(line) {
 }
 
   function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
-    if (explicitType === "tv" || explicitType === "series") return "tv";
-    if (Array.isArray(seasons) && seasons.length > 0) return "tv";
-    if (Number(episodes) > 0) return "tv";
+    const normType = String(explicitType || "").trim().toLowerCase();
+    if (normType === "tv" || normType === "tv series" || normType === "series") {
+      return "tv";
+    }
+    if (Array.isArray(seasons) && seasons.length > 0) {
+      return "tv";
+    }
   
     const combined = `${title} ${path}`;
     if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
       return "tv";
     }
     return "movie";
-}
-
+  }
+  
+  function parseTextOrCsvList(text) {
+    const cleanText = String(text || "").replace(/^\uFEFF/, "");
+    const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return { hasWishlist: false, hasOwned: false };
+  
+    const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
+    const hasStructuredColumns =
+      firstCells[0] === "title" &&
+      (firstCells.includes("type") ||
+        firstCells.includes("seasons") ||
+        firstCells.includes("episode count") ||
+        firstCells.includes("episodes") ||
+        firstCells.includes("folder") ||
+        firstCells.includes("path"));
+  
+    let hasWishlist = false;
+    let hasOwned = false;
+  
+    if (hasStructuredColumns) {
+      const colIndex = {};
+      firstCells.forEach((name, idx) => {
+        colIndex[name] = idx;
+      });
+  
+      const epIdx =
+        colIndex["episode count"] !== undefined ? colIndex["episode count"] : colIndex.episodes;
+      const pathIdx =
+        colIndex.folder !== undefined ? colIndex.folder : colIndex.path;
+  
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCsvRow(lines[i]);
+        const title = (cols[colIndex.title] ?? "").trim();
+        if (!title) continue;
+  
+        const rawStatus =
+          colIndex.status !== undefined
+            ? String(cols[colIndex.status] ?? "owned").trim().toLowerCase()
+            : "owned";
+        const status = rawStatus === "wishlist" ? "wishlist" : "owned";
+  
+        const rawType =
+          colIndex.type !== undefined ? String(cols[colIndex.type] ?? "").trim().toLowerCase() : "";
+        const needsRenameFromType = rawType === "needs rename";
+  
+        const rawSeasons = colIndex.seasons !== undefined ? cols[colIndex.seasons] : "";
+        const parsedSeasons = parseSeasonInput(rawSeasons);
+        const rawEpisodes = epIdx !== undefined ? Number(cols[epIdx]) : 0;
+        const episodes =
+          Number.isFinite(rawEpisodes) && rawEpisodes > 0 ? Math.floor(rawEpisodes) : 0;
+  
+        const yearMatch = title.match(/\(?\b((?:19|20)\d{2})\b\)?/);
+        const year =
+          colIndex.year !== undefined && String(cols[colIndex.year] ?? "").trim()
+            ? String(cols[colIndex.year]).trim()
+            : yearMatch
+              ? yearMatch[1]
+              : "";
+  
+        const path =
+          pathIdx !== undefined && String(cols[pathIdx] ?? "").trim()
+            ? String(cols[pathIdx]).trim()
+            : title;
+  
+        const type = detectMediaType(title, path, parsedSeasons, episodes, rawType);
+  
+        const rawRename =
+          colIndex.needsrename !== undefined
+            ? String(cols[colIndex.needsrename] ?? "").trim().toLowerCase()
+            : "";
+        const needsRename =
+          needsRenameFromType ||
+          rawRename === "yes" ||
+          rawRename === "true" ||
+          rawRename === "1";
+  
+        const entry = {
+          id: makeId(),
+          status,
+          type,
+          title,
+          year,
+          seasons: type === "tv" ? parsedSeasons : [],
+          episodes: type === "tv" ? episodes : 0,
+          path,
+          needsRename
+        };
+  
+        if (status === "wishlist") {
+          hasWishlist = true;
+          state.items.push(entry);
+        } else {
+          hasOwned = true;
+          mergeOrAddEntry(entry);
+        }
+      }
+  
+      return { hasWishlist, hasOwned };
+    }
+  
+    for (const line of lines) {
+      const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
+      if (!firstCol || /^title$/i.test(firstCol)) continue;
+      const parsed = parseMediaName(firstCol, firstCol);
+      mergeOrAddEntry(parsed);
+      hasOwned = true;
+    }
+  
+    return { hasWishlist, hasOwned };
+  }
+  
   function clearCurrentTabList() {
     const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
     const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
