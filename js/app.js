@@ -87,18 +87,25 @@
       if (rawItems) {
         const parsed = JSON.parse(rawItems);
         if (Array.isArray(parsed)) {
-          state.items = parsed.map((item) => ({
-            id: item.id || makeId(),
-            status: item.status === "wishlist" ? "wishlist" : "owned",
-            type: item.type === "tv" ? "tv" : "movie",
-            title: String(item.title || "").trim(),
-            year: item.year ? String(item.year).trim() : "",
-            seasons: Array.isArray(item.seasons) ? item.seasons : parseSeasonInput(item.seasons || ""),
-            episodes: Number(item.episodes) > 0 ? Number(item.episodes) : 0,
-            type: detectMediaType(item.title, item.path, seasons, episodes, item.type),
-            path: item.path ? String(item.path) : "",
-            needsRename: Boolean(item.needsRename)
-          }));
+          state.items = parsed.map((item) => {
+            const seasons = Array.isArray(item.seasons)
+              ? item.seasons
+              : parseSeasonInput(item.seasons || "");
+            const episodes = Number(item.episodes) > 0 ? Number(item.episodes) : 0;
+            const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
+
+            return {
+              id: item.id || makeId(),
+              status: item.status === "wishlist" ? "wishlist" : "owned",
+              type,
+              title: String(item.title || "").trim(),
+              year: item.year ? String(item.year).trim() : "",
+              seasons,
+              episodes,
+              path: item.path ? String(item.path) : "",
+              needsRename: Boolean(item.needsRename)
+            };
+          });
         }
       }
     } catch (err) {
@@ -1120,3 +1127,5 @@ function splitCsvRow(line) {
     registerServiceWorker();
   });
 })();
+
+
