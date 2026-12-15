@@ -565,6 +565,14 @@
         badges.appendChild(dupBadge);
       }
 
+      const resTag = item.resolution || detectResolution(item.title, item.path);
+      if (resTag) {
+        const resBadge = document.createElement("span");
+        resBadge.className = "badge badge-res";
+        resBadge.textContent = resTag;
+        badges.appendChild(resBadge);
+      }
+
       top.appendChild(titleEl);
       top.appendChild(badges);
       card.appendChild(top);
@@ -574,6 +582,29 @@
         pathEl.className = "card-path";
         pathEl.textContent = state.settings.stripExt ? stripExtension(item.path) : item.path;
         card.appendChild(pathEl);
+      }
+
+      if (!state.settings.simpleView) {
+        const detailParts = [];
+        if (resTag) detailParts.push(resTag);
+        const sizeText = formatFileSize(item.sizeBytes);
+        if (sizeText) detailParts.push(sizeText);
+        if (item.path) {
+          detailParts.push(state.settings.stripExt ? stripExtension(item.path) : item.path);
+        }
+
+        if (detailParts.length > 0) {
+          const detailsEl = document.createElement("div");
+          detailsEl.className = "card-details";
+      
+          const labelSpan = document.createElement("span");
+          labelSpan.className = "details-label";
+          labelSpan.textContent = "Details: ";
+      
+          detailsEl.appendChild(labelSpan);
+          detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
+          card.appendChild(detailsEl);
+        }
       }
 
       const actions = document.createElement("div");
