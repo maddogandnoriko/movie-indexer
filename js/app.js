@@ -307,7 +307,29 @@
       const existingTv = state.items.find(
         (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
       );
+
       if (existingTv) {
+        const existingRes = Array.isArray(existingTv.resolutions)
+          ? existingTv.resolutions
+          : existingTv.resolution
+            ? [existingTv.resolution]
+            : [];
+        const incomingRes = Array.isArray(incoming.resolutions)
+          ? incoming.resolutions
+          : incoming.resolution
+            ? [incoming.resolution]
+            : [];
+        const mergedRes = Array.from(new Set([...existingRes, ...incomingRes].filter(Boolean)));
+        existingTv.resolutions = mergedRes;
+        if (!existingTv.resolution && mergedRes.length > 0) {
+          existingTv.resolution = mergedRes[0];
+        }
+        existingTv.sizeBytes = (Number(existingTv.sizeBytes) || 0) + (Number(incoming.sizeBytes) || 0);
+        
+
+
+
+      
         const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
         existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
         existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(incoming.episodes) || 1);
@@ -436,23 +458,41 @@
     });
 
     if (state.activeTab === "owned" && state.settings.groupTv) {
+
+
+
+
+      
+      
+      
+      
+      
+      
+      
       const groupedMap = new Map();
       const nonGrouped = [];
 
       for (const it of filtered) {
         if (it.type === "tv" && !it.needsRename) {
           const key = `tv:${normalizeTitleForKey(it.title)}`;
+          
+          const initialRes = it.resolution ? [it.resolution] : [];
           if (!groupedMap.has(key)) {
             groupedMap.set(key, {
               ...it,
               seasons: [...(it.seasons || [])],
-              episodes: Number(it.episodes) || 0
+              episodes: Number(it.episodes) || 0,
+              sizeBytes: Number(it.sizeBytes) || 0,
+              resolutions: [...initialRes]
             });
           } else {
             const g = groupedMap.get(key);
             const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
             g.seasons = Array.from(sSet).sort((a, b) => a - b);
             g.episodes += Number(it.episodes) || 0;
+            g.sizeBytes = (Number(g.sizeBytes) || 0) + (Number(it.sizeBytes) || 0);
+            const rSet = new Set([...(g.resolutions || []), ...initialRes]);
+            g.resolutions = Array.from(rSet);
             if (!g.year && it.year) g.year = it.year;
           }
         } else {
@@ -472,8 +512,7 @@
   }
 
   function renderAzBar() {
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-    dom.azBar.innerHTML = "";
+0    dom.azBar.innerHTML = "";
     for (const letter of letters) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -570,12 +609,25 @@
       }
 
       const resTag = item.resolution || detectResolution(item.title, item.path);
-      if (resTag) {
+      const badgesToShow =
+        Array.isArray(item.resolutions) && item.resolutions.length > 0
+          ? item.resolutions
+          : resTag
+            ? [resTag]
+            : [];
+      
+      for (const badgeLabel of badgesToShow) {
         const resBadge = document.createElement("span");
         resBadge.className = "badge badge-res";
-        resBadge.textContent = resTag;
+        resBadge.textContent = badgeLabel;
         badges.appendChild(resBadge);
       }
+
+
+
+
+
+      
 
       top.appendChild(titleEl);
       top.appendChild(badges);
