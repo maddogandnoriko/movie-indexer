@@ -623,12 +623,6 @@
         badges.appendChild(resBadge);
       }
 
-
-
-
-
-      
-
       top.appendChild(titleEl);
       top.appendChild(badges);
       card.appendChild(top);
