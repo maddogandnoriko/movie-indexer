@@ -111,6 +111,22 @@
           <input id="editPath" type="text" placeholder="Folder path, format, or note" />
         </label>
 
+        <div class="tv-fields">
+          <label class="field">
+            <span>Resolution</span>
+            <select id="editResolution">
+              <option value="">Auto / None</option>
+              <option value="4K">4K</option>
+              <option value="HD">HD</option>
+              <option value="SD">SD</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>File Size (optional)</span>
+            <input id="editSize" type="text" placeholder="e.g., 1.4 GB or 700 MB" />
+          </label>
+        </div>
+        
         <div class="modal-actions">
           <button id="cancelEditBtn" type="button" class="btn btn-ghost">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Entry</button>
