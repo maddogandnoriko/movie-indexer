@@ -1078,33 +1078,26 @@ function splitCsvRow(line) {
   }
 
   function parseTextOrCsvList(text) {
-    
-    
-    "Title",
-      "Year",
-      "Type",
-      "Status",
-      "Seasons",
-      "Episodes",
-      "Path",
-      "NeedsRename"
-      "Resolution",
-      "SizeBytes"
-    
     const cleanText = String(text || "").replace(/^\uFEFF/, "");
     const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return { hasWishlist: false, hasOwned: false };
   
     const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
+
     const hasStructuredColumns =
-      firstCells[0] === "title" &&
-      (firstCells.includes("type") ||
-        firstCells.includes("seasons") ||
-        firstCells.includes("episode count") ||
-        firstCells.includes("episodes") ||
-        firstCells.includes("folder") ||
-        firstCells.includes("path"));
-  
+    firstCells[0] === "title" &&
+    (firstCells.includes("type") ||
+      firstCells.includes("status") ||
+      firstCells.includes("year") ||
+      firstCells.includes("seasons") ||
+      firstCells.includes("episode count") ||
+      firstCells.includes("episodes") ||
+      firstCells.includes("folder") ||
+      firstCells.includes("path") ||
+      firstCells.includes("resolution") ||
+      firstCells.includes("sizebytes")
+    );
+    
     let hasWishlist = false;
     let hasOwned = false;
   
