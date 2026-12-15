@@ -1112,7 +1112,7 @@ function splitCsvRow(line) {
         colIndex["episode count"] !== undefined ? colIndex["episode count"] : colIndex.episodes;
       const pathIdx =
         colIndex.folder !== undefined ? colIndex.folder : colIndex.path;
-  
+
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCsvRow(lines[i]);
         const rawTitle = (cols[colIndex.title] ?? "").trim();
@@ -1156,7 +1156,17 @@ function splitCsvRow(line) {
           rawRename === "yes" ||
           rawRename === "true" ||
           rawRename === "1";
-  
+
+        const resolution =
+        colIndex.resolution !== undefined && String(cols[colIndex.resolution] ?? "").trim()
+          ? String(cols[colIndex.resolution]).trim()
+          : detectResolution(title, path);
+      
+        const rawSizeBytes =
+          colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
+        const sizeBytes =
+          Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
+
         const entry = {
           id: makeId(),
           status,
@@ -1166,7 +1176,9 @@ function splitCsvRow(line) {
           seasons: type === "tv" ? parsedSeasons : [],
           episodes: type === "tv" ? episodes : 0,
           path,
-          needsRename
+          needsRename,
+          resolution,
+          sizeBytes
         };
   
         if (status === "wishlist") {
