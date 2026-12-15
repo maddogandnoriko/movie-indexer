@@ -883,11 +883,19 @@ function splitCsvRow(line) {
       const relPath = prefix ? `${prefix}/${name}` : name;
       if (handle.kind === "file") {
         if (VIDEO_EXT_RE.test(name)) {
-          mergeOrAddEntry(parseMediaName(name, relPath));
+          const fileData = await handle.getFile();
+          mergeOrAddEntry(parseMediaName(name, relPath, fileData.size));
         }
       } else if (handle.kind === "directory") {
         await walkDirectoryHandle(handle, relPath);
       }
+
+      if (handle.kind === "file") {
+        if (VIDEO_EXT_RE.test(name)) {
+        }
+      }
+
+      
     }
   }
 
