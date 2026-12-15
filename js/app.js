@@ -827,7 +827,9 @@
           formatSeasonRange(item.seasons || []),
           item.episodes || 0,
           item.path,
-          item.needsRename ? "Yes" : "No"
+          item.needsRename ? "Yes" : "No",
+          item.resolution,
+          item.sizeBytes
         ]
           .map(csvEscape)
           .join(",")
