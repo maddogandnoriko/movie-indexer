@@ -823,7 +823,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
       "Seasons",
       "Episodes",
       "Path",
-      "NeedsRename"
+      "NeedsRename",
       "Resolution",
       "SizeBytes"
     ];
