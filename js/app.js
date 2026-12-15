@@ -257,7 +257,7 @@
         episodes: 1,
         path: relativePath || rawName,
         resolution: resolution,
-        sizeBytes: sizeBytes,
+        sizeBytes: cleanSize,
         needsRename: false
       };
     }
@@ -274,7 +274,7 @@
         episodes: 1,
         path: relativePath || rawName,
         resolution: resolution,
-        sizeBytes: sizeBytes,
+        sizeBytes: cleanSize,
         needsRename: true
       };
     }
@@ -861,7 +861,8 @@ function splitCsvRow(line) {
         if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const rel = file.webkitRelativePath || file.name;
-        const parsed = parseMediaName(file.name, rel);
+        //const parsed = parseMediaName(file.name, rel);
+        const parsed = parseMediaName(file.name, rel, file.size);
         mergeOrAddEntry(parsed);
         sawOwned = true;
       }
