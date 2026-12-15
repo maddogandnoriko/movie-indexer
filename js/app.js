@@ -1078,6 +1078,19 @@ function splitCsvRow(line) {
   }
 
   function parseTextOrCsvList(text) {
+    
+    
+    "Title",
+      "Year",
+      "Type",
+      "Status",
+      "Seasons",
+      "Episodes",
+      "Path",
+      "NeedsRename"
+      "Resolution",
+      "SizeBytes"
+    
     const cleanText = String(text || "").replace(/^\uFEFF/, "");
     const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return { hasWishlist: false, hasOwned: false };
