@@ -894,8 +894,6 @@ function splitCsvRow(line) {
         if (VIDEO_EXT_RE.test(name)) {
         }
       }
-
-      
     }
   }
 
