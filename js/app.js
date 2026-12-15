@@ -70,6 +70,8 @@
       "typeFilterBar",
       "appVersionLabel",
       "clearListBtn",
+      "editResolution",
+      "editSize",
     ];
 
     for (const id of ids) {
@@ -663,6 +665,8 @@
       dom.editYear.value = existingItem.year || "";
       dom.editSeasons.value = formatSeasonRange(existingItem.seasons || []);
       dom.editEpisodes.value = existingItem.episodes ? String(existingItem.episodes) : "";
+      dom.editResolution.value = existingItem.resolution || "";
+      dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
       dom.editPath.value = existingItem.path || "";
     } else {
       dom.editModalTitle.textContent =
@@ -674,6 +678,8 @@
       dom.editYear.value = "";
       dom.editSeasons.value = "";
       dom.editEpisodes.value = "";
+      dom.editResolution.value = "";
+      dom.editSize.value = "";
       dom.editPath.value = "";
     }
 
@@ -699,6 +705,9 @@
     const episodes = type === "tv" ? Math.max(0, Number(dom.editEpisodes.value) || 0) : 0;
     const path = dom.editPath.value.trim();
 
+const resolution = dom.editResolution.value || detectResolution(title, path);
+    const sizeBytes = parseSizeInput(dom.editSize.value);
+
     if (id) {
       const item = state.items.find((it) => it.id === id);
       if (item) {
@@ -708,6 +717,8 @@
         item.year = year;
         item.seasons = seasons;
         item.episodes = episodes;
+        item.resolution = resolution;
+        item.sizeBytes = sizeBytes;
         item.path = path;
       }
     } else {
@@ -719,6 +730,8 @@
         year,
         seasons,
         episodes,
+        resolution,
+        sizeBytes,
         path,
         needsRename: false
       });
@@ -1254,6 +1267,28 @@ function splitCsvRow(line) {
     }
     if (unitIdx === 0) return `${Math.round(value)} ${units[unitIdx]}`;
     return value < 10 ? `${value.toFixed(1)} ${units[unitIdx]}` : `${Math.round(value)} ${units[unitIdx]}`;
+  }
+
+  function parseSizeInput(input) {
+    const raw = String(input ?? "").trim();
+    if (!raw) return 0;
+
+    const match = raw.match(/^([\d.]+)\s*(b|kb|mb|gb|tb)?$/i);
+    if (!match) return 0;
+
+    const value = Number(match[1]);
+    if (!Number.isFinite(value) || value <= 0) return 0;
+
+    const unit = (match[2] || "b").toLowerCase();
+    const multipliers = {
+      b: 1,
+      kb: 1024,
+      mb: 1024 ** 2,
+      gb: 1024 ** 3,
+      tb: 1024 ** 4
+    };
+
+    return Math.round(value * (multipliers[unit] || 1));
   }
   
   document.addEventListener("DOMContentLoaded", () => {
