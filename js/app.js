@@ -95,7 +95,7 @@
             const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
             const resolution = item.resolution || detectResolution(item.title, item.path);
             const sizeBytes = Number(item.sizeBytes) > 0 ? Number(item.sizeBytes) : 0;
-
+            
             return {
               id: item.id || makeId(),
               status: item.status === "wishlist" ? "wishlist" : "owned",
@@ -109,7 +109,6 @@
               sizeBytes,
               needsRename: Boolean(item.needsRename)
             };
-            
           });
         }
       }
