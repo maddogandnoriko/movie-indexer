@@ -512,7 +512,8 @@
   }
 
   function renderAzBar() {
-0    dom.azBar.innerHTML = "";
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    dom.azBar.innerHTML = "";
     for (const letter of letters) {
       const btn = document.createElement("button");
       btn.type = "button";
