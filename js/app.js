@@ -1086,7 +1086,8 @@ function splitCsvRow(line) {
 
     const hasStructuredColumns =
     firstCells[0] === "title" &&
-    (firstCells.includes("type") ||
+    (
+      firstCells.includes("type") ||
       firstCells.includes("status") ||
       firstCells.includes("year") ||
       firstCells.includes("seasons") ||
