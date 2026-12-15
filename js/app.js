@@ -232,7 +232,7 @@
     return ranges.join(", ");
   }
 
-  function parseMediaName(rawName, relativePath = "") {
+  function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
     const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
     const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
     const year = yearMatch ? yearMatch[1] : "";
@@ -244,7 +244,7 @@
     const resolvedPath = relativePath || rawName;
     const resolution = detectResolution(rawName, resolvedPath);
     const cleanSize = Number(sizeBytes) > 0 ? Number(sizeBytes) : 0;
-    
+
     if (sxeMatch || xMatch) {
       const match = sxeMatch || xMatch;
       const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
@@ -257,8 +257,8 @@
         year,
         seasons: seasonNum > 0 ? [seasonNum] : [],
         episodes: 1,
-        path: relativePath || rawName,
-        resolution: resolution,
+        path: resolvedPath,
+        resolution,
         sizeBytes: cleanSize,
         needsRename: false
       };
@@ -274,8 +274,8 @@
         year,
         seasons: [],
         episodes: 1,
-        path: relativePath || rawName,
-        resolution: resolution,
+        path: resolvedPath,
+        resolution,
         sizeBytes: cleanSize,
         needsRename: true
       };
@@ -294,11 +294,13 @@
       year,
       seasons: [],
       episodes: 0,
-      path: relativePath || rawName,
+      path: resolvedPath,
+      resolution,
+      sizeBytes: cleanSize,
       needsRename: false
     };
   }
-
+  
   function mergeOrAddEntry(incoming) {
     if (incoming.type === "tv" && incoming.status === "owned") {
       const key = normalizeTitleForKey(incoming.title);
@@ -909,7 +911,6 @@ function splitCsvRow(line) {
         if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const rel = file.webkitRelativePath || file.name;
-        //const parsed = parseMediaName(file.name, rel);
         const parsed = parseMediaName(file.name, rel, file.size);
         mergeOrAddEntry(parsed);
         sawOwned = true;
