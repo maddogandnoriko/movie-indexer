@@ -1023,25 +1023,6 @@ function splitCsvRow(line) {
     }
   }
 
-  function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
-    const normType = String(explicitType || "").trim().toLowerCase();
-    if (normType === "tv" || normType === "tv series" || normType === "series") {
-      return "tv";
-    }
-    if (Array.isArray(seasons) && seasons.length > 0) {
-      return "tv";
-    }
-    if (Number(episodes) > 1) {
-      return "tv";
-    }
-  
-    const combined = `${title} ${path}`;
-    if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
-      return "tv";
-    }
-    return "movie";
-  }
-    
   function parseTextOrCsvList(text) {
     const cleanText = String(text || "").replace(/^\uFEFF/, "");
     const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -1159,6 +1140,47 @@ function splitCsvRow(line) {
     state.lastDeleted = null;
     saveState();
     render();
+  }
+    
+  function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
+    const normType = String(explicitType || "").trim().toLowerCase();
+    if (normType === "tv" || normType === "tv series" || normType === "series") {
+      return "tv";
+    }
+    if (Array.isArray(seasons) && seasons.length > 0) {
+      return "tv";
+    }
+    if (Number(episodes) > 1) {
+      return "tv";
+    }
+  
+    const combined = `${title} ${path}`;
+    if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
+      return "tv";
+    }
+    return "movie";
+  }
+
+  function detectResolution(title = "", path = "") {
+  const combined = `${title} ${path}`;
+  if (/\b(?:2160p|4k|uhd)\b/i.test(combined)) return "4K";
+  if (/\b(?:1080p|1080i|720p|fhd|full\s*hd|hd)\b/i.test(combined)) return "HD";
+  if (/\b(?:480p|576p|360p|sd|dvd|dvdrip|cam|ts|hdcam)\b/i.test(combined)) return "SD";
+  return "";
+}
+
+  function formatFileSize(bytes) {
+    const num = Number(bytes);
+    if (!Number.isFinite(num) || num <= 0) return "";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let value = num;
+    let unitIdx = 0;
+    while (value >= 1024 && unitIdx < units.length - 1) {
+      value /= 1024;
+      unitIdx++;
+    }
+    if (unitIdx === 0) return `${Math.round(value)} ${units[unitIdx]}`;
+    return value < 10 ? `${value.toFixed(1)} ${units[unitIdx]}` : `${Math.round(value)} ${units[unitIdx]}`;
   }
   
   document.addEventListener("DOMContentLoaded", () => {
