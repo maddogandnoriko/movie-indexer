@@ -811,6 +811,8 @@
       "Episodes",
       "Path",
       "NeedsRename"
+      "Resolution",
+      "SizeBytes"
     ];
   
     const rows = [headers.join(",")];
