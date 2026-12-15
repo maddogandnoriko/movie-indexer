@@ -93,6 +93,8 @@
               : parseSeasonInput(item.seasons || "");
             const episodes = Number(item.episodes) > 0 ? Number(item.episodes) : 0;
             const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
+            const resolution = item.resolution || detectResolution(item.title, item.path);
+            const sizeBytes = Number(item.sizeBytes) > 0 ? Number(item.sizeBytes) : 0;
 
             return {
               id: item.id || makeId(),
@@ -103,8 +105,11 @@
               seasons,
               episodes,
               path: item.path ? String(item.path) : "",
+              resolution,
+              sizeBytes,
               needsRename: Boolean(item.needsRename)
             };
+            
           });
         }
       }
