@@ -239,6 +239,10 @@
     const xMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(\d{1,2})x(\d{1,2})/i);
     const orphanEpMatch = cleanedBase.match(/^(.*?)\s*-\s*E(\d{1,2})\b/i);
 
+    const resolvedPath = relativePath || rawName;
+    const resolution = detectResolution(rawName, resolvedPath);
+    const cleanSize = Number(sizeBytes) > 0 ? Number(sizeBytes) : 0;
+    
     if (sxeMatch || xMatch) {
       const match = sxeMatch || xMatch;
       const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
@@ -252,6 +256,8 @@
         seasons: seasonNum > 0 ? [seasonNum] : [],
         episodes: 1,
         path: relativePath || rawName,
+        resolution: resolution,
+        sizeBytes: sizeBytes,
         needsRename: false
       };
     }
@@ -267,6 +273,8 @@
         seasons: [],
         episodes: 1,
         path: relativePath || rawName,
+        resolution: resolution,
+        sizeBytes: sizeBytes,
         needsRename: true
       };
     }
