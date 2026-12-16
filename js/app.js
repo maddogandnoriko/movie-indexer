@@ -32,22 +32,11 @@ import {
 } from "./storage.js";
 
 const APP_VERSION = "v1.3.0";
+const STORAGE_KEY = "savedMediaLibrary";
+const SETTINGS_KEY = "mediaIndexerSettings";
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
+const BACKUP_KEY = "mediaIndexerLastBackup";
 
-
-
-
-
-
-
-
-  
-  const APP_VERSION = "v1.3.0";
-  const STORAGE_KEY = "savedMediaLibrary";
-  const SETTINGS_KEY = "mediaIndexerSettings";
-  const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
-  const BACKUP_KEY = "mediaIndexerLastBackup";
-  
   const DEFAULT_SETTINGS = {
     showDelete: true,
     simpleView: false,
