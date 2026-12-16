@@ -129,7 +129,7 @@ const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
       state.items = state.items.filter((it) => !removeIds.has(it.id));
     }
 
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
 
@@ -155,7 +155,7 @@ const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
       }
     }
 
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
 
@@ -164,7 +164,7 @@ const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
     if (idx === -1) return;
     const [removed] = state.items.splice(idx, 1);
     state.lastDeleted = { item: removed, index: idx };
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
 
@@ -174,7 +174,7 @@ const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
     const insertAt = Math.min(Math.max(0, index), state.items.length);
     state.items.splice(insertAt, 0, item);
     state.lastDeleted = null;
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
 
@@ -537,7 +537,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
     }
 
     state.activeTab = status;
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     closeEditModal();
     render();
   }
@@ -566,7 +566,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
       groupTv: Boolean(dom.settingGroupTv.checked),
       stripExt: Boolean(dom.settingStripExt.checked)
     };
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     closeSettingsModal();
     render();
   }
@@ -596,7 +596,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
       state.activeTab = "owned";
     }
 
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
   
@@ -625,7 +625,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
         const dirHandle = await window.showDirectoryPicker();
         await walkDirectoryHandle(dirHandle);
         state.activeTab = "owned";
-        saveState();
+        saveLibraryState(state.tems, state.settings);
         render();
         return;
       } catch (err) {
@@ -771,7 +771,7 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
   
     state.items = state.items.filter((item) => item.status !== state.activeTab);
     state.lastDeleted = null;
-    saveState();
+    saveLibraryState(state.tems, state.settings);
     render();
   }
     
