@@ -786,5 +786,3 @@ const resolution = dom.editResolution.value || detectResolution(title, path);
     registerServiceWorker();
   });
 // })();
-
-
