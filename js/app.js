@@ -663,7 +663,6 @@
             card.appendChild(detailsEl);
           }
         }
-    
       }
 
       const actions = document.createElement("div");
