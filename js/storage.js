@@ -20,13 +20,20 @@ export const DEFAULT_SETTINGS = {
   stripExt: true
 };
 
-export function loadState() {
+function defaultMakeId() {
+  return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+export function loadLibraryState(createId = defaultMakeId) {
+  let items = [];
+  let settings = { ...DEFAULT_SETTINGS };
+
   try {
     const rawItems = localStorage.getItem(STORAGE_KEY);
     if (rawItems) {
       const parsed = JSON.parse(rawItems);
       if (Array.isArray(parsed)) {
-        state.items = parsed.map((item) => {
+        items = parsed.map((item) => {
           const seasons = Array.isArray(item.seasons)
             ? item.seasons
             : parseSeasonInput(item.seasons || "");
@@ -34,9 +41,9 @@ export function loadState() {
           const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
           const resolution = item.resolution || detectResolution(item.title, item.path);
           const sizeBytes = Number(item.sizeBytes) > 0 ? Number(item.sizeBytes) : 0;
-          
+
           return {
-            id: item.id || makeId(),
+            id: item.id || createId(),
             status: item.status === "wishlist" ? "wishlist" : "owned",
             type,
             title: String(item.title || "").trim(),
@@ -58,11 +65,13 @@ export function loadState() {
   try {
     const rawSettings = localStorage.getItem(SETTINGS_KEY);
     if (rawSettings) {
-      state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawSettings) };
+      settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawSettings) };
     }
   } catch (err) {
     console.error("Failed to load settings:", err);
   }
+
+  return { items, settings };
 }
 
 export function saveLibraryState(items, settings) {
@@ -74,22 +83,22 @@ export function saveLibraryState(items, settings) {
   }
 }
 
-export function updateBackupBadge() {
-  if (!dom.backupStatusBadge) return;
+export function updateBackupBadge(badgeEl, itemCount = 0) {
+  if (!badgeEl) return;
   const rawTs = localStorage.getItem(BACKUP_KEY);
-  dom.backupStatusBadge.classList.remove("ok", "stale");
+  badgeEl.classList.remove("ok", "stale");
 
   if (!rawTs) {
-    dom.backupStatusBadge.textContent = "Last backed up: Never";
-    if (state.items.length > 0) {
-      dom.backupStatusBadge.classList.add("stale");
+    badgeEl.textContent = "Last backed up: Never";
+    if (itemCount > 0) {
+      badgeEl.classList.add("stale");
     }
     return;
   }
 
   const ts = Number(rawTs);
   if (!Number.isFinite(ts) || ts <= 0) {
-    dom.backupStatusBadge.textContent = "Last backed up: Never";
+    badgeEl.textContent = "Last backed up: Never";
     return;
   }
 
@@ -97,14 +106,14 @@ export function updateBackupBadge() {
   const days = Math.floor(elapsedMs / (1000 * 60 * 60 * 24));
 
   if (days === 0) {
-    dom.backupStatusBadge.textContent = "Last backed up: Today";
-    dom.backupStatusBadge.classList.add("ok");
+    badgeEl.textContent = "Last backed up: Today";
+    badgeEl.classList.add("ok");
   } else if (days === 1) {
-    dom.backupStatusBadge.textContent = "Last backed up: 1 day ago";
-    dom.backupStatusBadge.classList.add("ok");
+    badgeEl.textContent = "Last backed up: 1 day ago";
+    badgeEl.classList.add("ok");
   } else {
-    dom.backupStatusBadge.textContent = `Last backed up: ${days} days ago`;
-    dom.backupStatusBadge.classList.add(days >= 14 ? "stale" : "ok");
+    badgeEl.textContent = `Last backed up: ${days} days ago`;
+    badgeEl.classList.add(days >= 14 ? "stale" : "ok");
   }
 }
 
@@ -115,8 +124,9 @@ export function csvEscape(value) {
   }
   return str;
 }
-  
-export function exportLibraryCsv() {
+
+export function exportLibraryCsv(items, badgeEl = null) {
+  const list = Array.isArray(items) ? items : [];
   const headers = [
     "Title",
     "Year",
@@ -132,7 +142,7 @@ export function exportLibraryCsv() {
 
   const rows = [headers.join(",")];
 
-  for (const item of state.items) {
+  for (const item of list) {
     rows.push(
       [
         item.title,
@@ -169,7 +179,7 @@ export function exportLibraryCsv() {
   } catch (err) {
     console.error("Failed to save backup timestamp:", err);
   }
-  updateBackupBadge();
+  updateBackupBadge(badgeEl, list.length);
 }
 
 export function splitCsvRow(line) {
@@ -198,28 +208,29 @@ export function splitCsvRow(line) {
   return cells;
 }
 
-export function parseTextOrCsvList(text) {
+export function parseTextOrCsvList(text, existingItems = [], createId = defaultMakeId) {
+  const items = Array.isArray(existingItems) ? [...existingItems] : [];
   const cleanText = String(text || "").replace(/^\uFEFF/, "");
   const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return { hasWishlist: false, hasOwned: false };
+  if (!lines.length) return { items, hasWishlist: false, hasOwned: false };
 
   const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
 
   const hasStructuredColumns =
-  firstCells[0] === "title" &&
-  (
-    firstCells.includes("type") ||
-    firstCells.includes("status") ||
-    firstCells.includes("year") ||
-    firstCells.includes("seasons") ||
-    firstCells.includes("episode count") ||
-    firstCells.includes("episodes") ||
-    firstCells.includes("folder") ||
-    firstCells.includes("path") ||
-    firstCells.includes("resolution") ||
-    firstCells.includes("sizebytes")
-  );
-  
+    firstCells[0] === "title" &&
+    (
+      firstCells.includes("type") ||
+      firstCells.includes("status") ||
+      firstCells.includes("year") ||
+      firstCells.includes("seasons") ||
+      firstCells.includes("episode count") ||
+      firstCells.includes("episodes") ||
+      firstCells.includes("folder") ||
+      firstCells.includes("path") ||
+      firstCells.includes("resolution") ||
+      firstCells.includes("sizebytes")
+    );
+
   let hasWishlist = false;
   let hasOwned = false;
 
@@ -279,17 +290,17 @@ export function parseTextOrCsvList(text) {
         rawRename === "1";
 
       const resolution =
-      colIndex.resolution !== undefined && String(cols[colIndex.resolution] ?? "").trim()
-        ? String(cols[colIndex.resolution]).trim()
-        : detectResolution(title, path);
-    
+        colIndex.resolution !== undefined && String(cols[colIndex.resolution] ?? "").trim()
+          ? String(cols[colIndex.resolution]).trim()
+          : detectResolution(title, path);
+
       const rawSizeBytes =
         colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
       const sizeBytes =
         Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
 
       const entry = {
-        id: makeId(),
+        id: createId(),
         status,
         type,
         title,
@@ -304,24 +315,23 @@ export function parseTextOrCsvList(text) {
 
       if (status === "wishlist") {
         hasWishlist = true;
-        state.items.push(entry);
+        items.push(entry);
       } else {
         hasOwned = true;
-        mergeOrAddEntry(entry);
+        mergeOrAddEntry(items, entry);
       }
     }
 
-    return { hasWishlist, hasOwned };
+    return { items, hasWishlist, hasOwned };
   }
 
   for (const line of lines) {
     const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
     if (!firstCol || /^title$/i.test(firstCol)) continue;
-    const parsed = parseMediaName(firstCol, firstCol);
-    mergeOrAddEntry(parsed);
+    const parsed = parseMediaName(firstCol, firstCol, 0, createId());
+    mergeOrAddEntry(items, parsed);
     hasOwned = true;
   }
 
-  return { hasWishlist, hasOwned };
+  return { items, hasWishlist, hasOwned };
 }
-  
