@@ -1,6 +1,5 @@
-//(() => {
-  //"use strict";
 // UI/event coordinator
+
 import {
   stripExtension,
   extractAndStripYear,
