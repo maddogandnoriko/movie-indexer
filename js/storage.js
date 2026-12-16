@@ -1,3 +1,13 @@
+import {
+  extractAndStripYear,
+  parseSeasonInput,
+  formatSeasonRange,
+  parseMediaName,
+  mergeOrAddEntry,
+  detectMediaType,
+  detectResolution
+} from "./media.js";
+
 export const STORAGE_KEY = "savedMediaLibrary";
 export const SETTINGS_KEY = "mediaIndexerSettings";
 export const BACKUP_KEY = "mediaIndexerLastBackup";
