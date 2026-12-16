@@ -1,6 +1,47 @@
-(() => {
-  "use strict";
+//(() => {
+  //"use strict";
 
+import {
+  stripExtension,
+  extractAndStripYear,
+  normalizeTitleForKey,
+  sortKeyTitle,
+  parseSeasonInput,
+  formatSeasonRange,
+  parseMediaName,
+  mergeOrAddEntry,
+  getDuplicateKeys,
+  detectMediaType,
+  detectResolution,
+  formatFileSize,
+  parseSizeInput
+} from "./media.js";
+
+import {
+  STORAGE_KEY,
+  SETTINGS_KEY,
+  BACKUP_KEY,
+  DEFAULT_SETTINGS,
+  loadState,
+  saveState,
+  updateBackupBadge,
+  csvEscape,
+  exportLibraryCsv,
+  splitCsvRow,
+  parseTextOrCsvList
+} from "./storage.js";
+
+const APP_VERSION = "v1.3.0";
+const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
+
+
+
+
+
+
+
+
+  
   const APP_VERSION = "v1.3.0";
   const STORAGE_KEY = "savedMediaLibrary";
   const SETTINGS_KEY = "mediaIndexerSettings";
@@ -1299,6 +1340,6 @@ function splitCsvRow(line) {
     render();
     registerServiceWorker();
   });
-})();
+// })();
 
 
