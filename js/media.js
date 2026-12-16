@@ -160,7 +160,7 @@ export function parseSizeInput(input) {
 }
 
 // Scanning & Grouping Helpers: 
-function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
+export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
   const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
   const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
   const year = yearMatch ? yearMatch[1] : "";
@@ -229,7 +229,7 @@ function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
   };
 }
 
-function mergeOrAddEntry(incoming) {
+export function mergeOrAddEntry(incoming) {
   if (incoming.type === "tv" && incoming.status === "owned") {
     const key = normalizeTitleForKey(incoming.title);
     const existingTv = state.items.find(
@@ -271,7 +271,7 @@ function mergeOrAddEntry(incoming) {
   return incoming;
 }
 
-function getDuplicateKeys(items) {
+export function getDuplicateKeys(items) {
   const counts = new Map();
   for (const item of items) {
     const k = `${item.type}:${normalizeTitleForKey(item.title)}`;
