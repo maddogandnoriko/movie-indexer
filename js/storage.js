@@ -65,10 +65,10 @@ export function loadState() {
   }
 }
 
-export function saveState() {
+export function saveLibraryState(items, settings) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch (err) {
     console.error("Failed to save state:", err);
   }
