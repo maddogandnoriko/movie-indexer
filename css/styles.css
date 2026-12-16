@@ -394,8 +394,9 @@ html, body {
 
 .tv-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .toggle-row {
