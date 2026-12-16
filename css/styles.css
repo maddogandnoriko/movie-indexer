@@ -384,6 +384,14 @@ html, body {
   font-size: 0.92rem;
 }
 
+.field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .tv-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -484,12 +492,4 @@ html, body {
   font-weight: 600;
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--muted);
 }
