@@ -1,4 +1,3 @@
-// String & Title Helpers:
 // Media Parsing, Normalization, and Grouping
 
 export function stripExtension(name) {
