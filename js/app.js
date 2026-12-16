@@ -2,7 +2,6 @@
 
 import {
   stripExtension,
-  extractAndStripYear,
   normalizeTitleForKey,
   sortKeyTitle,
   parseSeasonInput,
@@ -10,778 +9,741 @@ import {
   parseMediaName,
   mergeOrAddEntry,
   getDuplicateKeys,
-  detectMediaType,
   detectResolution,
   formatFileSize,
   parseSizeInput
 } from "./media.js";
 
 import {
-  STORAGE_KEY,
-  SETTINGS_KEY,
-  BACKUP_KEY,
   DEFAULT_SETTINGS,
-  loadState,
-  saveState,
+  loadLibraryState,
+  saveLibraryState,
   updateBackupBadge,
-  csvEscape,
   exportLibraryCsv,
-  splitCsvRow,
   parseTextOrCsvList
 } from "./storage.js";
 
 const APP_VERSION = "v1.3.0";
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
-  let state = {
-    items: [],
-    activeTab: "owned", // "owned" | "wishlist"
-    typeFilter: "all",  // "all" | "movie" | "tv"
-    searchQuery: "",
-    onlyNeedsRename: false,
-    onlyDuplicates: false,
-    lastDeleted: null,
-    settings: { ...DEFAULT_SETTINGS }
-  };
+let state = {
+  items: [],
+  activeTab: "owned", // "owned" | "wishlist"
+  typeFilter: "all",  // "all" | "movie" | "tv"
+  searchQuery: "",
+  onlyNeedsRename: false,
+  onlyDuplicates: false,
+  lastDeleted: null,
+  settings: { ...DEFAULT_SETTINGS }
+};
 
-  const dom = {};
+const dom = {};
 
-  function cacheDom() {
-    const ids = [
-      "openAddBtn",
-      "openSettingsBtn",
-      "tabOwned",
-      "tabWishlist",
-      "ownedCount",
-      "wishlistCount",
-      "searchInput",
-      "scanFolderBtn",
-      "fileInput",
-      "ownedFilters",
-      "filterNeedsRename",
-      "filterDuplicates",
-      "undoDeleteBtn",
-      "libraryContainer",
-      "azBar",
-      "editModal",
-      "editModalTitle",
-      "closeEditModal",
-      "cancelEditBtn",
-      "editForm",
-      "editId",
-      "editStatus",
-      "editType",
-      "editTitle",
-      "editYear",
-      "tvFields",
-      "editSeasons",
-      "editEpisodes",
-      "editPath",
-      "settingsModal",
-      "closeSettingsModal",
-      "saveSettingsBtn",
-      "settingShowDelete",
-      "settingSimpleView",
-      "settingGroupTv",
-      "settingStripExt",
-      "backupStatusBadge",
-      "downloadCsvBtn",
-      "typeFilterBar",
-      "appVersionLabel",
-      "clearListBtn",
-      "editResolution",
-      "editSize",
-    ];
+function cacheDom() {
+  const ids = [
+    "openAddBtn",
+    "openSettingsBtn",
+    "tabOwned",
+    "tabWishlist",
+    "ownedCount",
+    "wishlistCount",
+    "searchInput",
+    "scanFolderBtn",
+    "fileInput",
+    "ownedFilters",
+    "filterNeedsRename",
+    "filterDuplicates",
+    "undoDeleteBtn",
+    "libraryContainer",
+    "azBar",
+    "editModal",
+    "editModalTitle",
+    "closeEditModal",
+    "cancelEditBtn",
+    "editForm",
+    "editId",
+    "editStatus",
+    "editType",
+    "editTitle",
+    "editYear",
+    "tvFields",
+    "editSeasons",
+    "editEpisodes",
+    "editPath",
+    "settingsModal",
+    "closeSettingsModal",
+    "saveSettingsBtn",
+    "settingShowDelete",
+    "settingSimpleView",
+    "settingGroupTv",
+    "settingStripExt",
+    "backupStatusBadge",
+    "downloadCsvBtn",
+    "typeFilterBar",
+    "appVersionLabel",
+    "clearListBtn",
+    "editResolution",
+    "editSize"
+  ];
 
-    for (const id of ids) {
-      dom[id] = document.getElementById(id);
-    }
+  for (const id of ids) {
+    dom[id] = document.getElementById(id);
+  }
+}
+
+function makeId() {
+  return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+function markFixed(itemId) {
+  const target = state.items.find((it) => it.id === itemId);
+  if (!target) return;
+
+  const key = normalizeTitleForKey(target.title);
+  const matching = state.items.filter(
+    (it) => it.status === target.status && normalizeTitleForKey(it.title) === key
+  );
+
+  const allSeasons = new Set(target.seasons || []);
+  let totalEpisodes = 0;
+
+  for (const m of matching) {
+    for (const s of m.seasons || []) allSeasons.add(s);
+    totalEpisodes += Number(m.episodes) > 0 ? Number(m.episodes) : 1;
   }
 
-  function makeId() {
-    return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  target.type = "tv";
+  target.needsRename = false;
+  target.seasons = Array.from(allSeasons).sort((a, b) => a - b);
+  target.episodes = Math.max(1, totalEpisodes);
+
+  const removeIds = new Set(matching.filter((m) => m.id !== target.id).map((m) => m.id));
+  if (removeIds.size > 0) {
+    state.items = state.items.filter((it) => !removeIds.has(it.id));
   }
 
-  function markFixed(itemId) {
-    const target = state.items.find((it) => it.id === itemId);
-    if (!target) return;
+  saveLibraryState(state.items, state.settings);
+  render();
+}
 
-    const key = normalizeTitleForKey(target.title);
-    const matching = state.items.filter(
-      (it) => it.status === target.status && normalizeTitleForKey(it.title) === key
+function moveWishlistToOwned(itemId) {
+  const item = state.items.find((it) => it.id === itemId);
+  if (!item) return;
+
+  item.status = "owned";
+  if (item.type === "tv") {
+    const normKey = normalizeTitleForKey(item.title);
+    const duplicateOther = state.items.find(
+      (other) =>
+        other.id !== item.id &&
+        other.status === "owned" &&
+        other.type === "tv" &&
+        normalizeTitleForKey(other.title) === normKey
     );
+    if (duplicateOther) {
+      const mergedSeasons = new Set([...(duplicateOther.seasons || []), ...(item.seasons || [])]);
+      duplicateOther.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+      duplicateOther.episodes = (Number(duplicateOther.episodes) || 0) + (Number(item.episodes) || 0);
+      state.items = state.items.filter((it) => it.id !== item.id);
+    }
+  }
 
-    const allSeasons = new Set(target.seasons || []);
-    let totalEpisodes = 0;
+  saveLibraryState(state.items, state.settings);
+  render();
+}
 
-    for (const m of matching) {
-      for (const s of m.seasons || []) allSeasons.add(s);
-      totalEpisodes += Number(m.episodes) > 0 ? Number(m.episodes) : 1;
+function deleteItem(itemId) {
+  const idx = state.items.findIndex((it) => it.id === itemId);
+  if (idx === -1) return;
+  const [removed] = state.items.splice(idx, 1);
+  state.lastDeleted = { item: removed, index: idx };
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
+function undoDelete() {
+  if (!state.lastDeleted) return;
+  const { item, index } = state.lastDeleted;
+  const insertAt = Math.min(Math.max(0, index), state.items.length);
+  state.items.splice(insertAt, 0, item);
+  state.lastDeleted = null;
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
+function getDisplayedItems() {
+  const tabItems = state.items.filter((it) => it.status === state.activeTab);
+  const dupKeys = getDuplicateKeys(tabItems);
+  const q = state.searchQuery.trim().toLowerCase();
+
+  let filtered = tabItems.filter((it) => {
+    if (state.typeFilter !== "all" && it.type !== state.typeFilter) {
+      return false;
     }
 
-    target.type = "tv";
-    target.needsRename = false;
-    target.seasons = Array.from(allSeasons).sort((a, b) => a - b);
-    target.episodes = Math.max(1, totalEpisodes);
-
-    const removeIds = new Set(matching.filter((m) => m.id !== target.id).map((m) => m.id));
-    if (removeIds.size > 0) {
-      state.items = state.items.filter((it) => !removeIds.has(it.id));
+    if (q) {
+      const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
+      if (!hay.includes(q)) return false;
     }
 
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-
-  function moveWishlistToOwned(itemId) {
-    const item = state.items.find((it) => it.id === itemId);
-    if (!item) return;
-
-    item.status = "owned";
-    if (item.type === "tv") {
-      const normKey = normalizeTitleForKey(item.title);
-      const duplicateOther = state.items.find(
-        (other) =>
-          other.id !== item.id &&
-          other.status === "owned" &&
-          other.type === "tv" &&
-          normalizeTitleForKey(other.title) === normKey
-      );
-      if (duplicateOther) {
-        const mergedSeasons = new Set([...(duplicateOther.seasons || []), ...(item.seasons || [])]);
-        duplicateOther.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
-        duplicateOther.episodes = (Number(duplicateOther.episodes) || 0) + (Number(item.episodes) || 0);
-        state.items = state.items.filter((it) => it.id !== item.id);
-      }
-    }
-
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-
-  function deleteItem(itemId) {
-    const idx = state.items.findIndex((it) => it.id === itemId);
-    if (idx === -1) return;
-    const [removed] = state.items.splice(idx, 1);
-    state.lastDeleted = { item: removed, index: idx };
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-
-  function undoDelete() {
-    if (!state.lastDeleted) return;
-    const { item, index } = state.lastDeleted;
-    const insertAt = Math.min(Math.max(0, index), state.items.length);
-    state.items.splice(insertAt, 0, item);
-    state.lastDeleted = null;
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-
-  function getDisplayedItems() {
-    const tabItems = state.items.filter((it) => it.status === state.activeTab);
-    const dupKeys = getDuplicateKeys(tabItems);
-    const q = state.searchQuery.trim().toLowerCase();
-
-    let filtered = tabItems.filter((it) => {
-      if (state.typeFilter !== "all" && it.type !== state.typeFilter) {
+    if (state.activeTab === "owned") {
+      if (state.onlyNeedsRename && !it.needsRename) return false;
+      if (state.onlyDuplicates && !dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)) {
         return false;
       }
-      
-      if (q) {
-        const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-
-      if (state.activeTab === "owned") {
-        if (state.onlyNeedsRename && !it.needsRename) return false;
-        if (state.onlyDuplicates && !dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-
-    if (state.activeTab === "owned" && state.settings.groupTv) {
-
-
-
-
-      
-      
-      
-      
-      
-      
-      
-      const groupedMap = new Map();
-      const nonGrouped = [];
-
-      for (const it of filtered) {
-        if (it.type === "tv" && !it.needsRename) {
-          const key = `tv:${normalizeTitleForKey(it.title)}`;
-          
-          const initialRes = it.resolution ? [it.resolution] : [];
-          if (!groupedMap.has(key)) {
-            groupedMap.set(key, {
-              ...it,
-              seasons: [...(it.seasons || [])],
-              episodes: Number(it.episodes) || 0,
-              sizeBytes: Number(it.sizeBytes) || 0,
-              resolutions: [...initialRes]
-            });
-          } else {
-            const g = groupedMap.get(key);
-            const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
-            g.seasons = Array.from(sSet).sort((a, b) => a - b);
-            g.episodes += Number(it.episodes) || 0;
-            g.sizeBytes = (Number(g.sizeBytes) || 0) + (Number(it.sizeBytes) || 0);
-            const rSet = new Set([...(g.resolutions || []), ...initialRes]);
-            g.resolutions = Array.from(rSet);
-            if (!g.year && it.year) g.year = it.year;
-          }
-        } else {
-          nonGrouped.push(it);
-        }
-      }
-
-      filtered = [...groupedMap.values(), ...nonGrouped];
     }
 
-    filtered.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
-
-    return filtered.map((it) => ({
-      ...it,
-      isDuplicate: dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)
-    }));
-  }
-
-  function renderAzBar() {
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-    dom.azBar.innerHTML = "";
-    for (const letter of letters) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "az-btn";
-      btn.textContent = letter;
-      btn.addEventListener("click", () => {
-        const anchor = document.getElementById(`letter-${letter}`);
-        if (anchor) {
-          anchor.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-      dom.azBar.appendChild(btn);
-    }
-  }
-
-  function render() {
-    const ownedTotal = state.items.filter((i) => i.status === "owned").length;
-    const wishlistTotal = state.items.filter((i) => i.status === "wishlist").length;
-
-    dom.ownedCount.textContent = String(ownedTotal);
-    dom.wishlistCount.textContent = String(wishlistTotal);
-
-    const isOwned = state.activeTab === "owned";
-    dom.tabOwned.classList.toggle("active", isOwned);
-    dom.tabOwned.setAttribute("aria-selected", String(isOwned));
-    dom.tabWishlist.classList.toggle("active", !isOwned);
-    dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
-
-    dom.ownedFilters.classList.toggle("hidden", !isOwned);
-    dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
-
-    const items = getDisplayedItems();
-    dom.libraryContainer.innerHTML = "";
-
-    if (!items.length) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.textContent = isOwned
-        ? "No owned movies or shows match your current filter."
-        : "Your wishlist is empty. Add titles you are looking for!";
-      dom.libraryContainer.appendChild(empty);
-      return;
-    }
-
-    let currentLetter = "";
-    for (const item of items) {
-      const firstChar = (sortKeyTitle(item.title)[0] || "#").toUpperCase();
-      const bucketLetter = /[A-Z]/.test(firstChar) ? firstChar : "#";
-      if (bucketLetter !== currentLetter) {
-        currentLetter = bucketLetter;
-        const heading = document.createElement("h2");
-        heading.id = `letter-${bucketLetter}`;
-        heading.className = "section-heading";
-        heading.textContent = bucketLetter;
-        dom.libraryContainer.appendChild(heading);
-      }
-
-      const card = document.createElement("article");
-      card.className = "media-card";
-      card.addEventListener("click", () => openEditModal(item));
-
-      const top = document.createElement("div");
-      top.className = "card-top";
-
-      const titleEl = document.createElement("div");
-      titleEl.className = "card-title";
-      const displayTitle = state.settings.stripExt ? stripExtension(item.title) : item.title;
-      titleEl.textContent = item.year ? `${displayTitle} (${item.year})` : displayTitle;
-
-      const badges = document.createElement("div");
-      badges.className = "badges";
-
-      if (item.type === "tv") {
-        const tvBadge = document.createElement("span");
-        tvBadge.className = "badge badge-tv";
-        const rangeText = formatSeasonRange(item.seasons);
-        const epText = item.episodes > 0 ? `${item.episodes} ep` : "";
-        tvBadge.textContent = ["TV", rangeText, epText].filter(Boolean).join(" · ");
-        badges.appendChild(tvBadge);
-      }
-
-      if (item.needsRename) {
-        const renameBadge = document.createElement("span");
-        renameBadge.className = "badge badge-rename";
-        renameBadge.textContent = "Needs Rename";
-        badges.appendChild(renameBadge);
-      }
-
-      if (item.isDuplicate) {
-        const dupBadge = document.createElement("span");
-        dupBadge.className = "badge badge-dup";
-        dupBadge.textContent = "Duplicate";
-        badges.appendChild(dupBadge);
-      }
-
-      const resTag = item.resolution || detectResolution(item.title, item.path);
-      const badgesToShow =
-        Array.isArray(item.resolutions) && item.resolutions.length > 0
-          ? item.resolutions
-          : resTag
-            ? [resTag]
-            : [];
-      
-      for (const badgeLabel of badgesToShow) {
-        const resBadge = document.createElement("span");
-        resBadge.className = "badge badge-res";
-        resBadge.textContent = badgeLabel;
-        badges.appendChild(resBadge);
-      }
-
-      top.appendChild(titleEl);
-      top.appendChild(badges);
-      card.appendChild(top);
-
-      if (!state.settings.simpleView && item.path) {
-        const pathEl = document.createElement("div");
-        pathEl.className = "card-path";
-        pathEl.textContent = state.settings.stripExt ? stripExtension(item.path) : item.path;
-        card.appendChild(pathEl);
-      }
-
-      if (!state.settings.simpleView) {
-        const detailParts = [];
-        if (resTag) detailParts.push(resTag);
-        const sizeText = formatFileSize(item.sizeBytes);
-        if (sizeText) detailParts.push(sizeText);
-        
-        if (!state.settings.simpleView) {
-          const detailParts = [];
-          if (resTag) detailParts.push(resTag);
-          const sizeText = formatFileSize(item.sizeBytes);
-          if (sizeText) detailParts.push(sizeText);
-  
-          if (detailParts.length > 0) {
-            const detailsEl = document.createElement("div");
-            detailsEl.className = "card-details";
-  
-            const labelSpan = document.createElement("span");
-            labelSpan.className = "details-label";
-            labelSpan.textContent = "Details: ";
-  
-            detailsEl.appendChild(labelSpan);
-            detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
-            card.appendChild(detailsEl);
-          }
-        }
-      }
-
-      const actions = document.createElement("div");
-      actions.className = "card-actions";
-      actions.addEventListener("click", (e) => e.stopPropagation());
-
-      if (item.status === "wishlist") {
-        const gotItBtn = document.createElement("button");
-        gotItBtn.type = "button";
-        gotItBtn.className = "btn btn-success";
-        gotItBtn.textContent = "Got It";
-        gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
-        actions.appendChild(gotItBtn);
-      }
-
-      if (item.needsRename) {
-        const markFixedBtn = document.createElement("button");
-        markFixedBtn.type = "button";
-        markFixedBtn.className = "btn btn-warn";
-        markFixedBtn.textContent = "Mark Fixed";
-        markFixedBtn.addEventListener("click", () => markFixed(item.id));
-        actions.appendChild(markFixedBtn);
-      }
-
-      if (state.settings.showDelete) {
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn btn-delete";
-        delBtn.textContent = "×";
-        delBtn.title = "Delete";
-        delBtn.addEventListener("click", () => deleteItem(item.id));
-        actions.appendChild(delBtn);
-      }
-
-      if (actions.childElementCount > 0) {
-        card.appendChild(actions);
-      }
-
-      dom.libraryContainer.appendChild(card);
-    }
-    syncLayoutOffsets();
-  }
-
-  function toggleTvFields() {
-    const isTv = dom.editType.value === "tv";
-    dom.tvFields.classList.toggle("hidden", !isTv);
-  }
-
-  function openEditModal(existingItem = null) {
-    if (existingItem) {
-      dom.editModalTitle.textContent = "Edit Entry";
-      dom.editId.value = existingItem.id;
-      dom.editStatus.value = existingItem.status || state.activeTab;
-      dom.editType.value = existingItem.type || "movie";
-      dom.editTitle.value = existingItem.title || "";
-      dom.editYear.value = existingItem.year || "";
-      dom.editSeasons.value = formatSeasonRange(existingItem.seasons || []);
-      dom.editEpisodes.value = existingItem.episodes ? String(existingItem.episodes) : "";
-      dom.editResolution.value = existingItem.resolution || "";
-      dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
-      dom.editPath.value = existingItem.path || "";
-    } else {
-      dom.editModalTitle.textContent =
-        state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
-      dom.editId.value = "";
-      dom.editStatus.value = state.activeTab;
-      dom.editType.value = "movie";
-      dom.editTitle.value = "";
-      dom.editYear.value = "";
-      dom.editSeasons.value = "";
-      dom.editEpisodes.value = "";
-      dom.editResolution.value = "";
-      dom.editSize.value = "";
-      dom.editPath.value = "";
-    }
-
-    toggleTvFields();
-    dom.editModal.classList.remove("hidden");
-    dom.editTitle.focus();
-  }
-
-  function closeEditModal() {
-    dom.editModal.classList.add("hidden");
-  }
-
-  function handleEditSubmit(e) {
-    e.preventDefault();
-    const title = dom.editTitle.value.trim();
-    if (!title) return;
-
-    const id = dom.editId.value;
-    const status = dom.editStatus.value === "wishlist" ? "wishlist" : "owned";
-    const type = dom.editType.value === "tv" ? "tv" : "movie";
-    const year = dom.editYear.value.trim();
-    const seasons = type === "tv" ? parseSeasonInput(dom.editSeasons.value) : [];
-    const episodes = type === "tv" ? Math.max(0, Number(dom.editEpisodes.value) || 0) : 0;
-    const path = dom.editPath.value.trim();
-
-const resolution = dom.editResolution.value || detectResolution(title, path);
-    const sizeBytes = parseSizeInput(dom.editSize.value);
-
-    if (id) {
-      const item = state.items.find((it) => it.id === id);
-      if (item) {
-        item.status = status;
-        item.type = type;
-        item.title = title;
-        item.year = year;
-        item.seasons = seasons;
-        item.episodes = episodes;
-        item.resolution = resolution;
-        item.sizeBytes = sizeBytes;
-        item.path = path;
-      }
-    } else {
-      mergeOrAddEntry({
-        id: makeId(),
-        status,
-        type,
-        title,
-        year,
-        seasons,
-        episodes,
-        resolution,
-        sizeBytes,
-        path,
-        needsRename: false
-      });
-    }
-
-    state.activeTab = status;
-    saveLibraryState(state.items, state.settings);
-    closeEditModal();
-    render();
-  }
-
-  function openSettingsModal() {
-    dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
-    dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
-    dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
-    dom.settingStripExt.checked = Boolean(state.settings.stripExt);
-    if (dom.appVersionLabel) {
-      dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
-    }
-    updateBackupBadge();
-    loadServiceWorkerVersion();
-    dom.settingsModal.classList.remove("hidden");
-  }
-
-  function closeSettingsModal() {
-    dom.settingsModal.classList.add("hidden");
-  }
-
-  function saveSettingsModal() {
-    state.settings = {
-      showDelete: Boolean(dom.settingShowDelete.checked),
-      simpleView: Boolean(dom.settingSimpleView.checked),
-      groupTv: Boolean(dom.settingGroupTv.checked),
-      stripExt: Boolean(dom.settingStripExt.checked)
-    };
-    saveLibraryState(state.items, state.settings);
-    closeSettingsModal();
-    render();
-  }
-
-  async function processFileList(files) {
-    let sawWishlist = false;
-    let sawOwned = false;
-
-    for (const file of files) {
-      const lower = file.name.toLowerCase();
-      if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
-        const text = await file.text();
-        const result = parseTextOrCsvList(text);
-        if (result.hasWishlist) sawWishlist = true;
-        if (result.hasOwned) sawOwned = true;
-      } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
-        const rel = file.webkitRelativePath || file.name;
-        const parsed = parseMediaName(file.name, rel, file.size);
-        mergeOrAddEntry(parsed);
-        sawOwned = true;
-      }
-    }
-
-    if (sawWishlist && !sawOwned) {
-      state.activeTab = "wishlist";
-    } else if (sawOwned) {
-      state.activeTab = "owned";
-    }
-
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-  
-  async function walkDirectoryHandle(dirHandle, prefix = "") {
-    for await (const [name, handle] of dirHandle.entries()) {
-      const relPath = prefix ? `${prefix}/${name}` : name;
-      if (handle.kind === "file") {
-        if (VIDEO_EXT_RE.test(name)) {
-          const fileData = await handle.getFile();
-          mergeOrAddEntry(parseMediaName(name, relPath, fileData.size));
-        }
-      } else if (handle.kind === "directory") {
-        await walkDirectoryHandle(handle, relPath);
-      }
-
-      if (handle.kind === "file") {
-        if (VIDEO_EXT_RE.test(name)) {
-        }
-      }
-    }
-  }
-
-  async function handleScanFolder() {
-    if (typeof window.showDirectoryPicker === "function") {
-      try {
-        const dirHandle = await window.showDirectoryPicker();
-        await walkDirectoryHandle(dirHandle);
-        state.activeTab = "owned";
-        saveLibraryState(state.items, state.settings);
-        render();
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-    }
-
-    // Fallback to folder file input if showDirectoryPicker is unsupported on device/browser
-    const fallbackInput = document.createElement("input");
-    fallbackInput.type = "file";
-    fallbackInput.webkitdirectory = true;
-    fallbackInput.multiple = true;
-    fallbackInput.addEventListener("change", async () => {
-      if (fallbackInput.files && fallbackInput.files.length > 0) {
-        await processFileList(Array.from(fallbackInput.files));
-      }
-    });
-    fallbackInput.click();
-  }
-
-  function bindEvents() {
-    dom.openAddBtn.addEventListener("click", () => openEditModal(null));
-    dom.openSettingsBtn.addEventListener("click", openSettingsModal);
-
-    dom.tabOwned.addEventListener("click", () => {
-      state.activeTab = "owned";
-      render();
-    });
-
-    dom.tabWishlist.addEventListener("click", () => {
-      state.activeTab = "wishlist";
-      render();
-    });
-
-    dom.searchInput.addEventListener("input", (e) => {
-      state.searchQuery = e.target.value || "";
-      render();
-    });
-
-    dom.filterNeedsRename.addEventListener("change", (e) => {
-      state.onlyNeedsRename = Boolean(e.target.checked);
-      render();
-    });
-
-    dom.filterDuplicates.addEventListener("change", (e) => {
-      state.onlyDuplicates = Boolean(e.target.checked);
-      render();
-    });
-
-    dom.undoDeleteBtn.addEventListener("click", undoDelete);
-    dom.scanFolderBtn.addEventListener("click", handleScanFolder);
-
-    dom.fileInput.addEventListener("change", async (e) => {
-      if (e.target.files && e.target.files.length > 0) {
-        await processFileList(Array.from(e.target.files));
-        e.target.value = "";
-      }
-    });
-
-    dom.closeEditModal.addEventListener("click", closeEditModal);
-    dom.cancelEditBtn.addEventListener("click", closeEditModal);
-    dom.editType.addEventListener("change", toggleTvFields);
-    dom.editForm.addEventListener("submit", handleEditSubmit);
-
-    dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
-    dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
-
-    dom.editModal.addEventListener("click", (e) => {
-      if (e.target === dom.editModal) closeEditModal();
-    });
-    dom.settingsModal.addEventListener("click", (e) => {
-      if (e.target === dom.settingsModal) closeSettingsModal();
-    });
-
-    dom.downloadCsvBtn.addEventListener("click", exportLibraryCsv);
-
-    if (dom.typeFilterBar) {
-      dom.typeFilterBar.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-type-filter]");
-        if (!btn) return;
-        state.typeFilter = btn.dataset.typeFilter || "all";
-    
-        dom.typeFilterBar.querySelectorAll("[data-type-filter]").forEach((pill) => {
-          const isActive = pill === btn;
-          pill.classList.toggle("active", isActive);
-          pill.setAttribute("aria-pressed", String(isActive));
-        });
-    
-        render();
-      });
-    }
-
-    if (dom.clearListBtn) {
-      dom.clearListBtn.addEventListener("click", clearCurrentTabList);
-    }
-    
-    window.addEventListener("resize", syncLayoutOffsets);
-  }
-
-  function registerServiceWorker() {
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch((err) => {
-          console.error("Service worker registration failed:", err);
-        });
-      });
-    }
-  }
-
-  function syncLayoutOffsets() {
-    const header = document.getElementById("appHeader");
-    if (!header) return;
-    const headerHeight = header.getBoundingClientRect().height;
-    if (dom.azBar) {
-      dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
-    }
-    document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
-  }
-
-  let resolvedAppVersion = "v1.3.0";
-
-  async function loadServiceWorkerVersion() {
-    try {
-      const res = await fetch("./service-worker.js", { cache: "no-store" });
-      if (!res.ok) return;
-      const source = await res.text();
-      const match = source.match(/const\s+APP_VERSION\s*=\s*["'`]([^"'`]+)["'`]/);
-      if (match && match[1]) {
-        resolvedAppVersion = match[1].trim();
-        if (dom.appVersionLabel) {
-          dom.appVersionLabel.textContent = `Version ${resolvedAppVersion}`;
-        }
-      }
-    } catch (err) {
-      console.warn("Could not read version from service-worker.js:", err);
-    }
-  }
-
-  function clearCurrentTabList() {
-    const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
-    const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
-    if (!confirmed) return;
-  
-    state.items = state.items.filter((item) => item.status !== state.activeTab);
-    state.lastDeleted = null;
-    saveLibraryState(state.items, state.settings);
-    render();
-  }
-    
-    
-  document.addEventListener("DOMContentLoaded", () => {
-    cacheDom();
-    loadState();
-    renderAzBar();
-    bindEvents();
-    render();
-    registerServiceWorker();
+    return true;
   });
-// })();
+
+  if (state.activeTab === "owned" && state.settings.groupTv) {
+    const groupedMap = new Map();
+    const nonGrouped = [];
+
+    for (const it of filtered) {
+      if (it.type === "tv" && !it.needsRename) {
+        const key = `tv:${normalizeTitleForKey(it.title)}`;
+        const initialRes = it.resolution ? [it.resolution] : [];
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            ...it,
+            seasons: [...(it.seasons || [])],
+            episodes: Number(it.episodes) || 0,
+            sizeBytes: Number(it.sizeBytes) || 0,
+            resolutions: [...initialRes]
+          });
+        } else {
+          const g = groupedMap.get(key);
+          const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
+          g.seasons = Array.from(sSet).sort((a, b) => a - b);
+          g.episodes += Number(it.episodes) || 0;
+          g.sizeBytes = (Number(g.sizeBytes) || 0) + (Number(it.sizeBytes) || 0);
+          const rSet = new Set([...(g.resolutions || []), ...initialRes]);
+          g.resolutions = Array.from(rSet);
+          if (!g.year && it.year) g.year = it.year;
+        }
+      } else {
+        nonGrouped.push(it);
+      }
+    }
+
+    filtered = [...groupedMap.values(), ...nonGrouped];
+  }
+
+  filtered.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
+
+  return filtered.map((it) => ({
+    ...it,
+    isDuplicate: dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)
+  }));
+}
+
+function renderAzBar() {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  dom.azBar.innerHTML = "";
+  for (const letter of letters) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "az-btn";
+    btn.textContent = letter;
+    btn.addEventListener("click", () => {
+      const anchor = document.getElementById(`letter-${letter}`);
+      if (anchor) {
+        anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    dom.azBar.appendChild(btn);
+  }
+}
+
+function render() {
+  const ownedTotal = state.items.filter((i) => i.status === "owned").length;
+  const wishlistTotal = state.items.filter((i) => i.status === "wishlist").length;
+
+  dom.ownedCount.textContent = String(ownedTotal);
+  dom.wishlistCount.textContent = String(wishlistTotal);
+
+  const isOwned = state.activeTab === "owned";
+  dom.tabOwned.classList.toggle("active", isOwned);
+  dom.tabOwned.setAttribute("aria-selected", String(isOwned));
+  dom.tabWishlist.classList.toggle("active", !isOwned);
+  dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
+
+  dom.ownedFilters.classList.toggle("hidden", !isOwned);
+  dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
+
+  const items = getDisplayedItems();
+  dom.libraryContainer.innerHTML = "";
+
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = isOwned
+      ? "No owned movies or shows match your current filter."
+      : "Your wishlist is empty. Add titles you are looking for!";
+    dom.libraryContainer.appendChild(empty);
+    return;
+  }
+
+  let currentLetter = "";
+  for (const item of items) {
+    const firstChar = (sortKeyTitle(item.title)[0] || "#").toUpperCase();
+    const bucketLetter = /[A-Z]/.test(firstChar) ? firstChar : "#";
+    if (bucketLetter !== currentLetter) {
+      currentLetter = bucketLetter;
+      const heading = document.createElement("h2");
+      heading.id = `letter-${bucketLetter}`;
+      heading.className = "section-heading";
+      heading.textContent = bucketLetter;
+      dom.libraryContainer.appendChild(heading);
+    }
+
+    const card = document.createElement("article");
+    card.className = "media-card";
+    card.addEventListener("click", () => openEditModal(item));
+
+    const top = document.createElement("div");
+    top.className = "card-top";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "card-title";
+    const displayTitle = state.settings.stripExt ? stripExtension(item.title) : item.title;
+    titleEl.textContent = item.year ? `${displayTitle} (${item.year})` : displayTitle;
+
+    const badges = document.createElement("div");
+    badges.className = "badges";
+
+    if (item.type === "tv") {
+      const tvBadge = document.createElement("span");
+      tvBadge.className = "badge badge-tv";
+      const rangeText = formatSeasonRange(item.seasons);
+      const epText = item.episodes > 0 ? `${item.episodes} ep` : "";
+      tvBadge.textContent = ["TV", rangeText, epText].filter(Boolean).join(" · ");
+      badges.appendChild(tvBadge);
+    }
+
+    if (item.needsRename) {
+      const renameBadge = document.createElement("span");
+      renameBadge.className = "badge badge-rename";
+      renameBadge.textContent = "Needs Rename";
+      badges.appendChild(renameBadge);
+    }
+
+    if (item.isDuplicate) {
+      const dupBadge = document.createElement("span");
+      dupBadge.className = "badge badge-dup";
+      dupBadge.textContent = "Duplicate";
+      badges.appendChild(dupBadge);
+    }
+
+    const resTag = item.resolution || detectResolution(item.title, item.path);
+    const badgesToShow =
+      Array.isArray(item.resolutions) && item.resolutions.length > 0
+        ? item.resolutions
+        : resTag
+          ? [resTag]
+          : [];
+
+    for (const badgeLabel of badgesToShow) {
+      const resBadge = document.createElement("span");
+      resBadge.className = "badge badge-res";
+      resBadge.textContent = badgeLabel;
+      badges.appendChild(resBadge);
+    }
+
+    top.appendChild(titleEl);
+    top.appendChild(badges);
+    card.appendChild(top);
+
+    if (!state.settings.simpleView) {
+      const detailParts = [];
+      if (resTag) detailParts.push(resTag);
+      const sizeText = formatFileSize(item.sizeBytes);
+      if (sizeText) detailParts.push(sizeText);
+
+      if (detailParts.length > 0) {
+        const detailsEl = document.createElement("div");
+        detailsEl.className = "card-details";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "details-label";
+        labelSpan.textContent = "Details: ";
+
+        detailsEl.appendChild(labelSpan);
+        detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
+        card.appendChild(detailsEl);
+      }
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+    actions.addEventListener("click", (e) => e.stopPropagation());
+
+    if (item.status === "wishlist") {
+      const gotItBtn = document.createElement("button");
+      gotItBtn.type = "button";
+      gotItBtn.className = "btn btn-success";
+      gotItBtn.textContent = "Got It";
+      gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
+      actions.appendChild(gotItBtn);
+    }
+
+    if (item.needsRename) {
+      const markFixedBtn = document.createElement("button");
+      markFixedBtn.type = "button";
+      markFixedBtn.className = "btn btn-warn";
+      markFixedBtn.textContent = "Mark Fixed";
+      markFixedBtn.addEventListener("click", () => markFixed(item.id));
+      actions.appendChild(markFixedBtn);
+    }
+
+    if (state.settings.showDelete) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-delete";
+      delBtn.textContent = "×";
+      delBtn.title = "Delete";
+      delBtn.addEventListener("click", () => deleteItem(item.id));
+      actions.appendChild(delBtn);
+    }
+
+    if (actions.childElementCount > 0) {
+      card.appendChild(actions);
+    }
+
+    dom.libraryContainer.appendChild(card);
+  }
+  syncLayoutOffsets();
+}
+
+function toggleTvFields() {
+  const isTv = dom.editType.value === "tv";
+  dom.tvFields.classList.toggle("hidden", !isTv);
+}
+
+function openEditModal(existingItem = null) {
+  if (existingItem) {
+    dom.editModalTitle.textContent = "Edit Entry";
+    dom.editId.value = existingItem.id;
+    dom.editStatus.value = existingItem.status || state.activeTab;
+    dom.editType.value = existingItem.type || "movie";
+    dom.editTitle.value = existingItem.title || "";
+    dom.editYear.value = existingItem.year || "";
+    dom.editSeasons.value = formatSeasonRange(existingItem.seasons || []);
+    dom.editEpisodes.value = existingItem.episodes ? String(existingItem.episodes) : "";
+    dom.editResolution.value = existingItem.resolution || "";
+    dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
+    dom.editPath.value = existingItem.path || "";
+  } else {
+    dom.editModalTitle.textContent =
+      state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
+    dom.editId.value = "";
+    dom.editStatus.value = state.activeTab;
+    dom.editType.value = "movie";
+    dom.editTitle.value = "";
+    dom.editYear.value = "";
+    dom.editSeasons.value = "";
+    dom.editEpisodes.value = "";
+    dom.editResolution.value = "";
+    dom.editSize.value = "";
+    dom.editPath.value = "";
+  }
+
+  toggleTvFields();
+  dom.editModal.classList.remove("hidden");
+  dom.editTitle.focus();
+}
+
+function closeEditModal() {
+  dom.editModal.classList.add("hidden");
+}
+
+function handleEditSubmit(e) {
+  e.preventDefault();
+  const title = dom.editTitle.value.trim();
+  if (!title) return;
+
+  const id = dom.editId.value;
+  const status = dom.editStatus.value === "wishlist" ? "wishlist" : "owned";
+  const type = dom.editType.value === "tv" ? "tv" : "movie";
+  const year = dom.editYear.value.trim();
+  const seasons = type === "tv" ? parseSeasonInput(dom.editSeasons.value) : [];
+  const episodes = type === "tv" ? Math.max(0, Number(dom.editEpisodes.value) || 0) : 0;
+  const path = dom.editPath.value.trim();
+
+  const resolution = dom.editResolution.value || detectResolution(title, path);
+  const sizeBytes = parseSizeInput(dom.editSize.value);
+
+  if (id) {
+    const item = state.items.find((it) => it.id === id);
+    if (item) {
+      item.status = status;
+      item.type = type;
+      item.title = title;
+      item.year = year;
+      item.seasons = seasons;
+      item.episodes = episodes;
+      item.resolution = resolution;
+      item.sizeBytes = sizeBytes;
+      item.path = path;
+    }
+  } else {
+    mergeOrAddEntry(state.items, {
+      id: makeId(),
+      status,
+      type,
+      title,
+      year,
+      seasons,
+      episodes,
+      resolution,
+      sizeBytes,
+      path,
+      needsRename: false
+    });
+  }
+
+  state.activeTab = status;
+  saveLibraryState(state.items, state.settings);
+  closeEditModal();
+  render();
+}
+
+function openSettingsModal() {
+  dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
+  dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
+  dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
+  dom.settingStripExt.checked = Boolean(state.settings.stripExt);
+  if (dom.appVersionLabel) {
+    dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
+  }
+  updateBackupBadge(dom.backupStatusBadge, state.items.length);
+  loadServiceWorkerVersion();
+  dom.settingsModal.classList.remove("hidden");
+}
+
+function closeSettingsModal() {
+  dom.settingsModal.classList.add("hidden");
+}
+
+function saveSettingsModal() {
+  state.settings = {
+    showDelete: Boolean(dom.settingShowDelete.checked),
+    simpleView: Boolean(dom.settingSimpleView.checked),
+    groupTv: Boolean(dom.settingGroupTv.checked),
+    stripExt: Boolean(dom.settingStripExt.checked)
+  };
+  saveLibraryState(state.items, state.settings);
+  closeSettingsModal();
+  render();
+}
+
+async function processFileList(files) {
+  let sawWishlist = false;
+  let sawOwned = false;
+
+  for (const file of files) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
+      const text = await file.text();
+      const result = parseTextOrCsvList(text, state.items, makeId);
+      state.items = result.items;
+      if (result.hasWishlist) sawWishlist = true;
+      if (result.hasOwned) sawOwned = true;
+    } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
+      const rel = file.webkitRelativePath || file.name;
+      const parsed = parseMediaName(file.name, rel, file.size, makeId());
+      mergeOrAddEntry(state.items, parsed);
+      sawOwned = true;
+    }
+  }
+
+  if (sawWishlist && !sawOwned) {
+    state.activeTab = "wishlist";
+  } else if (sawOwned) {
+    state.activeTab = "owned";
+  }
+
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
+async function walkDirectoryHandle(dirHandle, prefix = "") {
+  for await (const [name, handle] of dirHandle.entries()) {
+    const relPath = prefix ? `${prefix}/${name}` : name;
+    if (handle.kind === "file") {
+      if (VIDEO_EXT_RE.test(name)) {
+        const fileData = await handle.getFile();
+        mergeOrAddEntry(state.items, parseMediaName(name, relPath, fileData.size, makeId()));
+      }
+    } else if (handle.kind === "directory") {
+      await walkDirectoryHandle(handle, relPath);
+    }
+  }
+}
+
+async function handleScanFolder() {
+  if (typeof window.showDirectoryPicker === "function") {
+    try {
+      const dirHandle = await window.showDirectoryPicker();
+      await walkDirectoryHandle(dirHandle);
+      state.activeTab = "owned";
+      saveLibraryState(state.items, state.settings);
+      render();
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  const fallbackInput = document.createElement("input");
+  fallbackInput.type = "file";
+  fallbackInput.webkitdirectory = true;
+  fallbackInput.multiple = true;
+  fallbackInput.addEventListener("change", async () => {
+    if (fallbackInput.files && fallbackInput.files.length > 0) {
+      await processFileList(Array.from(fallbackInput.files));
+    }
+  });
+  fallbackInput.click();
+}
+
+function bindEvents() {
+  dom.openAddBtn.addEventListener("click", () => openEditModal(null));
+  dom.openSettingsBtn.addEventListener("click", openSettingsModal);
+
+  dom.tabOwned.addEventListener("click", () => {
+    state.activeTab = "owned";
+    render();
+  });
+
+  dom.tabWishlist.addEventListener("click", () => {
+    state.activeTab = "wishlist";
+    render();
+  });
+
+  dom.searchInput.addEventListener("input", (e) => {
+    state.searchQuery = e.target.value || "";
+    render();
+  });
+
+  dom.filterNeedsRename.addEventListener("change", (e) => {
+    state.onlyNeedsRename = Boolean(e.target.checked);
+    render();
+  });
+
+  dom.filterDuplicates.addEventListener("change", (e) => {
+    state.onlyDuplicates = Boolean(e.target.checked);
+    render();
+  });
+
+  dom.undoDeleteBtn.addEventListener("click", undoDelete);
+  dom.scanFolderBtn.addEventListener("click", handleScanFolder);
+
+  dom.fileInput.addEventListener("change", async (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      await processFileList(Array.from(e.target.files));
+      e.target.value = "";
+    }
+  });
+
+  dom.closeEditModal.addEventListener("click", closeEditModal);
+  dom.cancelEditBtn.addEventListener("click", closeEditModal);
+  dom.editType.addEventListener("change", toggleTvFields);
+  dom.editForm.addEventListener("submit", handleEditSubmit);
+
+  dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
+  dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
+
+  dom.editModal.addEventListener("click", (e) => {
+    if (e.target === dom.editModal) closeEditModal();
+  });
+  dom.settingsModal.addEventListener("click", (e) => {
+    if (e.target === dom.settingsModal) closeSettingsModal();
+  });
+
+  dom.downloadCsvBtn.addEventListener("click", () => exportLibraryCsv(state.items, dom.backupStatusBadge));
+
+  if (dom.typeFilterBar) {
+    dom.typeFilterBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-type-filter]");
+      if (!btn) return;
+      state.typeFilter = btn.dataset.typeFilter || "all";
+
+      dom.typeFilterBar.querySelectorAll("[data-type-filter]").forEach((pill) => {
+        const isActive = pill === btn;
+        pill.classList.toggle("active", isActive);
+        pill.setAttribute("aria-pressed", String(isActive));
+      });
+
+      render();
+    });
+  }
+
+  if (dom.clearListBtn) {
+    dom.clearListBtn.addEventListener("click", clearCurrentTabList);
+  }
+
+  window.addEventListener("resize", syncLayoutOffsets);
+}
+
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch((err) => {
+        console.error("Service worker registration failed:", err);
+      });
+    });
+  }
+}
+
+function syncLayoutOffsets() {
+  const header = document.getElementById("appHeader");
+  if (!header) return;
+  const headerHeight = header.getBoundingClientRect().height;
+  if (dom.azBar) {
+    dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
+  }
+  document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
+}
+
+let resolvedAppVersion = "v1.3.0";
+
+async function loadServiceWorkerVersion() {
+  try {
+    const res = await fetch("./service-worker.js", { cache: "no-store" });
+    if (!res.ok) return;
+    const source = await res.text();
+    const match = source.match(/const\s+APP_VERSION\s*=\s*["'`]([^"'`]+)["'`]/);
+    if (match && match[1]) {
+      resolvedAppVersion = match[1].trim();
+      if (dom.appVersionLabel) {
+        dom.appVersionLabel.textContent = `Version ${resolvedAppVersion}`;
+      }
+    }
+  } catch (err) {
+    console.warn("Could not read version from service-worker.js:", err);
+  }
+}
+
+function clearCurrentTabList() {
+  const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
+  const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
+  if (!confirmed) return;
+
+  state.items = state.items.filter((item) => item.status !== state.activeTab);
+  state.lastDeleted = null;
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  cacheDom();
+  const loaded = loadLibraryState(makeId);
+  state.items = loaded.items;
+  state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
+  renderAzBar();
+  bindEvents();
+  render();
+  registerServiceWorker();
+});
