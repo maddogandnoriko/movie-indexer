@@ -6,7 +6,10 @@ const ASSETS_TO_CACHE = [
   "./manifest.json",
   "./icon.png",
   "./css/style.css",
-  "./js/app.js"
+  "./js/app.js",
+  "./js/ui.js",
+  "./js/media.js",
+  "./js/storage.js"
 ];
 
 self.addEventListener("install", (event) => {
