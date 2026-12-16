@@ -640,22 +640,30 @@
         if (resTag) detailParts.push(resTag);
         const sizeText = formatFileSize(item.sizeBytes);
         if (sizeText) detailParts.push(sizeText);
-        if (item.path) {
+        /*if (item.path) {
           detailParts.push(state.settings.stripExt ? stripExtension(item.path) : item.path);
-        }
+        }*/
 
-        if (detailParts.length > 0) {
-          const detailsEl = document.createElement("div");
-          detailsEl.className = "card-details";
-      
-          const labelSpan = document.createElement("span");
-          labelSpan.className = "details-label";
-          labelSpan.textContent = "Details: ";
-      
-          detailsEl.appendChild(labelSpan);
-          detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
-          card.appendChild(detailsEl);
+        if (!state.settings.simpleView) {
+          const detailParts = [];
+          if (resTag) detailParts.push(resTag);
+          const sizeText = formatFileSize(item.sizeBytes);
+          if (sizeText) detailParts.push(sizeText);
+  
+          if (detailParts.length > 0) {
+            const detailsEl = document.createElement("div");
+            detailsEl.className = "card-details";
+  
+            const labelSpan = document.createElement("span");
+            labelSpan.className = "details-label";
+            labelSpan.textContent = "Details: ";
+  
+            detailsEl.appendChild(labelSpan);
+            detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
+            card.appendChild(detailsEl);
+          }
         }
+    
       }
 
       const actions = document.createElement("div");
