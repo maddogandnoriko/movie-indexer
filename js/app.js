@@ -640,10 +640,7 @@
         if (resTag) detailParts.push(resTag);
         const sizeText = formatFileSize(item.sizeBytes);
         if (sizeText) detailParts.push(sizeText);
-        /*if (item.path) {
-          detailParts.push(state.settings.stripExt ? stripExtension(item.path) : item.path);
-        }*/
-
+        
         if (!state.settings.simpleView) {
           const detailParts = [];
           if (resTag) detailParts.push(resTag);
