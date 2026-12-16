@@ -1,9 +1,9 @@
 // String & Title Helpers: 
-function stripExtension(name) {
+export function stripExtension(name) {
   return name.replace(VIDEO_EXT_RE, "");
 }
 
-function extractAndStripYear(title, explicitYear = "") {
+export function extractAndStripYear(title, explicitYear = "") {
   let cleanTitle = String(title || "").trim();
   let year = String(explicitYear || "").trim();
 
