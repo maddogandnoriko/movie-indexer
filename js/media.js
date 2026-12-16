@@ -1,8 +1,9 @@
 // Media Parsing, Normalization, and Grouping
-// data/grouping logic,
+
+const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
 export function stripExtension(name) {
-  return name.replace(VIDEO_EXT_RE, "");
+  return String(name || "").replace(VIDEO_EXT_RE, "");
 }
 
 export function extractAndStripYear(title, explicitYear = "") {
@@ -47,13 +48,12 @@ export function normalizeTitleForKey(title) {
 }
 
 export function sortKeyTitle(title) {
-    return String(title || "")
-      .trim()
-      .replace(/^(the|a|an)\s+/i, "")
-      .toLowerCase();
-  }
+  return String(title || "")
+    .trim()
+    .replace(/^(the|a|an)\s+/i, "")
+    .toLowerCase();
+}
 
-// Season & Type Helpers: 
 export function parseSeasonInput(input) {
   if (Array.isArray(input)) {
     return input.map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
@@ -98,25 +98,24 @@ export function formatSeasonRange(seasons) {
 }
 
 export function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
-    const normType = String(explicitType || "").trim().toLowerCase();
-    if (normType === "tv" || normType === "tv series" || normType === "series") {
-      return "tv";
-    }
-    if (Array.isArray(seasons) && seasons.length > 0) {
-      return "tv";
-    }
-    if (Number(episodes) > 1) {
-      return "tv";
-    }
-  
-    const combined = `${title} ${path}`;
-    if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
-      return "tv";
-    }
-    return "movie";
+  const normType = String(explicitType || "").trim().toLowerCase();
+  if (normType === "tv" || normType === "tv series" || normType === "series") {
+    return "tv";
+  }
+  if (Array.isArray(seasons) && seasons.length > 0) {
+    return "tv";
+  }
+  if (Number(episodes) > 1) {
+    return "tv";
   }
 
-// Quality & Size Helpers: 
+  const combined = `${title} ${path}`;
+  if (/\bS\d{1,2}(?:E\d{1,2})?\b|\b\d{1,2}x\d{1,2}\b|\bSeason\s*\d+\b/i.test(combined)) {
+    return "tv";
+  }
+  return "movie";
+}
+
 export function detectResolution(title = "", path = "") {
   const combined = `${title} ${path}`;
   if (/\b(?:2160p|4k|uhd)\b/i.test(combined)) return "4K";
@@ -161,8 +160,7 @@ export function parseSizeInput(input) {
   return Math.round(value * (multipliers[unit] || 1));
 }
 
-// Scanning & Grouping Helpers: 
-export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
+export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "") {
   const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
   const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
   const year = yearMatch ? yearMatch[1] : "";
@@ -180,7 +178,7 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
     const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
     const seasonNum = Number(match[2]);
     return {
-      id: makeId(),
+      id,
       status: "owned",
       type: "tv",
       title: showTitle,
@@ -197,7 +195,7 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
   if (orphanEpMatch) {
     const showTitle = orphanEpMatch[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
     return {
-      id: makeId(),
+      id,
       status: "owned",
       type: "tv",
       title: showTitle,
@@ -217,7 +215,7 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
     .trim() || cleanedBase;
 
   return {
-    id: makeId(),
+    id,
     status: "owned",
     type: "movie",
     title: movieTitle,
@@ -231,10 +229,12 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
   };
 }
 
-export function mergeOrAddEntry(incoming) {
+export function mergeOrAddEntry(items, incoming) {
+  const list = Array.isArray(items) ? items : [];
+
   if (incoming.type === "tv" && incoming.status === "owned") {
     const key = normalizeTitleForKey(incoming.title);
-    const existingTv = state.items.find(
+    const existingTv = list.find(
       (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
     );
 
@@ -255,11 +255,7 @@ export function mergeOrAddEntry(incoming) {
         existingTv.resolution = mergedRes[0];
       }
       existingTv.sizeBytes = (Number(existingTv.sizeBytes) || 0) + (Number(incoming.sizeBytes) || 0);
-      
 
-
-
-    
       const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
       existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
       existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(incoming.episodes) || 1);
@@ -269,7 +265,7 @@ export function mergeOrAddEntry(incoming) {
     }
   }
 
-  state.items.push(incoming);
+  list.push(incoming);
   return incoming;
 }
 
