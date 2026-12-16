@@ -1,4 +1,6 @@
-// String & Title Helpers: 
+// String & Title Helpers:
+// Media Parsing, Normalization, and Grouping
+
 export function stripExtension(name) {
   return name.replace(VIDEO_EXT_RE, "");
 }
