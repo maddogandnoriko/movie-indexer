@@ -26,7 +26,7 @@ export function extractAndStripYear(title, explicitYear = "") {
   };
 }
 
-function normalizeTitleForKey(title) {
+export function normalizeTitleForKey(title) {
   let clean = stripExtension(String(title || ""))
     .replace(/\(\b(19|20)\d{2}\b\)/g, " ")
     .replace(/\bS\d{1,2}E\d{1,2}\b/gi, " ")
@@ -44,7 +44,7 @@ function normalizeTitleForKey(title) {
   return clean.toLowerCase();
 }
 
-function sortKeyTitle(title) {
+export function sortKeyTitle(title) {
     return String(title || "")
       .trim()
       .replace(/^(the|a|an)\s+/i, "")
@@ -52,7 +52,7 @@ function sortKeyTitle(title) {
   }
 
 // Season & Type Helpers: 
-function parseSeasonInput(input) {
+export function parseSeasonInput(input) {
   if (Array.isArray(input)) {
     return input.map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
   }
@@ -75,7 +75,7 @@ function parseSeasonInput(input) {
   return Array.from(nums).sort((a, b) => a - b);
 }
 
-function formatSeasonRange(seasons) {
+export function formatSeasonRange(seasons) {
   const list = Array.isArray(seasons) ? [...seasons].sort((a, b) => a - b) : [];
   if (!list.length) return "";
   const ranges = [];
@@ -95,7 +95,7 @@ function formatSeasonRange(seasons) {
   return ranges.join(", ");
 }
 
-function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
+export function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
     const normType = String(explicitType || "").trim().toLowerCase();
     if (normType === "tv" || normType === "tv series" || normType === "series") {
       return "tv";
@@ -115,11 +115,171 @@ function detectMediaType(title = "", path = "", seasons = [], episodes = 0, expl
   }
 
 // Quality & Size Helpers: 
-  detectResolution, 
-  formatFileSize, 
-  parseSizeInput
+export function detectResolution(title = "", path = "") {
+  const combined = `${title} ${path}`;
+  if (/\b(?:2160p|4k|uhd)\b/i.test(combined)) return "4K";
+  if (/\b(?:1080p|1080i|720p|fhd|full\s*hd|hd)\b/i.test(combined)) return "HD";
+  if (/\b(?:480p|576p|360p|sd|dvd|dvdrip|cam|ts|hdcam)\b/i.test(combined)) return "SD";
+  return "";
+}
+
+export function formatFileSize(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = num;
+  let unitIdx = 0;
+  while (value >= 1024 && unitIdx < units.length - 1) {
+    value /= 1024;
+    unitIdx++;
+  }
+  if (unitIdx === 0) return `${Math.round(value)} ${units[unitIdx]}`;
+  return value < 10 ? `${value.toFixed(1)} ${units[unitIdx]}` : `${Math.round(value)} ${units[unitIdx]}`;
+}
+
+export function parseSizeInput(input) {
+  const raw = String(input ?? "").trim();
+  if (!raw) return 0;
+
+  const match = raw.match(/^([\d.]+)\s*(b|kb|mb|gb|tb)?$/i);
+  if (!match) return 0;
+
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+
+  const unit = (match[2] || "b").toLowerCase();
+  const multipliers = {
+    b: 1,
+    kb: 1024,
+    mb: 1024 ** 2,
+    gb: 1024 ** 3,
+    tb: 1024 ** 4
+  };
+
+  return Math.round(value * (multipliers[unit] || 1));
+}
 
 // Scanning & Grouping Helpers: 
-  parseMediaName, 
-  mergeOrAddEntry, 
-  getDuplicateKeys
+function parseMediaName(rawName, relativePath = "", sizeBytes = 0) {
+  const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
+  const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
+  const year = yearMatch ? yearMatch[1] : "";
+
+  const sxeMatch = cleanedBase.match(/^(.*?)[.\s\-_]+S(\d{1,2})E(\d{1,2})/i);
+  const xMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(\d{1,2})x(\d{1,2})/i);
+  const orphanEpMatch = cleanedBase.match(/^(.*?)\s*-\s*E(\d{1,2})\b/i);
+
+  const resolvedPath = relativePath || rawName;
+  const resolution = detectResolution(rawName, resolvedPath);
+  const cleanSize = Number(sizeBytes) > 0 ? Number(sizeBytes) : 0;
+
+  if (sxeMatch || xMatch) {
+    const match = sxeMatch || xMatch;
+    const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
+    const seasonNum = Number(match[2]);
+    return {
+      id: makeId(),
+      status: "owned",
+      type: "tv",
+      title: showTitle,
+      year,
+      seasons: seasonNum > 0 ? [seasonNum] : [],
+      episodes: 1,
+      path: resolvedPath,
+      resolution,
+      sizeBytes: cleanSize,
+      needsRename: false
+    };
+  }
+
+  if (orphanEpMatch) {
+    const showTitle = orphanEpMatch[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
+    return {
+      id: makeId(),
+      status: "owned",
+      type: "tv",
+      title: showTitle,
+      year,
+      seasons: [],
+      episodes: 1,
+      path: resolvedPath,
+      resolution,
+      sizeBytes: cleanSize,
+      needsRename: true
+    };
+  }
+
+  const movieTitle = cleanedBase
+    .replace(/\(?\b(?:19|20)\d{2}\b\)?/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim() || cleanedBase;
+
+  return {
+    id: makeId(),
+    status: "owned",
+    type: "movie",
+    title: movieTitle,
+    year,
+    seasons: [],
+    episodes: 0,
+    path: resolvedPath,
+    resolution,
+    sizeBytes: cleanSize,
+    needsRename: false
+  };
+}
+
+function mergeOrAddEntry(incoming) {
+  if (incoming.type === "tv" && incoming.status === "owned") {
+    const key = normalizeTitleForKey(incoming.title);
+    const existingTv = state.items.find(
+      (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+    );
+
+    if (existingTv) {
+      const existingRes = Array.isArray(existingTv.resolutions)
+        ? existingTv.resolutions
+        : existingTv.resolution
+          ? [existingTv.resolution]
+          : [];
+      const incomingRes = Array.isArray(incoming.resolutions)
+        ? incoming.resolutions
+        : incoming.resolution
+          ? [incoming.resolution]
+          : [];
+      const mergedRes = Array.from(new Set([...existingRes, ...incomingRes].filter(Boolean)));
+      existingTv.resolutions = mergedRes;
+      if (!existingTv.resolution && mergedRes.length > 0) {
+        existingTv.resolution = mergedRes[0];
+      }
+      existingTv.sizeBytes = (Number(existingTv.sizeBytes) || 0) + (Number(incoming.sizeBytes) || 0);
+      
+
+
+
+    
+      const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
+      existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+      existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(incoming.episodes) || 1);
+      if (!existingTv.year && incoming.year) existingTv.year = incoming.year;
+      if (incoming.needsRename) existingTv.needsRename = true;
+      return existingTv;
+    }
+  }
+
+  state.items.push(incoming);
+  return incoming;
+}
+
+function getDuplicateKeys(items) {
+  const counts = new Map();
+  for (const item of items) {
+    const k = `${item.type}:${normalizeTitleForKey(item.title)}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const dups = new Set();
+  for (const [k, count] of counts.entries()) {
+    if (count > 1) dups.add(k);
+  }
+  return dups;
+}
