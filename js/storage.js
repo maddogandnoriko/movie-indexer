@@ -185,3 +185,131 @@ export function splitCsvRow(line) {
   cells.push(current.trim());
   return cells;
 }
+
+export function parseTextOrCsvList(text) {
+  const cleanText = String(text || "").replace(/^\uFEFF/, "");
+  const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return { hasWishlist: false, hasOwned: false };
+
+  const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
+
+  const hasStructuredColumns =
+  firstCells[0] === "title" &&
+  (
+    firstCells.includes("type") ||
+    firstCells.includes("status") ||
+    firstCells.includes("year") ||
+    firstCells.includes("seasons") ||
+    firstCells.includes("episode count") ||
+    firstCells.includes("episodes") ||
+    firstCells.includes("folder") ||
+    firstCells.includes("path") ||
+    firstCells.includes("resolution") ||
+    firstCells.includes("sizebytes")
+  );
+  
+  let hasWishlist = false;
+  let hasOwned = false;
+
+  if (hasStructuredColumns) {
+    const colIndex = {};
+    firstCells.forEach((name, idx) => {
+      colIndex[name] = idx;
+    });
+
+    const epIdx =
+      colIndex["episode count"] !== undefined ? colIndex["episode count"] : colIndex.episodes;
+    const pathIdx =
+      colIndex.folder !== undefined ? colIndex.folder : colIndex.path;
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = splitCsvRow(lines[i]);
+      const rawTitle = (cols[colIndex.title] ?? "").trim();
+      if (!rawTitle) continue;
+
+      const rawStatus =
+        colIndex.status !== undefined
+          ? String(cols[colIndex.status] ?? "owned").trim().toLowerCase()
+          : "owned";
+      const status = rawStatus === "wishlist" ? "wishlist" : "owned";
+
+      const rawType =
+        colIndex.type !== undefined ? String(cols[colIndex.type] ?? "").trim().toLowerCase() : "";
+      const needsRenameFromType = rawType === "needs rename";
+
+      const rawSeasons = colIndex.seasons !== undefined ? cols[colIndex.seasons] : "";
+      const parsedSeasons = parseSeasonInput(rawSeasons);
+      const rawEpisodes = epIdx !== undefined ? Number(cols[epIdx]) : 0;
+      const episodes =
+        Number.isFinite(rawEpisodes) && rawEpisodes > 0 ? Math.floor(rawEpisodes) : 0;
+
+      const rawYear =
+        colIndex.year !== undefined ? String(cols[colIndex.year] ?? "").trim() : "";
+      const extracted = extractAndStripYear(rawTitle, rawYear);
+      const title = extracted.title;
+      const year = extracted.year;
+
+      const path =
+        pathIdx !== undefined && String(cols[pathIdx] ?? "").trim()
+          ? String(cols[pathIdx]).trim()
+          : title;
+
+      const type = detectMediaType(title, path, parsedSeasons, episodes, rawType);
+
+      const rawRename =
+        colIndex.needsrename !== undefined
+          ? String(cols[colIndex.needsrename] ?? "").trim().toLowerCase()
+          : "";
+      const needsRename =
+        needsRenameFromType ||
+        rawRename === "yes" ||
+        rawRename === "true" ||
+        rawRename === "1";
+
+      const resolution =
+      colIndex.resolution !== undefined && String(cols[colIndex.resolution] ?? "").trim()
+        ? String(cols[colIndex.resolution]).trim()
+        : detectResolution(title, path);
+    
+      const rawSizeBytes =
+        colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
+      const sizeBytes =
+        Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
+
+      const entry = {
+        id: makeId(),
+        status,
+        type,
+        title,
+        year,
+        seasons: type === "tv" ? parsedSeasons : [],
+        episodes: type === "tv" ? episodes : 0,
+        path,
+        needsRename,
+        resolution,
+        sizeBytes
+      };
+
+      if (status === "wishlist") {
+        hasWishlist = true;
+        state.items.push(entry);
+      } else {
+        hasOwned = true;
+        mergeOrAddEntry(entry);
+      }
+    }
+
+    return { hasWishlist, hasOwned };
+  }
+
+  for (const line of lines) {
+    const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
+    if (!firstCol || /^title$/i.test(firstCol)) continue;
+    const parsed = parseMediaName(firstCol, firstCol);
+    mergeOrAddEntry(parsed);
+    hasOwned = true;
+  }
+
+  return { hasWishlist, hasOwned };
+}
+  
