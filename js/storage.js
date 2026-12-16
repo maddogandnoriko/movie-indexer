@@ -96,7 +96,7 @@ export function updateBackupBadge() {
   }
 }
 
-function csvEscape(value) {
+export function csvEscape(value) {
   const str = String(value ?? "");
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
@@ -104,58 +104,58 @@ function csvEscape(value) {
   return str;
 }
   
-  function exportLibraryCsv() {
-    const headers = [
-      "Title",
-      "Year",
-      "Type",
-      "Status",
-      "Seasons",
-      "Episodes",
-      "Path",
-      "NeedsRename",
-      "Resolution",
-      "SizeBytes"
-    ];
-  
-    const rows = [headers.join(",")];
-  
-    for (const item of state.items) {
-      rows.push(
-        [
-          item.title,
-          item.year,
-          item.type,
-          item.status,
-          formatSeasonRange(item.seasons || []),
-          item.episodes || 0,
-          item.path,
-          item.needsRename ? "Yes" : "No",
-          item.resolution,
-          item.sizeBytes
-        ]
-          .map(csvEscape)
-          .join(",")
-      );
-    }
-  
-    const csvContent = "\uFEFF" + rows.join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-  
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `movie-tv-library-${dateStamp}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  
-    try {
-      localStorage.setItem(BACKUP_KEY, String(Date.now()));
-    } catch (err) {
-      console.error("Failed to save backup timestamp:", err);
-    }
-    updateBackupBadge();
+export function exportLibraryCsv() {
+  const headers = [
+    "Title",
+    "Year",
+    "Type",
+    "Status",
+    "Seasons",
+    "Episodes",
+    "Path",
+    "NeedsRename",
+    "Resolution",
+    "SizeBytes"
+  ];
+
+  const rows = [headers.join(",")];
+
+  for (const item of state.items) {
+    rows.push(
+      [
+        item.title,
+        item.year,
+        item.type,
+        item.status,
+        formatSeasonRange(item.seasons || []),
+        item.episodes || 0,
+        item.path,
+        item.needsRename ? "Yes" : "No",
+        item.resolution,
+        item.sizeBytes
+      ]
+        .map(csvEscape)
+        .join(",")
+    );
   }
+
+  const csvContent = "\uFEFF" + rows.join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `movie-tv-library-${dateStamp}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  try {
+    localStorage.setItem(BACKUP_KEY, String(Date.now()));
+  } catch (err) {
+    console.error("Failed to save backup timestamp:", err);
+  }
+  updateBackupBadge();
+}
