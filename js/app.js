@@ -11,7 +11,8 @@ import {
   getDuplicateKeys,
   detectResolution,
   formatFileSize,
-  parseSizeInput
+  parseSizeInput,
+  analyzeTvGaps
 } from "./media.js";
 
 import {
@@ -312,7 +313,7 @@ function render() {
 
     const badges = document.createElement("div");
     badges.className = "badges";
-
+    
     if (item.type === "tv") {
       const tvBadge = document.createElement("span");
       tvBadge.className = "badge badge-tv";
@@ -320,6 +321,14 @@ function render() {
       const epText = item.episodes > 0 ? `${item.episodes} ep` : "";
       tvBadge.textContent = ["TV", rangeText, epText].filter(Boolean).join(" · ");
       badges.appendChild(tvBadge);
+
+      const gapInfo = analyzeTvGaps(item);
+      if (gapInfo.hasGaps && gapInfo.badgeText) {
+        const gapBadge = document.createElement("span");
+        gapBadge.className = "badge badge-warn";
+        gapBadge.textContent = gapInfo.badgeText;
+        badges.appendChild(gapBadge);
+      }
     }
 
     if (item.needsRename) {
