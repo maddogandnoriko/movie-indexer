@@ -155,6 +155,46 @@ function moveWishlistToOwned(itemId) {
   render();
 }
 
+function addMissingSeasonsToWishlist(item, missingSeasons) {
+  if (!item || !Array.isArray(missingSeasons) || missingSeasons.length === 0) return;
+
+  const normKey = normalizeTitleForKey(item.title);
+  const existingWishlistTv = state.items.find(
+    (it) =>
+      it.status === "wishlist" &&
+      it.type === "tv" &&
+      normalizeTitleForKey(it.title) === normKey
+  );
+
+  if (existingWishlistTv) {
+    const mergedSeasons = new Set([
+      ...(existingWishlistTv.seasons || []),
+      ...missingSeasons
+    ]);
+    existingWishlistTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+    if (!existingWishlistTv.year && item.year) {
+      existingWishlistTv.year = item.year;
+    }
+  } else {
+    state.items.push({
+      id: makeId(),
+      status: "wishlist",
+      type: "tv",
+      title: item.title,
+      year: item.year || "",
+      seasons: [...missingSeasons].sort((a, b) => a - b),
+      episodes: 0,
+      path: "",
+      resolution: "",
+      sizeBytes: 0,
+      needsRename: false
+    });
+  }
+
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
 function deleteItem(itemId) {
   const idx = state.items.findIndex((it) => it.id === itemId);
   if (idx === -1) return;
