@@ -12,7 +12,9 @@ import {
   detectResolution,
   formatFileSize,
   parseSizeInput,
-  analyzeTvGaps
+  analyzeTvGaps,
+  getMediaMatchKey,
+  analyzeDuplicatesAndUpgrades
 } from "./media.js";
 
 import {
@@ -35,6 +37,7 @@ let state = {
   onlyNeedsRename: false,
   onlyDuplicates: false,
   onlyGaps: false,
+  onlyUpgrades: false,
   lastDeleted: null,
   settings: { ...DEFAULT_SETTINGS }
 };
@@ -86,7 +89,8 @@ function cacheDom() {
     "appVersionLabel",
     "clearListBtn",
     "editResolution",
-    "editSize"
+    "editSize",
+    "filterUpgrades"
   ];
 
   for (const id of ids) {
@@ -216,7 +220,7 @@ function undoDelete() {
 
 function getDisplayedItems() {
   const tabItems = state.items.filter((it) => it.status === state.activeTab);
-  const dupKeys = getDuplicateKeys(tabItems);
+  const dupUpgradeMap = analyzeDuplicatesAndUpgrades(tabItems);
   const q = state.searchQuery.trim().toLowerCase();
 
   let filtered = tabItems.filter((it) => {
@@ -229,11 +233,12 @@ function getDisplayedItems() {
       if (!hay.includes(q)) return false;
     }
 
+    const key = getMediaMatchKey(it);
+    const info = dupUpgradeMap.get(key) || { isDuplicate: false, hasUpgrade: false };
+
     if (state.activeTab === "owned") {
       if (state.onlyNeedsRename && !it.needsRename) return false;
-      if (state.onlyDuplicates && !dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)) {
-        return false;
-      }
+      if (state.onlyDuplicates && !info.isDuplicate) return false;
     }
 
     return true;
@@ -273,18 +278,36 @@ function getDisplayedItems() {
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
 
-  if (state.activeTab === "owned" && state.onlyGaps) {
-    filtered = filtered.filter((it) => it.type === "tv" && analyzeTvGaps(it).hasGaps);
+  let decorated = filtered.map((it) => {
+    const key = getMediaMatchKey(it);
+    const info = dupUpgradeMap.get(key) || {
+      isDuplicate: false,
+      hasUpgrade: false,
+      highestResolution: it.resolution || "",
+      upgradeFromResolutions: []
+    };
+
+    return {
+      ...it,
+      isDuplicate: info.isDuplicate,
+      hasUpgrade: info.hasUpgrade,
+      highestResolution: info.highestResolution,
+      upgradeFromResolutions: info.upgradeFromResolutions
+    };
+  });
+  
+  if (state.activeTab === "owned") {
+    if (state.onlyGaps) {
+      decorated = decorated.filter((it) => it.type === "tv" && analyzeTvGaps(it).hasGaps);
+    }
+    if (state.onlyUpgrades) {
+      decorated = decorated.filter((it) => it.hasUpgrade);
+    }
   }
 
-  filtered.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
-
-  return filtered.map((it) => ({
-    ...it,
-    isDuplicate: dupKeys.has(`${it.type}:${normalizeTitleForKey(it.title)}`)
-  }));
+  decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
+  return decorated;
 }
-
 function renderAzBar() {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   dom.azBar.innerHTML = "";
@@ -360,6 +383,7 @@ function render() {
     const badges = document.createElement("div");
     badges.className = "badges";
     
+    let gapInfo = null;
     if (item.type === "tv") {
       const tvBadge = document.createElement("span");
       tvBadge.className = "badge badge-tv";
@@ -368,7 +392,7 @@ function render() {
       tvBadge.textContent = ["TV", rangeText, epText].filter(Boolean).join(" · ");
       badges.appendChild(tvBadge);
 
-      const gapInfo = analyzeTvGaps(item);
+      gapInfo = analyzeTvGaps(item);
       if (gapInfo.hasGaps && gapInfo.badgeText) {
         const gapBadge = document.createElement("span");
         gapBadge.className = "badge badge-warn";
@@ -389,6 +413,15 @@ function render() {
       dupBadge.className = "badge badge-dup";
       dupBadge.textContent = "Duplicate";
       badges.appendChild(dupBadge);
+    }
+
+    if (item.hasUpgrade) {
+      const upgradeBadge = document.createElement("span");
+      upgradeBadge.className = "badge badge-upgrade";
+      upgradeBadge.textContent = item.highestResolution
+        ? `Upgrade: ${item.highestResolution}`
+        : "Upgrade Available";
+      badges.appendChild(upgradeBadge);
     }
 
     const resTag = item.resolution || detectResolution(item.title, item.path);
@@ -460,6 +493,22 @@ function render() {
       delBtn.title = "Delete";
       delBtn.addEventListener("click", () => deleteItem(item.id));
       actions.appendChild(delBtn);
+    }
+
+    if (
+      item.status === "owned" &&
+      item.type === "tv" &&
+      gapInfo &&
+      gapInfo.missingSeasons.length > 0
+    ) {
+      const wishlistMissingBtn = document.createElement("button");
+      wishlistMissingBtn.type = "button";
+      wishlistMissingBtn.className = "btn btn-secondary";
+      wishlistMissingBtn.textContent = `Wishlist ${formatSeasonRange(gapInfo.missingSeasons)}`;
+      wishlistMissingBtn.addEventListener("click", () =>
+        addMissingSeasonsToWishlist(item, gapInfo.missingSeasons)
+      );
+      actions.appendChild(wishlistMissingBtn);
     }
 
     if (actions.childElementCount > 0) {
@@ -695,6 +744,13 @@ function bindEvents() {
   if (dom.filterGaps) {
     dom.filterGaps.addEventListener("change", (e) => {
       state.onlyGaps = Boolean(e.target.checked);
+      render();
+    });
+  }
+
+  if (dom.filterUpgrades) {
+    dom.filterUpgrades.addEventListener("change", (e) => {
+      state.onlyUpgrades = Boolean(e.target.checked);
       render();
     });
   }
