@@ -34,6 +34,7 @@ let state = {
   searchQuery: "",
   onlyNeedsRename: false,
   onlyDuplicates: false,
+  onlyGaps: false,
   lastDeleted: null,
   settings: { ...DEFAULT_SETTINGS }
 };
@@ -54,6 +55,7 @@ function cacheDom() {
     "ownedFilters",
     "filterNeedsRename",
     "filterDuplicates",
+    "filterGaps",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
@@ -229,6 +231,10 @@ function getDisplayedItems() {
     }
 
     filtered = [...groupedMap.values(), ...nonGrouped];
+  }
+
+  if (state.activeTab === "owned" && state.onlyGaps) {
+    filtered = filtered.filter((it) => it.type === "tv" && analyzeTvGaps(it).hasGaps);
   }
 
   filtered.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
@@ -646,6 +652,13 @@ function bindEvents() {
     render();
   });
 
+  if (dom.filterGaps) {
+    dom.filterGaps.addEventListener("change", (e) => {
+      state.onlyGaps = Boolean(e.target.checked);
+      render();
+    });
+  }
+  
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
   dom.scanFolderBtn.addEventListener("click", handleScanFolder);
 
