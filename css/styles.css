@@ -269,6 +269,12 @@ html, body {
   color: #d8b4fe;
 }
 
+.badge-warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
 .card-path {
   font-size: 0.78rem;
   color: var(--muted);
