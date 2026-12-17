@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.4.1";
+const APP_VERSION = "v1.4.2";
 const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_VERSION)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
