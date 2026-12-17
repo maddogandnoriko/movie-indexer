@@ -344,3 +344,69 @@ export function analyzeTvGaps(item, options = {}) {
     badgeText
   };
 }
+
+export function getMediaMatchKey(item) {
+  if (!item || !item.title) return "";
+  const baseKey = normalizeTitleForKey(item.title);
+  if (item.type === "movie") {
+    const cleanYear = String(item.year || "").trim();
+    return `movie:${baseKey}:${cleanYear}`;
+  }
+  return `${item.type || "movie"}:${baseKey}`;
+}
+
+export function analyzeDuplicatesAndUpgrades(items = []) {
+  const list = Array.isArray(items) ? items : [];
+  const groups = new Map();
+
+  for (const item of list) {
+    const key = getMediaMatchKey(item);
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+
+  const results = new Map();
+
+  for (const [key, group] of groups.entries()) {
+    if (group.length < 2) {
+      results.set(key, {
+        count: group.length,
+        isDuplicate: false,
+        hasUpgrade: false,
+        highestResolution: group[0]?.resolution || "",
+        upgradeFromResolutions: []
+      });
+      continue;
+    }
+
+    const ranks = group.map((it) => ({
+      res: it.resolution || detectResolution(it.title, it.path) || "",
+      rank: getResolutionRank(it.resolution || detectResolution(it.title, it.path))
+    }));
+
+    const maxRank = Math.max(...ranks.map((r) => r.rank));
+    const highestItems = ranks.filter((r) => r.rank === maxRank);
+    const lowerItems = ranks.filter((r) => r.rank < maxRank);
+
+    const hasUpgrade = maxRank > 0 && lowerItems.length > 0;
+    const isDuplicate =
+      (maxRank === 0 && group.length > 1) ||
+      highestItems.length > 1 ||
+      (!hasUpgrade && group.length > 1);
+
+    const upgradeFromResolutions = Array.from(
+      new Set(lowerItems.map((r) => r.res || "Unknown"))
+    );
+
+    results.set(key, {
+      count: group.length,
+      isDuplicate,
+      hasUpgrade,
+      highestResolution: highestItems[0]?.res || "",
+      upgradeFromResolutions
+    });
+  }
+
+  return results;
+}
