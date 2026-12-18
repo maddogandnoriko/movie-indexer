@@ -698,7 +698,7 @@ async function walkDirectoryHandle(
         const beforeCount = state.items.length;
         mergeMediaEntry(
           state.items,
-          parseMediaName(name, relPath, fileData.size, makeId())
+          parseMediaEntry(name, relPath, fileData.size, makeId())
         );
         stats.scanned += 1;
         if (state.items.length > beforeCount) {
@@ -740,7 +740,7 @@ async function processFileList(files, { reportProgress = false } = {}) {
       if (result.hasOwned) sawOwned = true;
     } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
       const rel = file.webkitRelativePath || file.name;
-      const parsed = parseMediaName(file.name, rel, file.size, makeId());
+      const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
       mergeMediaEntry(state.items, parsed);
       sawOwned = true;
       scannedVideos += 1;
