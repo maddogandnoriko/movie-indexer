@@ -334,6 +334,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         seasons: type === "tv" ? parsedSeasons : [],
         episodes: type === "tv" ? episodes : 0,
         path,
+        paths: path ? [path] : [],
         needsRename,
         resolution,
         sizeBytes,
