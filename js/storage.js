@@ -41,7 +41,16 @@ export function loadLibraryState(createId = defaultMakeId) {
           const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
           const resolution = item.resolution || detectResolution(item.title, item.path);
           const sizeBytes = Number(item.sizeBytes) > 0 ? Number(item.sizeBytes) : 0;
-
+          const paths = Array.isArray(item.paths)
+            ? Array.from(new Set(item.paths.filter(Boolean)))
+            : item.path
+              ? [String(item.path)]
+              : [];
+          const fileSizes =
+            item.fileSizes && typeof item.fileSizes === "object" && !Array.isArray(item.fileSizes)
+              ? { ...item.fileSizes }
+              : {};
+        
           return {
             id: item.id || createId(),
             status: item.status === "wishlist" ? "wishlist" : "owned",
@@ -50,7 +59,9 @@ export function loadLibraryState(createId = defaultMakeId) {
             year: item.year ? String(item.year).trim() : "",
             seasons,
             episodes,
-            path: item.path ? String(item.path) : "",
+            path: item.path ? String(item.path) : paths[0] || "",
+            paths,
+            fileSizes,
             resolution,
             sizeBytes,
             needsRename: Boolean(item.needsRename)
