@@ -2,8 +2,28 @@
 
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
+const RELEASE_TAG_RE =
+  /\b(?:2160p|4k|uhd|1080p|1080i|720p|480p|576p|360p|fhd|full\s*hd|hd|sd|web-?dl|webrip|bluray|bdrip|brrip|hdrip|dvd|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|avc|aac|ac3|eac3|dts|atmos|hdr|hdr10|dv|dolby\s*vision|cam|hdcam|ts|proper|repack)\b/gi;
+
+const RESOLUTION_RANK = {
+  "": 0,
+  sd: 1,
+  hd: 2,
+  "4k": 3
+};
+
 export function stripExtension(name) {
   return String(name || "").replace(VIDEO_EXT_RE, "");
+}
+
+export function cleanParsedTitle(raw = "") {
+  return String(raw || "")
+    .replace(/[._]+/g, " ")
+    .replace(/\[(?:[^\]]*)\]/g, " ")
+    .replace(RELEASE_TAG_RE, " ")
+    .replace(/\s*-\s*$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 export function extractAndStripYear(title, explicitYear = "") {
@@ -32,9 +52,11 @@ export function extractAndStripYear(title, explicitYear = "") {
 export function normalizeTitleForKey(title) {
   let clean = stripExtension(String(title || ""))
     .replace(/\(\b(19|20)\d{2}\b\)/g, " ")
-    .replace(/\bS\d{1,2}E\d{1,2}\b/gi, " ")
+    .replace(/\bS\d{1,2}(?:E\d{1,2})?\b/gi, " ")
     .replace(/\b\d{1,2}x\d{1,2}\b/gi, " ")
     .replace(/\bE\d{1,2}\b/gi, " ")
+    .replace(/\bSeason\s*\d{1,2}\b/gi, " ")
+    .replace(RELEASE_TAG_RE, " ")
     .replace(/[,_\-.]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -56,7 +78,10 @@ export function sortKeyTitle(title) {
 
 export function parseSeasonInput(input) {
   if (Array.isArray(input)) {
-    return input.map(Number).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
+    return input
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .sort((a, b) => a - b);
   }
   const nums = new Set();
   const parts = String(input || "").split(",");
@@ -97,6 +122,26 @@ export function formatSeasonRange(seasons) {
   return ranges.join(", ");
 }
 
+export function extractSeasonsFromContext(text = "", explicitSeasons = []) {
+  const found = new Set(Array.isArray(explicitSeasons) ? explicitSeasons : []);
+  const src = String(text || "");
+
+  for (const m of src.matchAll(/\bS(\d{1,2})(?:E\d{1,2})?\b/gi)) {
+    const n = Number(m[1]);
+    if (n > 0) found.add(n);
+  }
+  for (const m of src.matchAll(/\b(\d{1,2})x\d{1,2}\b/gi)) {
+    const n = Number(m[1]);
+    if (n > 0) found.add(n);
+  }
+  for (const m of src.matchAll(/\bSeason\s*(\d{1,2})\b/gi)) {
+    const n = Number(m[1]);
+    if (n > 0) found.add(n);
+  }
+
+  return Array.from(found).sort((a, b) => a - b);
+}
+
 export function detectMediaType(title = "", path = "", seasons = [], episodes = 0, explicitType = "") {
   const normType = String(explicitType || "").trim().toLowerCase();
   if (normType === "tv" || normType === "tv series" || normType === "series") {
@@ -122,6 +167,11 @@ export function detectResolution(title = "", path = "") {
   if (/\b(?:1080p|1080i|720p|fhd|full\s*hd|hd)\b/i.test(combined)) return "HD";
   if (/\b(?:480p|576p|360p|sd|dvd|dvdrip|cam|ts|hdcam)\b/i.test(combined)) return "SD";
   return "";
+}
+
+export function getResolutionRank(resolution = "") {
+  const key = String(resolution || "").trim().toLowerCase();
+  return RESOLUTION_RANK[key] ?? 0;
 }
 
 export function formatFileSize(bytes) {
@@ -161,31 +211,34 @@ export function parseSizeInput(input) {
 }
 
 export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "") {
+  const resolvedPath = relativePath || rawName;
   const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
   const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
   const year = yearMatch ? yearMatch[1] : "";
 
-  const sxeMatch = cleanedBase.match(/^(.*?)[.\s\-_]+S(\d{1,2})E(\d{1,2})/i);
-  const xMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(\d{1,2})x(\d{1,2})/i);
-  const orphanEpMatch = cleanedBase.match(/^(.*?)\s*-\s*E(\d{1,2})\b/i);
-
-  const resolvedPath = relativePath || rawName;
   const resolution = detectResolution(rawName, resolvedPath);
   const cleanSize = Number(sizeBytes) > 0 ? Number(sizeBytes) : 0;
 
+  const sxeMatch = cleanedBase.match(/^(.*?)[.\s\-_]+S(\d{1,2})E(\d{1,2})/i);
+  const xMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(\d{1,2})x(\d{1,2})/i);
+  const orphanEpMatch = cleanedBase.match(/^(.*?)\s*-\s*E(\d{1,2})\b/i);
+  const seasonOnlyMatch = cleanedBase.match(/^(.*?)[.\s\-_]+(?:Season\s*(\d{1,2})|S(\d{1,2}))\b/i);
+
   if (sxeMatch || xMatch) {
     const match = sxeMatch || xMatch;
-    const showTitle = match[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
-    const seasonNum = Number(match[2]);
+    const showTitle = cleanParsedTitle(match[1]) || cleanParsedTitle(cleanedBase);
+    const seasons = extractSeasonsFromContext(`${rawName} ${resolvedPath}`, [Number(match[2])]);
+
     return {
       id,
       status: "owned",
       type: "tv",
       title: showTitle,
       year,
-      seasons: seasonNum > 0 ? [seasonNum] : [],
+      seasons,
       episodes: 1,
       path: resolvedPath,
+      paths: [resolvedPath],
       resolution,
       sizeBytes: cleanSize,
       needsRename: false
@@ -193,26 +246,49 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "
   }
 
   if (orphanEpMatch) {
-    const showTitle = orphanEpMatch[1].replace(/[._-]+/g, " ").trim() || cleanedBase;
+    const rawShow = orphanEpMatch[1];
+    const showTitle = cleanParsedTitle(rawShow) || cleanParsedTitle(cleanedBase);
+    const seasons = extractSeasonsFromContext(resolvedPath, []);
+
     return {
       id,
       status: "owned",
       type: "tv",
       title: showTitle,
       year,
-      seasons: [],
+      seasons,
       episodes: 1,
       path: resolvedPath,
+      paths: [resolvedPath],
       resolution,
       sizeBytes: cleanSize,
-      needsRename: true
+      needsRename: seasons.length === 0
     };
   }
 
-  const movieTitle = cleanedBase
-    .replace(/\(?\b(?:19|20)\d{2}\b\)?/g, "")
-    .replace(/\s{2,}/g, " ")
-    .trim() || cleanedBase;
+  if (seasonOnlyMatch || /\bSeason\s*\d{1,2}\b/i.test(resolvedPath)) {
+    const rawTitle = seasonOnlyMatch ? seasonOnlyMatch[1] : cleanedBase;
+    const seasons = extractSeasonsFromContext(`${rawName} ${resolvedPath}`, []);
+    const showTitle = cleanParsedTitle(rawTitle) || cleanParsedTitle(cleanedBase);
+
+    return {
+      id,
+      status: "owned",
+      type: "tv",
+      title: showTitle,
+      year,
+      seasons,
+      episodes: 1,
+      path: resolvedPath,
+      paths: [resolvedPath],
+      resolution,
+      sizeBytes: cleanSize,
+      needsRename: false
+    };
+  }
+
+  const movieBase = cleanedBase.replace(/\(?\b(?:19|20)\d{2}\b\)?/g, " ");
+  const movieTitle = cleanParsedTitle(movieBase) || cleanParsedTitle(cleanedBase);
 
   return {
     id,
@@ -223,6 +299,7 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "
     seasons: [],
     episodes: 0,
     path: resolvedPath,
+    paths: [resolvedPath],
     resolution,
     sizeBytes: cleanSize,
     needsRename: false
@@ -254,6 +331,22 @@ export function mergeOrAddEntry(items, incoming) {
       if (!existingTv.resolution && mergedRes.length > 0) {
         existingTv.resolution = mergedRes[0];
       }
+
+      const existingPaths = Array.isArray(existingTv.paths)
+        ? existingTv.paths
+        : existingTv.path
+          ? [existingTv.path]
+          : [];
+      const incomingPaths = Array.isArray(incoming.paths)
+        ? incoming.paths
+        : incoming.path
+          ? [incoming.path]
+          : [];
+      existingTv.paths = Array.from(new Set([...existingPaths, ...incomingPaths].filter(Boolean)));
+      if (!existingTv.path && existingTv.paths.length > 0) {
+        existingTv.path = existingTv.paths[0];
+      }
+
       existingTv.sizeBytes = (Number(existingTv.sizeBytes) || 0) + (Number(incoming.sizeBytes) || 0);
 
       const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
@@ -272,7 +365,8 @@ export function mergeOrAddEntry(items, incoming) {
 export function getDuplicateKeys(items) {
   const counts = new Map();
   for (const item of items) {
-    const k = `${item.type}:${normalizeTitleForKey(item.title)}`;
+    const k = getMediaMatchKey(item);
+    if (!k) continue;
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   const dups = new Set();
@@ -355,83 +449,14 @@ export function getMediaMatchKey(item) {
   return `${item.type || "movie"}:${baseKey}`;
 }
 
-/* 
-export function analyzeDuplicatesAndUpgrades(items = []) {
-  const list = Array.isArray(items) ? items : [];
-  const groups = new Map();
-
-  for (const item of list) {
-    const key = getMediaMatchKey(item);
-    if (!key) continue;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(item);
-  }
-
-  const results = new Map();
-
-  for (const [key, group] of groups.entries()) {
-    if (group.length < 2) {
-      results.set(key, {
-        count: group.length,
-        isDuplicate: false,
-        hasUpgrade: false,
-        highestResolution: group[0]?.resolution || "",
-        upgradeFromResolutions: []
-      });
-      continue;
-    }
-
-    const ranks = group.map((it) => ({
-      res: it.resolution || detectResolution(it.title, it.path) || "",
-      rank: getResolutionRank(it.resolution || detectResolution(it.title, it.path))
-    }));
-
-    const maxRank = Math.max(...ranks.map((r) => r.rank));
-    const highestItems = ranks.filter((r) => r.rank === maxRank);
-    const lowerItems = ranks.filter((r) => r.rank < maxRank);
-
-    const hasUpgrade = maxRank > 0 && lowerItems.length > 0;
-    const isDuplicate =
-      (maxRank === 0 && group.length > 1) ||
-      highestItems.length > 1 ||
-      (!hasUpgrade && group.length > 1);
-
-    const upgradeFromResolutions = Array.from(
-      new Set(lowerItems.map((r) => r.res || "Unknown"))
-    );
-
-    results.set(key, {
-      count: group.length,
-      isDuplicate,
-      hasUpgrade,
-      highestResolution: highestItems[0]?.res || "",
-      upgradeFromResolutions
-    });
-  }
-
-  return results;
-}
-*/
-
-const RESOLUTION_RANK = {
-  "": 0,
-  sd: 1,
-  hd: 2,
-  "4k": 3
-};
-
-export function getResolutionRank(resolution = "") {
-  const key = String(resolution || "").trim().toLowerCase();
-  return RESOLUTION_RANK[key] ?? 0;
-}
-
 export function analyzeDuplicatesAndUpgrades(items = []) {
   const list = Array.isArray(items) ? items : [];
   const groups = new Map();
 
   for (const item of list) {
     if (!item || !item.title) continue;
-    const key = `${item.type}:${normalizeTitleForKey(item.title)}`;
+    const key = getMediaMatchKey(item);
+    if (!key) continue;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
   }
