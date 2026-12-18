@@ -681,6 +681,7 @@ function setScanningUi(isScanning) {
     dom.scanFolderBtn.disabled = isScanning;
     dom.scanFolderBtn.textContent = isScanning ? "Scanning..." : "Scan Folder";
   }
+  dom.cancelScanBtn.classList.toggle("hidden", !isScanning)
 }
 
 function isSkippedRelativePath(relPath = "") {
@@ -697,6 +698,8 @@ async function walkDirectoryHandle(
   prefix = "",
   stats = { scanned: 0, added: 0, merged: 0, lastUiAt: 0 }
 ) {
+  if (signal?.aborted) return stats;
+  
   for await (const [name, handle] of dirHandle.entries()) {
     if (!name || name.startsWith(".")) continue;
     const lowerName = name.toLowerCase();
@@ -916,6 +919,12 @@ function bindEvents() {
       syncLayoutOffsets();
     });
   }
+  
+  if (dom.cancelScanBtn) {
+  dom.cancelScanBtn.addEventListener("click", () => {
+    activeScanController?.abort();
+  });
+}
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
   dom.scanFolderBtn.addEventListener("click", handleScanFolder);
