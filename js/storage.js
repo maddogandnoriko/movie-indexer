@@ -167,7 +167,7 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.needsRename ? "Yes" : "No",
         item.resolution,
         item.sizeBytes,
-        item.fileSizes
+        JSON.stringify(item.fileSizes || {})
       ]
         .map(csvEscape)
         .join(",")
@@ -242,7 +242,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("path") ||
       firstCells.includes("resolution") ||
       firstCells.includes("sizebytes") ||
-      firstCells.includes("fileSizes")
+      firstCells.includes("filesizes")
     );
 
   let hasWishlist = false;
@@ -357,3 +357,22 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
   return { items, hasWishlist, hasOwned };
 }
+
+
+
+
+// In CSV row loop (replace the duplicate sizeBytes + rawFileSizes block):
+let fileSizes = {};
+if (colIndex.filesizes !== undefined && cols[colIndex.filesizes]) {
+  try {
+    const parsedSizes = JSON.parse(cols[colIndex.filesizes]);
+    if (parsedSizes && typeof parsedSizes === "object" && !Array.isArray(parsedSizes)) {
+      fileSizes = parsedSizes;
+    }
+  } catch {
+    fileSizes = {};
+  }
+}
+
+// And on entry:
+fileSizes
