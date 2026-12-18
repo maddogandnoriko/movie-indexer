@@ -921,12 +921,15 @@ function bindEvents() {
       syncLayoutOffsets();
     });
   }
-  
+
   if (dom.cancelScanBtn) {
     dom.cancelScanBtn.addEventListener("click", () => {
-    activeScanController?.abort();
-  });
-}
+      if (activeScanController && !activeScanController.signal.aborted) {
+        activeScanController.abort();
+      }
+    });
+  }
+
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
   dom.scanFolderBtn.addEventListener("click", handleScanFolder);
