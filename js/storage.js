@@ -337,7 +337,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         needsRename,
         resolution,
         sizeBytes,
-        rawFileSizes
+        fileSizes
       };
 
       if (status === "wishlist") {
@@ -364,20 +364,3 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 }
 
 
-
-
-// In CSV row loop (replace the duplicate sizeBytes + rawFileSizes block):
-let fileSizes = {};
-if (colIndex.filesizes !== undefined && cols[colIndex.filesizes]) {
-  try {
-    const parsedSizes = JSON.parse(cols[colIndex.filesizes]);
-    if (parsedSizes && typeof parsedSizes === "object" && !Array.isArray(parsedSizes)) {
-      fileSizes = parsedSizes;
-    }
-  } catch {
-    fileSizes = {};
-  }
-}
-
-// And on entry:
-fileSizes
