@@ -306,10 +306,6 @@ export function parseMediaEntry(rawName, relativePath = "", sizeBytes = 0, id = 
   };
 }
 
-function normalizePathKey(p = "") {
-  return String(p || "").replace(/\\/g, "/").trim().toLowerCase();
-}
-
 export function mergeMediaEntry(items, incoming) {
   const list = Array.isArray(items) ? items : [];
   if (!incoming) return null;
