@@ -672,31 +672,54 @@ async function processFileList(files) {
   render();
 }
 
-async function walkDirectoryHandle(dirHandle, prefix = "") {
+const SKIP_DIR_NAMES = new Set([
+  ".git",
+  ".thumbnails",
+  "$recycle.bin",
+  "system volume information"
+]);
+
+async function walkDirectoryHandle(dirHandle, prefix = "", stats = { scanned: 0, added: 0 }) {
   for await (const [name, handle] of dirHandle.entries()) {
+    if (!name || name.startsWith(".")) continue;
+    const lowerName = name.toLowerCase();
     const relPath = prefix ? `${prefix}/${name}` : name;
+
     if (handle.kind === "file") {
-      if (VIDEO_EXT_RE.test(name)) {
+      if (VIDEO_EXT_RE.test(lowerName)) {
         const fileData = await handle.getFile();
-        mergeOrAddEntry(state.items, parseMediaName(name, relPath, fileData.size, makeId()));
+        const beforeCount = state.items.length;
+        mergeOrAddEntry(
+          state.items,
+          parseMediaName(name, relPath, fileData.size, makeId())
+        );
+        stats.scanned += 1;
+        if (state.items.length > beforeCount) {
+          stats.added += 1;
+        }
       }
     } else if (handle.kind === "directory") {
-      await walkDirectoryHandle(handle, relPath);
+      if (SKIP_DIR_NAMES.has(lowerName)) continue;
+      await walkDirectoryHandle(handle, relPath, stats);
     }
   }
+  return stats;
 }
 
 async function handleScanFolder() {
+  const stats = { scanned: 0, added: 0 };
+
   if (typeof window.showDirectoryPicker === "function") {
     try {
-      const dirHandle = await window.showDirectoryPicker();
-      await walkDirectoryHandle(dirHandle);
+      const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+      await walkDirectoryHandle(dirHandle, dirHandle.name, stats);
       state.activeTab = "owned";
       saveLibraryState(state.items, state.settings);
       render();
       return;
     } catch (err) {
       if (err && err.name === "AbortError") return;
+      console.warn("Directory picker failed, falling back to folder input:", err);
     }
   }
 
@@ -711,6 +734,9 @@ async function handleScanFolder() {
   });
   fallbackInput.click();
 }
+
+
+
 
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => openEditModal(null));
