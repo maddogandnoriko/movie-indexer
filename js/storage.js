@@ -331,7 +331,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         path,
         needsRename,
         resolution,
-        sizeBytes
+        sizeBytes,
+        rawFileSizes
       };
 
       if (status === "wishlist") {
