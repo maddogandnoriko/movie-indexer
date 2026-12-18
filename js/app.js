@@ -92,7 +92,8 @@ function cacheDom() {
     "filterUpgrades",
     "scanStatusBar",
     "scanStatusText",
-    "dismissScanStatusBtn"
+    "dismissScanStatusBtn",
+    "cancelScanBtn"
   ];
 
   for (const id of ids) {
