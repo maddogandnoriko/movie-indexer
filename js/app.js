@@ -653,6 +653,7 @@ const SKIP_DIR_NAMES = new Set([
 ]);
 
 let scanStatusTimer = null;
+let activeScanController = null;
 
 function setScanStatus(message, mode = "active", autoHideMs = 0) {
   if (!dom.scanStatusBar || !dom.scanStatusText) return;
