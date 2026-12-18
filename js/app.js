@@ -89,7 +89,10 @@ function cacheDom() {
     "clearListBtn",
     "editResolution",
     "editSize",
-    "filterUpgrades"
+    "filterUpgrades",
+    "scanStatusBar",
+    "scanStatusText",
+    "dismissScanStatusBtn"
   ];
 
   for (const id of ids) {
@@ -641,12 +644,94 @@ function saveSettingsModal() {
   render();
 }
 
-async function processFileList(files) {
+const SKIP_DIR_NAMES = new Set([
+  ".git",
+  ".thumbnails",
+  "$recycle.bin",
+  "system volume information"
+]);
+
+let scanStatusTimer = null;
+
+function setScanStatus(message, mode = "active", autoHideMs = 0) {
+  if (!dom.scanStatusBar || !dom.scanStatusText) return;
+  if (scanStatusTimer) {
+    clearTimeout(scanStatusTimer);
+    scanStatusTimer = null;
+  }
+
+  dom.scanStatusText.textContent = message;
+  dom.scanStatusBar.classList.remove("hidden", "is-done", "is-error");
+  if (mode === "done") dom.scanStatusBar.classList.add("is-done");
+  if (mode === "error") dom.scanStatusBar.classList.add("is-error");
+
+  syncLayoutOffsets();
+
+  if (autoHideMs > 0) {
+    scanStatusTimer = setTimeout(() => {
+      dom.scanStatusBar.classList.add("hidden");
+      syncLayoutOffsets();
+    }, autoHideMs);
+  }
+}
+
+function setScanningUi(isScanning) {
+  if (dom.scanFolderBtn) {
+    dom.scanFolderBtn.disabled = isScanning;
+    dom.scanFolderBtn.textContent = isScanning ? "Scanning..." : "Scan Folder";
+  }
+}
+
+async function walkDirectoryHandle(
+  dirHandle,
+  prefix = "",
+  stats = { scanned: 0, added: 0, lastUiAt: 0 }
+) {
+  for await (const [name, handle] of dirHandle.entries()) {
+    if (!name || name.startsWith(".")) continue;
+    const lowerName = name.toLowerCase();
+    const relPath = prefix ? `${prefix}/${name}` : name;
+
+    if (handle.kind === "file") {
+      if (VIDEO_EXT_RE.test(lowerName)) {
+        const fileData = await handle.getFile();
+        const beforeCount = state.items.length;
+        mergeOrAddEntry(
+          state.items,
+          parseMediaName(name, relPath, fileData.size, makeId())
+        );
+        stats.scanned += 1;
+        if (state.items.length > beforeCount) {
+          stats.added += 1;
+        }
+
+        const now = performance.now();
+        if (stats.scanned === 1 || stats.scanned % 25 === 0 || now - stats.lastUiAt > 120) {
+          stats.lastUiAt = now;
+          setScanStatus(
+            `Scanning: ${stats.scanned} videos found (${stats.added} new) — ${relPath}`,
+            "active"
+          );
+        }
+      }
+    } else if (handle.kind === "directory") {
+      if (SKIP_DIR_NAMES.has(lowerName)) continue;
+      await walkDirectoryHandle(handle, relPath, stats);
+    }
+  }
+  return stats;
+}
+
+async function processFileList(files, { reportProgress = false } = {}) {
   let sawWishlist = false;
   let sawOwned = false;
+  let scannedVideos = 0;
+  const startCount = state.items.length;
 
-  for (const file of files) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     const lower = file.name.toLowerCase();
+
     if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
       const text = await file.text();
       const result = parseTextOrCsvList(text, state.items, makeId);
@@ -655,9 +740,17 @@ async function processFileList(files) {
       if (result.hasOwned) sawOwned = true;
     } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
       const rel = file.webkitRelativePath || file.name;
-      const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-      mergeMediaEntry(state.items, parsed);
+      const parsed = parseMediaName(file.name, rel, file.size, makeId());
+      mergeOrAddEntry(state.items, parsed);
       sawOwned = true;
+      scannedVideos += 1;
+    }
+
+    if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1)) {
+      setScanStatus(
+        `Scanning folder: checked ${i + 1}/${files.length} files (${scannedVideos} videos)`,
+        "active"
+      );
     }
   }
 
@@ -669,70 +762,70 @@ async function processFileList(files) {
 
   saveLibraryState(state.items, state.settings);
   render();
-}
 
-const SKIP_DIR_NAMES = new Set([
-  ".git",
-  ".thumbnails",
-  "$recycle.bin",
-  "system volume information"
-]);
-
-async function walkDirectoryHandle(dirHandle, prefix = "", stats = { scanned: 0, added: 0 }) {
-  for await (const [name, handle] of dirHandle.entries()) {
-    if (!name || name.startsWith(".")) continue;
-    const lowerName = name.toLowerCase();
-    const relPath = prefix ? `${prefix}/${name}` : name;
-
-    if (handle.kind === "file") {
-      if (VIDEO_EXT_RE.test(lowerName)) {
-        const fileData = await handle.getFile();
-        const beforeCount = state.items.length;
-        mergeMediaEntry(
-          state.items,
-          parseMediaEntry(name, relPath, fileData.size, makeId())
-        );
-        stats.scanned += 1;
-        if (state.items.length > beforeCount) {
-          stats.added += 1;
-        }
-      }
-    } else if (handle.kind === "directory") {
-      if (SKIP_DIR_NAMES.has(lowerName)) continue;
-      await walkDirectoryHandle(handle, relPath, stats);
-    }
+  if (reportProgress) {
+    const added = Math.max(0, state.items.length - startCount);
+    setScanStatus(
+      `Scan complete: ${scannedVideos} videos checked, ${added} new entries added.`,
+      "done",
+      6000
+    );
   }
-  return stats;
 }
 
 async function handleScanFolder() {
-  const stats = { scanned: 0, added: 0 };
+  const stats = { scanned: 0, added: 0, lastUiAt: 0 };
+  setScanningUi(true);
 
-  if (typeof window.showDirectoryPicker === "function") {
-    try {
-      const dirHandle = await window.showDirectoryPicker({ mode: "read" });
-      await walkDirectoryHandle(dirHandle, dirHandle.name, stats);
-      state.activeTab = "owned";
-      saveLibraryState(state.items, state.settings);
-      render();
-      return;
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-      console.warn("Directory picker failed, falling back to folder input:", err);
+  try {
+    if (typeof window.showDirectoryPicker === "function") {
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+        setScanStatus(`Scanning "${dirHandle.name}"...`, "active");
+        await walkDirectoryHandle(dirHandle, dirHandle.name, stats);
+        state.activeTab = "owned";
+        saveLibraryState(state.items, state.settings);
+        render();
+        setScanStatus(
+          `Scan complete: ${stats.scanned} videos found, ${stats.added} new entries added.`,
+          "done",
+          6000
+        );
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          setScanStatus("Folder scan canceled.", "active", 2500);
+          return;
+        }
+        console.warn("Directory picker failed, falling back to folder input:", err);
+      }
     }
+
+    const fallbackInput = document.createElement("input");
+    fallbackInput.type = "file";
+    fallbackInput.webkitdirectory = true;
+    fallbackInput.multiple = true;
+    fallbackInput.addEventListener("change", async () => {
+      try {
+        if (fallbackInput.files && fallbackInput.files.length > 0) {
+          await processFileList(Array.from(fallbackInput.files), { reportProgress: true });
+        }
+      } finally {
+        setScanningUi(false);
+      }
+    });
+    fallbackInput.click();
+    return;
+  } catch (err) {
+    console.error("Folder scan failed:", err);
+    setScanStatus("Folder scan encountered an error. Check console for details.", "error", 7000);
+  } finally {
+    setScanningUi(false);
   }
-
-  const fallbackInput = document.createElement("input");
-  fallbackInput.type = "file";
-  fallbackInput.webkitdirectory = true;
-  fallbackInput.multiple = true;
-  fallbackInput.addEventListener("change", async () => {
-    if (fallbackInput.files && fallbackInput.files.length > 0) {
-      await processFileList(Array.from(fallbackInput.files));
-    }
-  });
-  fallbackInput.click();
 }
+
+
+
 
 
 
@@ -777,6 +870,17 @@ function bindEvents() {
     dom.filterUpgrades.addEventListener("change", (e) => {
       state.onlyUpgrades = Boolean(e.target.checked);
       render();
+    });
+  }
+
+  if (dom.dismissScanStatusBtn) {
+    dom.dismissScanStatusBtn.addEventListener("click", () => {
+      if (scanStatusTimer) {
+        clearTimeout(scanStatusTimer);
+        scanStatusTimer = null;
+      }
+      dom.scanStatusBar?.classList.add("hidden");
+      syncLayoutOffsets();
     });
   }
   
