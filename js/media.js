@@ -563,3 +563,31 @@ export function inspectDuplicateAndUpgradeGroups(items = []) {
 
   return results;
 }
+
+export function normalizePathKey(p = "") {
+  return String(p || "").replace(/\\/g, "/").trim().toLowerCase();
+}
+
+export function mergeFileSizeMaps(baseMap, incomingMap, fallbackPath = "", fallbackBytes = 0) {
+  const merged = new Map();
+
+  const absorb = (mapObj) => {
+    if (!mapObj || typeof mapObj !== "object") return;
+    for (const [rawKey, rawVal] of Object.entries(mapObj)) {
+      const key = normalizePathKey(rawKey);
+      const bytes = Math.max(0, Number(rawVal) || 0);
+      if (key && bytes > 0) {
+        merged.set(key, Math.max(merged.get(key) || 0, bytes));
+      }
+    }
+  };
+
+  absorb(baseMap);
+  absorb(incomingMap);
+
+  if (merged.size === 0 && fallbackPath && Number(fallbackBytes) > 0) {
+    merged.set(normalizePathKey(fallbackPath), Number(fallbackBytes));
+  }
+
+  return merged;
+}
