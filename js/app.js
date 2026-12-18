@@ -1135,9 +1135,26 @@ async function handleScanFolder() {
   }
 }
 
+function collectNormalizedPaths(item) {
+  const raw = [];
+  if (Array.isArray(item?.paths)) raw.push(...item.paths);
+  if (item?.path) raw.push(item.path);
+  if (item?.fileSizes && typeof item.fileSizes === "object") {
+    raw.push(...Object.keys(item.fileSizes));
+  }
 
-
-
-
+  const seen = new Set();
+  const result = [];
+  for (const p of raw) {
+    const clean = String(p || "").replace(/\\/g, "/").trim();
+    if (!clean) continue;
+    const key = normalizePathKey(clean);
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  }
+  return result;
+}
 
 
