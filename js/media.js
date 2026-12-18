@@ -352,30 +352,40 @@ export function mergeMediaEntry(items, incoming) {
           ? [existingTv.path]
           : [];
       const mergedPaths = Array.from(new Set([...existingPaths, ...normalizedIncoming.paths].filter(Boolean)));
-
+      
       // Track size per unique file path so re-scans do not double-count sizeBytes.
-      const sizeMap = new Map(
-        Object.entries(existingTv.fileSizes && typeof existingTv.fileSizes === "object" ? existingTv.fileSizes : {})
-      );
+      const rawSizes =
+        existingTv.fileSizes && typeof existingTv.fileSizes === "object"
+          ? existingTv.fileSizes
+          : {};
+      const sizeMap = new Map();
+      for (const [k, v] of Object.entries(rawSizes)) {
+        const nk = normalizePathKey(k);
+        const bytes = Math.max(0, Number(v) || 0);
+        if (nk && bytes > 0) {
+          sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, bytes));
+        }
+      }
+      
       for (const p of existingPaths) {
         const nk = normalizePathKey(p);
         if (nk && !sizeMap.has(nk) && Number(existingTv.sizeBytes) > 0 && existingPaths.length === 1) {
           sizeMap.set(nk, Number(existingTv.sizeBytes));
         }
       }
-
-      let isNewPath = true;
+      
+      let hasNewPath = false;
       for (const p of normalizedIncoming.paths) {
         const nk = normalizePathKey(p);
         if (!nk) continue;
-        if (sizeMap.has(nk)) {
-          isNewPath = false;
+        if (!sizeMap.has(nk)) {
+          hasNewPath = true;
         }
         if (normalizedIncoming.sizeBytes > 0) {
           sizeMap.set(nk, normalizedIncoming.sizeBytes);
         }
       }
-
+      
       const computedSize =
         sizeMap.size > 0
           ? Array.from(sizeMap.values()).reduce((sum, n) => sum + (Number(n) || 0), 0)
@@ -395,9 +405,11 @@ export function mergeMediaEntry(items, incoming) {
       existingTv.fileSizes = Object.fromEntries(sizeMap);
       existingTv.sizeBytes = computedSize;
       existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
-      if (isNewPath) {
+      
+      if (hasNewPath) {
         existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(normalizedIncoming.episodes) || 1);
       }
+      
       if (!existingTv.year && normalizedIncoming.year) {
         existingTv.year = normalizedIncoming.year;
       }
