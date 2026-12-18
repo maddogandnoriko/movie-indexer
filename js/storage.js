@@ -313,11 +313,17 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       const sizeBytes =
         Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
       
-      const rawFileSizes =
-        colIndex.fileSizes !== undefined ? Number(cols[colIndex.fileSizes]) : 0;
-      const sizeBytes =
-        Number.isFinite(rawFileSizes) && rawFileSizes > 0 ? Math.floor(rawFileSizes) : 0;
-
+        let fileSizes = {};
+        if (colIndex.filesizes !== undefined && cols[colIndex.filesizes]) {
+          try {
+            const parsedSizes = JSON.parse(cols[colIndex.filesizes]);
+            if (parsedSizes && typeof parsedSizes === "object" && !Array.isArray(parsedSizes)) {
+              fileSizes = parsedSizes;
+            }
+          } catch {
+            fileSizes = {};
+          }
+        }
 
       
       const entry = {
