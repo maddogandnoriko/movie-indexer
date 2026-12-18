@@ -13,7 +13,9 @@ import {
   parseSizeInput,
   analyzeTvGaps,
   getMediaMatchKey,
-  inspectDuplicateAndUpgradeGroups
+  inspectDuplicateAndUpgradeGroups,
+  normalizePathKey,
+  mergeFileSizeMaps
 } from "./media.js";
 
 import {
@@ -289,7 +291,7 @@ function getDisplayedItems() {
                 ? [it.path]
                 : [];
             for (const p of incomingPaths) {
-              const nk = normalizeGroupPathKey(p);
+              const nk = normalizePathKey(p);
               if (nk && !mergedSizes.has(nk) && Number(it.sizeBytes) > 0 && incomingPaths.length === 1) {
                 mergedSizes.set(nk, Number(it.sizeBytes));
               }
@@ -311,9 +313,6 @@ function getDisplayedItems() {
 
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
-
-
-
   
   let decorated = filtered.map((it) => {
     const key = getMediaMatchKey(it);
@@ -1142,31 +1141,3 @@ async function handleScanFolder() {
 
 
 
-
-function normalizeGroupPathKey(p = "") {
-  return String(p || "").replace(/\\/g, "/").trim().toLowerCase();
-}
-
-function mergeFileSizeMaps(baseMap, incomingMap, fallbackPath = "", fallbackBytes = 0) {
-  const merged = new Map();
-
-  const absorb = (mapObj) => {
-    if (!mapObj || typeof mapObj !== "object") return;
-    for (const [rawKey, rawVal] of Object.entries(mapObj)) {
-      const key = normalizeGroupPathKey(rawKey);
-      const bytes = Math.max(0, Number(rawVal) || 0);
-      if (key && bytes > 0) {
-        merged.set(key, Math.max(merged.get(key) || 0, bytes));
-      }
-    }
-  };
-
-  absorb(baseMap);
-  absorb(incomingMap);
-
-  if (merged.size === 0 && fallbackPath && Number(fallbackBytes) > 0) {
-    merged.set(normalizeGroupPathKey(fallbackPath), Number(fallbackBytes));
-  }
-
-  return merged;
-}
