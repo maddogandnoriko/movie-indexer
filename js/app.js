@@ -681,7 +681,9 @@ function setScanningUi(isScanning) {
     dom.scanFolderBtn.disabled = isScanning;
     dom.scanFolderBtn.textContent = isScanning ? "Scanning..." : "Scan Folder";
   }
-  dom.cancelScanBtn.classList.toggle("hidden", !isScanning)
+  if (dom.cancelScanBtn) {
+    dom.cancelScanBtn.classList.toggle("hidden", !isScanning);
+  }
 }
 
 function isSkippedRelativePath(relPath = "") {
@@ -921,7 +923,7 @@ function bindEvents() {
   }
   
   if (dom.cancelScanBtn) {
-  dom.cancelScanBtn.addEventListener("click", () => {
+    dom.cancelScanBtn.addEventListener("click", () => {
     activeScanController?.abort();
   });
 }
