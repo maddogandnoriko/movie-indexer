@@ -6,15 +6,14 @@ import {
   sortKeyTitle,
   parseSeasonInput,
   formatSeasonRange,
-  parseMediaName,
-  mergeOrAddEntry,
-  getDuplicateKeys,
+  parseMediaEntry,
+  mergeMediaEntry,
   detectResolution,
   formatFileSize,
   parseSizeInput,
   analyzeTvGaps,
   getMediaMatchKey,
-  analyzeDuplicatesAndUpgrades
+  inspectDuplicateAndUpgradeGroups
 } from "./media.js";
 
 import {
@@ -220,7 +219,7 @@ function undoDelete() {
 
 function getDisplayedItems() {
   const tabItems = state.items.filter((it) => it.status === state.activeTab);
-  const dupUpgradeMap = analyzeDuplicatesAndUpgrades(tabItems);
+  const dupUpgradeMap = inspectDuplicateAndUpgradeGroups(tabItems);
   const q = state.searchQuery.trim().toLowerCase();
 
   let filtered = tabItems.filter((it) => {
@@ -592,7 +591,7 @@ function handleEditSubmit(e) {
       item.path = path;
     }
   } else {
-    mergeOrAddEntry(state.items, {
+    mergeMediaEntry(state.items, {
       id: makeId(),
       status,
       type,
@@ -656,8 +655,8 @@ async function processFileList(files) {
       if (result.hasOwned) sawOwned = true;
     } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
       const rel = file.webkitRelativePath || file.name;
-      const parsed = parseMediaName(file.name, rel, file.size, makeId());
-      mergeOrAddEntry(state.items, parsed);
+      const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
+      mergeMediaEntry(state.items, parsed);
       sawOwned = true;
     }
   }
@@ -689,9 +688,9 @@ async function walkDirectoryHandle(dirHandle, prefix = "", stats = { scanned: 0,
       if (VIDEO_EXT_RE.test(lowerName)) {
         const fileData = await handle.getFile();
         const beforeCount = state.items.length;
-        mergeOrAddEntry(
+        mergeMediaEntry(
           state.items,
-          parseMediaName(name, relPath, fileData.size, makeId())
+          parseMediaEntry(name, relPath, fileData.size, makeId())
         );
         stats.scanned += 1;
         if (state.items.length > beforeCount) {
