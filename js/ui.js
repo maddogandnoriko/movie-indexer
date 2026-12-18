@@ -96,6 +96,13 @@ export function mergeMediaEntry(items, incoming) {
       if (isNewPath) {
         existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(normalizedIncoming.episodes) || 1);
       }
+      
+      
+      if (hasNewPath) {
+        existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(normalizedIncoming.episodes) || 1);
+      }
+      
+      
       if (!existingTv.year && normalizedIncoming.year) {
         existingTv.year = normalizedIncoming.year;
       }
