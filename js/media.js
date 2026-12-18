@@ -210,7 +210,7 @@ export function parseSizeInput(input) {
   return Math.round(value * (multipliers[unit] || 1));
 }
 
-export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "") {
+export function parseMediaEntry(rawName, relativePath = "", sizeBytes = 0, id = "") {
   const resolvedPath = relativePath || rawName;
   const cleanedBase = stripExtension(rawName).replace(/[_]+/g, " ").trim();
   const yearMatch = cleanedBase.match(/\(?\b((?:19|20)\d{2})\b\)?/);
@@ -306,7 +306,7 @@ export function parseMediaName(rawName, relativePath = "", sizeBytes = 0, id = "
   };
 }
 
-export function mergeOrAddEntry(items, incoming) {
+export function mergeMediaEntry(items, incoming) {
   const list = Array.isArray(items) ? items : [];
 
   if (incoming.type === "tv" && incoming.status === "owned") {
@@ -360,20 +360,6 @@ export function mergeOrAddEntry(items, incoming) {
 
   list.push(incoming);
   return incoming;
-}
-
-export function getDuplicateKeys(items) {
-  const counts = new Map();
-  for (const item of items) {
-    const k = getMediaMatchKey(item);
-    if (!k) continue;
-    counts.set(k, (counts.get(k) || 0) + 1);
-  }
-  const dups = new Set();
-  for (const [k, count] of counts.entries()) {
-    if (count > 1) dups.add(k);
-  }
-  return dups;
 }
 
 export function analyzeTvGaps(item, options = {}) {
@@ -449,7 +435,7 @@ export function getMediaMatchKey(item) {
   return `${item.type || "movie"}:${baseKey}`;
 }
 
-export function analyzeDuplicatesAndUpgrades(items = []) {
+export function inspectDuplicateAndUpgradeGroups(items = []) {
   const list = Array.isArray(items) ? items : [];
   const groups = new Map();
 
