@@ -306,11 +306,29 @@ export function parseMediaEntry(rawName, relativePath = "", sizeBytes = 0, id = 
   };
 }
 
+function normalizePathKey(p = "") {
+  return String(p || "").replace(/\\/g, "/").trim().toLowerCase();
+}
+
 export function mergeMediaEntry(items, incoming) {
   const list = Array.isArray(items) ? items : [];
+  if (!incoming) return null;
 
-  if (incoming.type === "tv" && incoming.status === "owned") {
-    const key = normalizeTitleForKey(incoming.title);
+  const incomingPaths = Array.isArray(incoming.paths)
+    ? incoming.paths.filter(Boolean)
+    : incoming.path
+      ? [incoming.path]
+      : [];
+
+  const normalizedIncoming = {
+    ...incoming,
+    paths: Array.from(new Set(incomingPaths)),
+    path: incoming.path || incomingPaths[0] || "",
+    sizeBytes: Math.max(0, Number(incoming.sizeBytes) || 0)
+  };
+
+  if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
+    const key = normalizeTitleForKey(normalizedIncoming.title);
     const existingTv = list.find(
       (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
     );
@@ -321,45 +339,87 @@ export function mergeMediaEntry(items, incoming) {
         : existingTv.resolution
           ? [existingTv.resolution]
           : [];
-      const incomingRes = Array.isArray(incoming.resolutions)
-        ? incoming.resolutions
-        : incoming.resolution
-          ? [incoming.resolution]
+      const incomingRes = Array.isArray(normalizedIncoming.resolutions)
+        ? normalizedIncoming.resolutions
+        : normalizedIncoming.resolution
+          ? [normalizedIncoming.resolution]
           : [];
       const mergedRes = Array.from(new Set([...existingRes, ...incomingRes].filter(Boolean)));
-      existingTv.resolutions = mergedRes;
-      if (!existingTv.resolution && mergedRes.length > 0) {
-        existingTv.resolution = mergedRes[0];
-      }
 
       const existingPaths = Array.isArray(existingTv.paths)
         ? existingTv.paths
         : existingTv.path
           ? [existingTv.path]
           : [];
-      const incomingPaths = Array.isArray(incoming.paths)
-        ? incoming.paths
-        : incoming.path
-          ? [incoming.path]
-          : [];
-      existingTv.paths = Array.from(new Set([...existingPaths, ...incomingPaths].filter(Boolean)));
-      if (!existingTv.path && existingTv.paths.length > 0) {
-        existingTv.path = existingTv.paths[0];
+      const mergedPaths = Array.from(new Set([...existingPaths, ...normalizedIncoming.paths].filter(Boolean)));
+
+      // Track size per unique file path so re-scans do not double-count sizeBytes.
+      const sizeMap = new Map(
+        Object.entries(existingTv.fileSizes && typeof existingTv.fileSizes === "object" ? existingTv.fileSizes : {})
+      );
+      for (const p of existingPaths) {
+        const nk = normalizePathKey(p);
+        if (nk && !sizeMap.has(nk) && Number(existingTv.sizeBytes) > 0 && existingPaths.length === 1) {
+          sizeMap.set(nk, Number(existingTv.sizeBytes));
+        }
       }
 
-      existingTv.sizeBytes = (Number(existingTv.sizeBytes) || 0) + (Number(incoming.sizeBytes) || 0);
+      let isNewPath = true;
+      for (const p of normalizedIncoming.paths) {
+        const nk = normalizePathKey(p);
+        if (!nk) continue;
+        if (sizeMap.has(nk)) {
+          isNewPath = false;
+        }
+        if (normalizedIncoming.sizeBytes > 0) {
+          sizeMap.set(nk, normalizedIncoming.sizeBytes);
+        }
+      }
 
-      const mergedSeasons = new Set([...(existingTv.seasons || []), ...(incoming.seasons || [])]);
+      const computedSize =
+        sizeMap.size > 0
+          ? Array.from(sizeMap.values()).reduce((sum, n) => sum + (Number(n) || 0), 0)
+          : Math.max(Number(existingTv.sizeBytes) || 0, normalizedIncoming.sizeBytes);
+
+      const mergedSeasons = new Set([
+        ...(existingTv.seasons || []),
+        ...(normalizedIncoming.seasons || [])
+      ]);
+
+      existingTv.resolutions = mergedRes;
+      if (!existingTv.resolution && mergedRes.length > 0) {
+        existingTv.resolution = mergedRes[0];
+      }
+      existingTv.paths = mergedPaths;
+      existingTv.path = existingTv.path || mergedPaths[0] || "";
+      existingTv.fileSizes = Object.fromEntries(sizeMap);
+      existingTv.sizeBytes = computedSize;
       existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
-      existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(incoming.episodes) || 1);
-      if (!existingTv.year && incoming.year) existingTv.year = incoming.year;
-      if (incoming.needsRename) existingTv.needsRename = true;
+      if (isNewPath) {
+        existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(normalizedIncoming.episodes) || 1);
+      }
+      if (!existingTv.year && normalizedIncoming.year) {
+        existingTv.year = normalizedIncoming.year;
+      }
+      if (normalizedIncoming.needsRename) {
+        existingTv.needsRename = true;
+      }
+
       return existingTv;
     }
   }
 
-  list.push(incoming);
-  return incoming;
+  const initialSizes = {};
+  for (const p of normalizedIncoming.paths) {
+    const nk = normalizePathKey(p);
+    if (nk && normalizedIncoming.sizeBytes > 0) {
+      initialSizes[nk] = normalizedIncoming.sizeBytes;
+    }
+  }
+  normalizedIncoming.fileSizes = initialSizes;
+
+  list.push(normalizedIncoming);
+  return normalizedIncoming;
 }
 
 export function analyzeTvGaps(item, options = {}) {
