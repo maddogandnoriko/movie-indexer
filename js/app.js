@@ -682,44 +682,13 @@ function setScanningUi(isScanning) {
   }
 }
 
-async function walkDirectoryHandle(
-  dirHandle,
-  prefix = "",
-  stats = { scanned: 0, added: 0, lastUiAt: 0 }
-) {
-  for await (const [name, handle] of dirHandle.entries()) {
-    if (!name || name.startsWith(".")) continue;
-    const lowerName = name.toLowerCase();
-    const relPath = prefix ? `${prefix}/${name}` : name;
-
-    if (handle.kind === "file") {
-      if (VIDEO_EXT_RE.test(lowerName)) {
-        const fileData = await handle.getFile();
-        const beforeCount = state.items.length;
-        mergeMediaEntry(
-          state.items,
-          parseMediaEntry(name, relPath, fileData.size, makeId())
-        );
-        stats.scanned += 1;
-        if (state.items.length > beforeCount) {
-          stats.added += 1;
-        }
-
-        const now = performance.now();
-        if (stats.scanned === 1 || stats.scanned % 25 === 0 || now - stats.lastUiAt > 120) {
-          stats.lastUiAt = now;
-          setScanStatus(
-            `Scanning: ${stats.scanned} videos found (${stats.added} new) — ${relPath}`,
-            "active"
-          );
-        }
-      }
-    } else if (handle.kind === "directory") {
-      if (SKIP_DIR_NAMES.has(lowerName)) continue;
-      await walkDirectoryHandle(handle, relPath, stats);
-    }
-  }
-  return stats;
+function isSkippedRelativePath(relPath = "") {
+  const parts = String(relPath || "").split("/").filter(Boolean);
+  return parts.some((part, idx) => {
+    const lower = part.toLowerCase();
+    if (idx < parts.length - 1 && SKIP_DIR_NAMES.has(lower)) return true;
+    return part.startsWith(".");
+  });
 }
 
 async function processFileList(files, { reportProgress = false } = {}) {
