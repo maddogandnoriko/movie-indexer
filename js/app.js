@@ -691,33 +691,97 @@ function isSkippedRelativePath(relPath = "") {
   });
 }
 
+async function walkDirectoryHandle(
+  dirHandle,
+  prefix = "",
+  stats = { scanned: 0, added: 0, merged: 0, lastUiAt: 0 }
+) {
+  for await (const [name, handle] of dirHandle.entries()) {
+    if (!name || name.startsWith(".")) continue;
+    const lowerName = name.toLowerCase();
+    const relPath = prefix ? `${prefix}/${name}` : name;
+
+    if (handle.kind === "file") {
+      if (VIDEO_EXT_RE.test(lowerName)) {
+        const fileData = await handle.getFile();
+        const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
+        const key = normalizeTitleForKey(entry.title);
+        const existed =
+          entry.type === "tv" &&
+          entry.status === "owned" &&
+          state.items.some(
+            (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+          );
+
+        mergeMediaEntry(state.items, entry);
+        stats.scanned += 1;
+        if (existed) {
+          stats.merged += 1;
+        } else {
+          stats.added += 1;
+        }
+
+        const now = performance.now();
+        if (stats.scanned === 1 || stats.scanned % 25 === 0 || now - stats.lastUiAt > 120) {
+          stats.lastUiAt = now;
+          setScanStatus(
+            `Scanning: ${stats.scanned} videos (${stats.added} new, ${stats.merged} merged) — ${relPath}`,
+            "active"
+          );
+        }
+      }
+    } else if (handle.kind === "directory") {
+      if (SKIP_DIR_NAMES.has(lowerName)) continue;
+      await walkDirectoryHandle(handle, relPath, stats);
+    }
+  }
+  return stats;
+}
+
 async function processFileList(files, { reportProgress = false } = {}) {
   let sawWishlist = false;
   let sawOwned = false;
   let scannedVideos = 0;
-  const startCount = state.items.length;
+  let addedCount = 0;
+  let mergedCount = 0;
+  let lastUiAt = 0;
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    const lower = file.name.toLowerCase();
+    const rel = file.webkitRelativePath || file.name;
+    if (isSkippedRelativePath(rel)) continue;
 
+    const lower = file.name.toLowerCase();
     if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
       const text = await file.text();
+      const beforeLen = state.items.length;
       const result = parseTextOrCsvList(text, state.items, makeId);
       state.items = result.items;
+      addedCount += Math.max(0, state.items.length - beforeLen);
       if (result.hasWishlist) sawWishlist = true;
       if (result.hasOwned) sawOwned = true;
     } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
-      const rel = file.webkitRelativePath || file.name;
       const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
+      const key = normalizeTitleForKey(parsed.title);
+      const existed =
+        parsed.type === "tv" &&
+        parsed.status === "owned" &&
+        state.items.some(
+          (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+        );
+
       mergeMediaEntry(state.items, parsed);
       sawOwned = true;
       scannedVideos += 1;
+      if (existed) mergedCount += 1;
+      else addedCount += 1;
     }
 
-    if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1)) {
+    const now = performance.now();
+    if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)) {
+      lastUiAt = now;
       setScanStatus(
-        `Scanning folder: checked ${i + 1}/${files.length} files (${scannedVideos} videos)`,
+        `Scanning folder: ${i + 1}/${files.length} files (${scannedVideos} videos, ${addedCount} new)`,
         "active"
       );
     }
@@ -733,9 +797,8 @@ async function processFileList(files, { reportProgress = false } = {}) {
   render();
 
   if (reportProgress) {
-    const added = Math.max(0, state.items.length - startCount);
     setScanStatus(
-      `Scan complete: ${scannedVideos} videos checked, ${added} new entries added.`,
+      `Scan complete: ${scannedVideos} videos checked, ${addedCount} added, ${mergedCount} merged into existing TV series.`,
       "done",
       6000
     );
@@ -743,7 +806,7 @@ async function processFileList(files, { reportProgress = false } = {}) {
 }
 
 async function handleScanFolder() {
-  const stats = { scanned: 0, added: 0, lastUiAt: 0 };
+  const stats = { scanned: 0, added: 0, merged: 0, lastUiAt: 0 };
   setScanningUi(true);
 
   try {
@@ -756,7 +819,7 @@ async function handleScanFolder() {
         saveLibraryState(state.items, state.settings);
         render();
         setScanStatus(
-          `Scan complete: ${stats.scanned} videos found, ${stats.added} new entries added.`,
+          `Scan complete: ${stats.scanned} videos found, ${stats.added} added, ${stats.merged} merged into existing TV series.`,
           "done",
           6000
         );
@@ -777,8 +840,14 @@ async function handleScanFolder() {
     fallbackInput.addEventListener("change", async () => {
       try {
         if (fallbackInput.files && fallbackInput.files.length > 0) {
+          setScanStatus(`Scanning ${fallbackInput.files.length} selected files...`, "active");
           await processFileList(Array.from(fallbackInput.files), { reportProgress: true });
+        } else {
+          setScanStatus("Folder scan canceled.", "active", 2500);
         }
+      } catch (err) {
+        console.error("Fallback folder scan failed:", err);
+        setScanStatus("Folder scan encountered an error. Check console for details.", "error", 7000);
       } finally {
         setScanningUi(false);
       }
@@ -792,12 +861,6 @@ async function handleScanFolder() {
     setScanningUi(false);
   }
 }
-
-
-
-
-
-
 
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => openEditModal(null));
@@ -963,3 +1026,13 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   registerServiceWorker();
 });
+
+
+
+
+
+
+
+
+
+
