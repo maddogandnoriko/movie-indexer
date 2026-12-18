@@ -255,12 +255,20 @@ function getDisplayedItems() {
       if (it.type === "tv" && !it.needsRename) {
         const key = `tv:${normalizeTitleForKey(it.title)}`;
         const initialRes = it.resolution ? [it.resolution] : [];
+
         if (!groupedMap.has(key)) {
+          const itemSizes = mergeFileSizeMaps(it.fileSizes, null, it.path, it.sizeBytes);
+          const computedSize =
+            itemSizes.size > 0
+              ? Array.from(itemSizes.values()).reduce((sum, n) => sum + n, 0)
+              : Number(it.sizeBytes) || 0;
+
           groupedMap.set(key, {
             ...it,
             seasons: [...(it.seasons || [])],
             episodes: Number(it.episodes) || 0,
-            sizeBytes: Number(it.sizeBytes) || 0,
+            fileSizes: Object.fromEntries(itemSizes),
+            sizeBytes: computedSize,
             resolutions: [...initialRes]
           });
         } else {
@@ -268,7 +276,30 @@ function getDisplayedItems() {
           const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
           g.seasons = Array.from(sSet).sort((a, b) => a - b);
           g.episodes += Number(it.episodes) || 0;
-          g.sizeBytes = (Number(g.sizeBytes) || 0) + (Number(it.sizeBytes) || 0);
+
+          const hadMap =
+            (g.fileSizes && Object.keys(g.fileSizes).length > 0) ||
+            (it.fileSizes && Object.keys(it.fileSizes).length > 0);
+          const mergedSizes = mergeFileSizeMaps(g.fileSizes, it.fileSizes);
+
+          if (mergedSizes.size > 0) {
+            const incomingPaths = Array.isArray(it.paths) && it.paths.length > 0
+              ? it.paths
+              : it.path
+                ? [it.path]
+                : [];
+            for (const p of incomingPaths) {
+              const nk = normalizeGroupPathKey(p);
+              if (nk && !mergedSizes.has(nk) && Number(it.sizeBytes) > 0 && incomingPaths.length === 1) {
+                mergedSizes.set(nk, Number(it.sizeBytes));
+              }
+            }
+            g.fileSizes = Object.fromEntries(mergedSizes);
+            g.sizeBytes = Array.from(mergedSizes.values()).reduce((sum, n) => sum + n, 0);
+          } else if (!hadMap) {
+            g.sizeBytes = Math.max(Number(g.sizeBytes) || 0, Number(it.sizeBytes) || 0);
+          }
+
           const rSet = new Set([...(g.resolutions || []), ...initialRes]);
           g.resolutions = Array.from(rSet);
           if (!g.year && it.year) g.year = it.year;
@@ -281,6 +312,9 @@ function getDisplayedItems() {
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
 
+
+
+  
   let decorated = filtered.map((it) => {
     const key = getMediaMatchKey(it);
     const info = dupUpgradeMap.get(key) || {
@@ -1109,4 +1143,30 @@ async function handleScanFolder() {
 
 
 
-  
+function normalizeGroupPathKey(p = "") {
+  return String(p || "").replace(/\\/g, "/").trim().toLowerCase();
+}
+
+function mergeFileSizeMaps(baseMap, incomingMap, fallbackPath = "", fallbackBytes = 0) {
+  const merged = new Map();
+
+  const absorb = (mapObj) => {
+    if (!mapObj || typeof mapObj !== "object") return;
+    for (const [rawKey, rawVal] of Object.entries(mapObj)) {
+      const key = normalizeGroupPathKey(rawKey);
+      const bytes = Math.max(0, Number(rawVal) || 0);
+      if (key && bytes > 0) {
+        merged.set(key, Math.max(merged.get(key) || 0, bytes));
+      }
+    }
+  };
+
+  absorb(baseMap);
+  absorb(incomingMap);
+
+  if (merged.size === 0 && fallbackPath && Number(fallbackBytes) > 0) {
+    merged.set(normalizeGroupPathKey(fallbackPath), Number(fallbackBytes));
+  }
+
+  return merged;
+}
