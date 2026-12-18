@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.4.3";
+const APP_VERSION = "v1.4.4";
 const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
