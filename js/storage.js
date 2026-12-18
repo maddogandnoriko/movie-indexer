@@ -148,7 +148,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "Path",
     "NeedsRename",
     "Resolution",
-    "SizeBytes"
+    "SizeBytes",
+    "FileSizes"
   ];
 
   const rows = [headers.join(",")];
@@ -165,7 +166,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.path,
         item.needsRename ? "Yes" : "No",
         item.resolution,
-        item.sizeBytes
+        item.sizeBytes,
+        item.fileSizes
       ]
         .map(csvEscape)
         .join(",")
@@ -239,7 +241,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("folder") ||
       firstCells.includes("path") ||
       firstCells.includes("resolution") ||
-      firstCells.includes("sizebytes")
+      firstCells.includes("sizebytes") ||
+      firstCells.includes("fileSizes")
     );
 
   let hasWishlist = false;
@@ -309,7 +312,14 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
       const sizeBytes =
         Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
+      
+      const rawFileSizes =
+        colIndex.fileSizes !== undefined ? Number(cols[colIndex.fileSizes]) : 0;
+      const sizeBytes =
+        Number.isFinite(rawFileSizes) && rawFileSizes > 0 ? Math.floor(rawFileSizes) : 0;
 
+
+      
       const entry = {
         id: createId(),
         status,
