@@ -4,8 +4,8 @@ import {
   extractAndStripYear,
   parseSeasonInput,
   formatSeasonRange,
-  parseMediaName,
-  mergeOrAddEntry,
+  parseMediaEntry,
+  mergeMediaEntry,
   detectMediaType,
   detectResolution
 } from "./media.js";
@@ -318,7 +318,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         items.push(entry);
       } else {
         hasOwned = true;
-        mergeOrAddEntry(items, entry);
+        mergeMediaEntry(items, entry);
       }
     }
 
@@ -328,8 +328,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
   for (const line of lines) {
     const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
     if (!firstCol || /^title$/i.test(firstCol)) continue;
-    const parsed = parseMediaName(firstCol, firstCol, 0, createId());
-    mergeOrAddEntry(items, parsed);
+    const parsed = parseMediaEntry(firstCol, firstCol, 0, createId());
+    mergeMediaEntry(items, parsed);
     hasOwned = true;
   }
 
