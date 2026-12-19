@@ -27,7 +27,7 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-const APP_VERSION = "v1.3.0";
+const APP_VERSION = "v1.4.5";
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
 let state = {
@@ -1097,11 +1097,30 @@ async function handleScanFolder() {
       }
     }
 
-    const fallbackInput = document.createElement("input");
+const fallbackInput = document.createElement("input");
     fallbackInput.type = "file";
     fallbackInput.webkitdirectory = true;
     fallbackInput.multiple = true;
-    fallbackInput.addEventListener("change", async () => {
+
+    let settled = false;
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      fallbackInput.removeEventListener("change", onChange);
+      fallbackInput.removeEventListener("cancel", onCancel);
+      fallbackInput.remove();
+      if (activeScanController === controller) {
+        activeScanController = null;
+      }
+      setScanningUi(false);
+    };
+
+    const onCancel = () => {
+      setScanStatus("Folder scan canceled.", "active", 2500);
+      cleanup();
+    };
+
+    const onChange = async () => {
       try {
         if (fallbackInput.files && fallbackInput.files.length > 0) {
           setScanStatus(`Scanning ${fallbackInput.files.length} selected files...`, "active");
@@ -1116,12 +1135,12 @@ async function handleScanFolder() {
         console.error("Fallback folder scan failed:", err);
         setScanStatus("Folder scan encountered an error. Check console for details.", "error", 7000);
       } finally {
-        if (activeScanController === controller) {
-          activeScanController = null;
-        }
-        setScanningUi(false);
+        cleanup();
       }
-    });
+    };
+
+    fallbackInput.addEventListener("change", onChange, { once: true });
+    fallbackInput.addEventListener("cancel", onCancel, { once: true });
     fallbackInput.click();
     return;
   } catch (err) {
