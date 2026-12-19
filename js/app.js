@@ -348,6 +348,7 @@ function getDisplayedItems() {
   decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
   return decorated;
 }
+
 function renderAzBar() {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   dom.azBar.innerHTML = "";
@@ -775,6 +776,13 @@ function bindEvents() {
     });
   }
 
+  if (dom.filterDetailsState) {
+    dom.filterDetailsState.addEventListener("change", (e) => {
+      state.detailsFilter = e.target.value || "all";
+      render();
+    });
+  }
+  
   if (dom.dismissScanStatusBtn) {
     dom.dismissScanStatusBtn.addEventListener("click", () => {
       if (scanStatusTimer) {
