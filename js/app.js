@@ -684,9 +684,9 @@ function openSettingsModal() {
   dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
   dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
   dom.settingStripExt.checked = Boolean(state.settings.stripExt);
-  /*if (dom.appVersionLabel) {
-    dom.appVersionLabel.textContent = `Version ${loadAppVersion()}`;
-  }*/
+  if (dom.appVersionLabel && !dom.appVersionLabel.textContent.trim()) {
+    dom.appVersionLabel.textContent = "Version ...";
+  }
   updateBackupBadge(dom.backupStatusBadge, state.items.length);
   loadAppVersion();
   dom.settingsModal.classList.remove("hidden");
