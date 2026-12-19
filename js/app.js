@@ -479,6 +479,8 @@ function render() {
     top.appendChild(badges);
     card.appendChild(top);
 
+    // Show Paths
+    /*
     if (!state.settings.simpleView) {
       const mergedPaths = collectNormalizedPaths(item);
       if (mergedPaths.length > 0) {
@@ -489,14 +491,12 @@ function render() {
         labelSpan.className = "details-label";
         labelSpan.textContent = mergedPaths.length > 1 ? `Files (${mergedPaths.length}): ` : "File: ";
 
-        // Show Paths
-        /*
         pathsEl.appendChild(labelSpan);
         pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
         card.appendChild(pathsEl);
-        */
       }
     }
+    */
     
     const actions = document.createElement("div");
     actions.className = "card-actions";
