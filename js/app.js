@@ -264,7 +264,7 @@ function getDisplayedItems() {
             itemSizes.size > 0
               ? Array.from(itemSizes.values()).reduce((sum, n) => sum + n, 0)
               : Number(it.sizeBytes) || 0;
-
+          collectNormalizedPaths(it);
           groupedMap.set(key, {
             ...it,
             seasons: [...(it.seasons || [])],
@@ -278,6 +278,7 @@ function getDisplayedItems() {
           const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
           g.seasons = Array.from(sSet).sort((a, b) => a - b);
           g.episodes += Number(it.episodes) || 0;
+          g.paths = collectNormalizedPaths({ paths: [...(g.paths || []), ...(it.paths || [])], path: it.path, fileSizes: mergedSizes })
 
           const hadMap =
             (g.fileSizes && Object.keys(g.fileSizes).length > 0) ||
@@ -480,25 +481,21 @@ function render() {
     card.appendChild(top);
 
     if (!state.settings.simpleView) {
-      const detailParts = [];
-      if (resTag) detailParts.push(resTag);
-      const sizeText = formatFileSize(item.sizeBytes);
-      if (sizeText) detailParts.push(sizeText);
-
-      if (detailParts.length > 0) {
-        const detailsEl = document.createElement("div");
-        detailsEl.className = "card-details";
+      const mergedPaths = collectNormalizedPaths(item);
+      if (mergedPaths.length > 0) {
+        const pathsEl = document.createElement("div");
+        pathsEl.className = "card-paths";
 
         const labelSpan = document.createElement("span");
         labelSpan.className = "details-label";
-        labelSpan.textContent = "Details: ";
+        labelSpan.textContent = mergedPaths.length > 1 ? `Files (${mergedPaths.length}): ` : "File: ";
 
-        detailsEl.appendChild(labelSpan);
-        detailsEl.appendChild(document.createTextNode(detailParts.join(" · ")));
-        card.appendChild(detailsEl);
+        pathsEl.appendChild(labelSpan);
+        pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
+        card.appendChild(pathsEl);
       }
     }
-
+    
     const actions = document.createElement("div");
     actions.className = "card-actions";
     actions.addEventListener("click", (e) => e.stopPropagation());
