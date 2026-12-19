@@ -27,7 +27,6 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-const APP_VERSION = "v1.4.6";
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
 let state = {
@@ -860,27 +859,6 @@ function syncLayoutOffsets() {
   }
   document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
 }
-
-/*
-let resolvedAppVersion = "v1.3.0";
-
-async function loadServiceWorkerVersion() {
-  try {
-    const res = await fetch("./service-worker.js", { cache: "no-store" });
-    if (!res.ok) return;
-    const source = await res.text();
-    const match = source.match(/const\s+APP_VERSION\s*=\s*["'`]([^"'`]+)["'`]/);
-    if (match && match[1]) {
-      resolvedAppVersion = match[1].trim();
-      if (dom.appVersionLabel) {
-        dom.appVersionLabel.textContent = `Version ${resolvedAppVersion}`;
-      }
-    }
-  } catch (err) {
-    console.warn("Could not read version from service-worker.js:", err);
-  }
-}
-*/
 
 function clearCurrentTabList() {
   const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
