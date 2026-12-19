@@ -33,6 +33,7 @@ let state = {
   items: [],
   activeTab: "owned", // "owned" | "wishlist"
   typeFilter: "all",  // "all" | "movie" | "tv"
+  detailsFilter: "all", // "all" | "complete" | "missing"
   searchQuery: "",
   onlyNeedsRename: false,
   onlyDuplicates: false,
@@ -244,6 +245,8 @@ function getDisplayedItems() {
     if (state.activeTab === "owned") {
       if (state.onlyNeedsRename && !it.needsRename) return false;
       if (state.onlyDuplicates && !info.isDuplicate) return false;
+      if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
+      if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
     }
 
     return true;
@@ -1149,6 +1152,12 @@ async function loadAppVersion() {
   } catch (err) {
     console.warn("Could not read version.json:", err);
   }
+}
+
+function hasCompleteDetails(item) {
+  const res = item.resolution || detectResolution(item.title, item.path);
+  const size = Number(item.sizeBytes) || 0;
+  return Boolean(res) && size > 0;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
