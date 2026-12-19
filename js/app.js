@@ -61,6 +61,8 @@ function cacheDom() {
     "filterDuplicates",
     "filterGaps",
     "filterDetailsState",
+    "filterUpgrades",
+    "clearFiltersBtn",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
@@ -92,7 +94,6 @@ function cacheDom() {
     "clearListBtn",
     "editResolution",
     "editSize",
-    "filterUpgrades",
     "scanStatusBar",
     "scanStatusText",
     "dismissScanStatusBtn",
@@ -850,6 +851,33 @@ function bindEvents() {
   }
 
   window.addEventListener("resize", syncLayoutOffsets);
+}
+
+function clearFilters() {
+  state.searchQuery = "";
+  state.typeFilter = "all";
+  state.onlyNeedsRename = false;
+  state.onlyDuplicates = false;
+  state.onlyGaps = false;
+  state.onlyUpgrades = false;
+  state.detailsFilter = "all";
+
+  if (dom.searchInput) dom.searchInput.value = "";
+  if (dom.filterNeedsRename) dom.filterNeedsRename.checked = false;
+  if (dom.filterDuplicates) dom.filterDuplicates.checked = false;
+  if (dom.filterGaps) dom.filterGaps.checked = false;
+  if (dom.filterUpgrades) dom.filterUpgrades.checked = false;
+  if (dom.filterDetailsState) dom.filterDetailsState.value = "all";
+
+  if (dom.typeFilterBar) {
+    dom.typeFilterBar.querySelectorAll("[data-type-filter]").forEach((pill) => {
+      const isAll = pill.dataset.typeFilter === "all";
+      pill.classList.toggle("active", isAll);
+      pill.setAttribute("aria-pressed", String(isAll));
+    });
+  }
+
+  render();
 }
 
 function registerServiceWorker() {
