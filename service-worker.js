@@ -1,6 +1,5 @@
 const FALLBACK_VERSION = "v1.4.6";
 // const APP_VERSION = "v1.4.6";
-const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -15,7 +14,7 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(getCacheVersion()).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
   self.skipWaiting();
 });
@@ -25,7 +24,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION)
+          .filter((key) => key !== getCacheVersion())
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -51,7 +50,7 @@ self.addEventListener("fetch", (event) => {
             networkResponse.type === "basic"
           ) {
             const clone = networkResponse.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, clone));
+            caches.open(getCacheVersion()).then((cache) => cache.put(event.request, clone));
           }
           return networkResponse;
         })
@@ -72,7 +71,7 @@ self.addEventListener("fetch", (event) => {
           networkResponse.type === "basic"
         ) {
           const clone = networkResponse.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, clone));
+          caches.open(getCacheVersion()).then((cache) => cache.put(event.request, clone));
         }
         return networkResponse;
       });
