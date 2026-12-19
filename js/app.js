@@ -783,6 +783,10 @@ function bindEvents() {
       render();
     });
   }
+
+  if (dom.clearFiltersBtn) {
+    dom.clearFiltersBtn.addEventListener("click", clearFilters);
+  }
   
   if (dom.dismissScanStatusBtn) {
     dom.dismissScanStatusBtn.addEventListener("click", () => {
