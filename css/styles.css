@@ -571,8 +571,8 @@ html, body {
   padding: 0 5px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  background: currentColor;
-  color: var(--bg-elevated, #18181b);
+  background: #f59e0b; /* or your accent token */
+  color: #111827;
 }
