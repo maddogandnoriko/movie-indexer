@@ -59,6 +59,7 @@ function cacheDom() {
     "filterNeedsRename",
     "filterDuplicates",
     "filterGaps",
+    "filterDetailsState",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
