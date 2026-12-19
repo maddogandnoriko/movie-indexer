@@ -491,9 +491,11 @@ function render() {
         labelSpan.textContent = mergedPaths.length > 1 ? `Files (${mergedPaths.length}): ` : "File: ";
 
         // Show Paths
+        /*
         pathsEl.appendChild(labelSpan);
         pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
         card.appendChild(pathsEl);
+        */
       }
     }
     
