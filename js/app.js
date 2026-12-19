@@ -264,12 +264,12 @@ function getDisplayedItems() {
             itemSizes.size > 0
               ? Array.from(itemSizes.values()).reduce((sum, n) => sum + n, 0)
               : Number(it.sizeBytes) || 0;
-          collectNormalizedPaths(it);
           groupedMap.set(key, {
             ...it,
             seasons: [...(it.seasons || [])],
             episodes: Number(it.episodes) || 0,
             fileSizes: Object.fromEntries(itemSizes),
+            paths: collectNormalizedPaths(it),
             sizeBytes: computedSize,
             resolutions: [...initialRes]
           });
