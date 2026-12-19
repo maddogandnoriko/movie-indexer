@@ -383,7 +383,12 @@ function render() {
 
   dom.ownedFilters.classList.toggle("hidden", !isOwned);
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
+  if (dom.clearFiltersBtn) {
+    dom.clearFiltersBtn.classList.toggle("hidden", !isOwned || !hasActiveFilters());
+  }
 
+
+  
   const items = getDisplayedItems();
   dom.libraryContainer.innerHTML = "";
 
