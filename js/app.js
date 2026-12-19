@@ -27,7 +27,7 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-const APP_VERSION = "v1.4.5";
+const APP_VERSION = "v1.4.6";
 const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
 let state = {
@@ -891,26 +891,6 @@ function clearCurrentTabList() {
   render();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  cacheDom();
-  const loaded = loadLibraryState(makeId);
-  state.items = loaded.items;
-  state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
-  renderAzBar();
-  bindEvents();
-  render();
-  registerServiceWorker();
-});
-
-
-
-
-
-
-
-
-
-
 async function walkDirectoryHandle(
   dirHandle,
   prefix = "",
@@ -1176,4 +1156,14 @@ function collectNormalizedPaths(item) {
   return result;
 }
 
+document.addEventListener("DOMContentLoaded", () => {
+  cacheDom();
+  const loaded = loadLibraryState(makeId);
+  state.items = loaded.items;
+  state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
+  renderAzBar();
+  bindEvents();
+  render();
+  registerServiceWorker();
+});
 
