@@ -1,9 +1,10 @@
+const FALLBACK_VERSION = "v1.4.6";
 const APP_VERSION = "v1.4.6";
-const FALLBACK_VERSION = "v1.4.4";
 const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
+  "./version.json",
   "./manifest.json",
   "./icon.png",
   "./css/style.css",
@@ -78,34 +79,6 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const ASSETS_TO_CACHE = [
-  "./",
-  "./index.html",
-  "./version.json",
-  "./manifest.json",
-  "./icon.png",
-  "./css/style.css",
-  "./js/app.js",
-  "./js/media.js",
-  "./js/storage.js"
-];
 
 async function getAppVersion() {
   try {
