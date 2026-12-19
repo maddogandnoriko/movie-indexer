@@ -1,4 +1,5 @@
 const APP_VERSION = "v1.4.6";
+const FALLBACK_VERSION = "v1.4.4";
 const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
@@ -77,3 +78,47 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const ASSETS_TO_CACHE = [
+  "./",
+  "./index.html",
+  "./version.json",
+  "./manifest.json",
+  "./icon.png",
+  "./css/style.css",
+  "./js/app.js",
+  "./js/media.js",
+  "./js/storage.js"
+];
+
+async function getAppVersion() {
+  try {
+    const res = await fetch("./version.json", { cache: "no-store" });
+    if (!res.ok) return FALLBACK_VERSION;
+    const data = await res.json();
+    return String(data?.version || FALLBACK_VERSION).trim();
+  } catch {
+    return FALLBACK_VERSION;
+  }
+}
+
+async function getCacheVersion() {
+  const version = await getAppVersion();
+  return `movie-indexer-${version}`;
+}
