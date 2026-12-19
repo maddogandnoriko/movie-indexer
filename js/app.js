@@ -658,7 +658,7 @@ function openSettingsModal() {
     dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
   }
   updateBackupBadge(dom.backupStatusBadge, state.items.length);
-  loadServiceWorkerVersion();
+  loadAppVersion();
   dom.settingsModal.classList.remove("hidden");
 }
 
@@ -1156,6 +1156,20 @@ function collectNormalizedPaths(item) {
     }
   }
   return result;
+}
+
+async function loadAppVersion() {
+  try {
+    const res = await fetch("./version.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const version = String(data?.version || "").trim();
+    if (version && dom.appVersionLabel) {
+      dom.appVersionLabel.textContent = `Version ${version}`;
+    }
+  } catch (err) {
+    console.warn("Could not read version.json:", err);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
