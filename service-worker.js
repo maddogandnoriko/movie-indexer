@@ -1,5 +1,5 @@
 const FALLBACK_VERSION = "v1.4.6";
-const APP_VERSION = "v1.4.6";
+// const APP_VERSION = "v1.4.6";
 const CACHE_VERSION = `movie-indexer-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   "./",
