@@ -966,6 +966,18 @@ async function walkDirectoryHandle(
   return stats;
 }
 
+function hasActiveFilters() {
+  return Boolean(
+    state.searchQuery.trim() ||
+    state.typeFilter !== "all" ||
+    state.onlyNeedsRename ||
+    state.onlyDuplicates ||
+    state.onlyGaps ||
+    state.onlyUpgrades ||
+    (state.detailsFilter && state.detailsFilter !== "all")
+  );
+}
+
 async function processFileList(files, { reportProgress = false, signal = null } = {}) {
   let sawWishlist = false;
   let sawOwned = false;
