@@ -861,6 +861,7 @@ function syncLayoutOffsets() {
   document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
 }
 
+/*
 let resolvedAppVersion = "v1.3.0";
 
 async function loadServiceWorkerVersion() {
@@ -879,6 +880,7 @@ async function loadServiceWorkerVersion() {
     console.warn("Could not read version from service-worker.js:", err);
   }
 }
+*/
 
 function clearCurrentTabList() {
   const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
