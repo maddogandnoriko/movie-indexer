@@ -490,9 +490,10 @@ function render() {
         labelSpan.className = "details-label";
         labelSpan.textContent = mergedPaths.length > 1 ? `Files (${mergedPaths.length}): ` : "File: ";
 
-        pathsEl.appendChild(labelSpan);
-        pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
-        card.appendChild(pathsEl);
+        // Show Paths
+        //pathsEl.appendChild(labelSpan);
+        //pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
+        //card.appendChild(pathsEl);
       }
     }
     
