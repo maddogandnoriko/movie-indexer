@@ -275,6 +275,8 @@ function getDisplayedItems() {
         } else {
           const g = groupedMap.get(key);
           const sSet = new Set([...g.seasons, ...(it.seasons || [])]);
+          const mergedSizes = mergeFileSizeMaps(g.fileSizes, it.fileSizes);
+          
           g.seasons = Array.from(sSet).sort((a, b) => a - b);
           g.episodes += Number(it.episodes) || 0;
           g.paths = collectNormalizedPaths({ paths: [...(g.paths || []), ...(it.paths || [])], path: it.path, fileSizes: mergedSizes })
@@ -282,7 +284,6 @@ function getDisplayedItems() {
           const hadMap =
             (g.fileSizes && Object.keys(g.fileSizes).length > 0) ||
             (it.fileSizes && Object.keys(it.fileSizes).length > 0);
-          const mergedSizes = mergeFileSizeMaps(g.fileSizes, it.fileSizes);
 
           if (mergedSizes.size > 0) {
             const incomingPaths = Array.isArray(it.paths) && it.paths.length > 0
@@ -654,7 +655,7 @@ function openSettingsModal() {
   dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
   dom.settingStripExt.checked = Boolean(state.settings.stripExt);
   if (dom.appVersionLabel) {
-    dom.appVersionLabel.textContent = `Version ${APP_VERSION}`;
+    dom.appVersionLabel.textContent = `Version ${loadAppVersion()}`;
   }
   updateBackupBadge(dom.backupStatusBadge, state.items.length);
   loadAppVersion();
