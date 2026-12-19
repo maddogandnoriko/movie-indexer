@@ -383,9 +383,29 @@ function render() {
 
   dom.ownedFilters.classList.toggle("hidden", !isOwned);
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
+  
   if (dom.clearFiltersBtn) {
-    dom.clearFiltersBtn.classList.toggle("hidden", !isOwned || !hasActiveFilters());
+  const activeCount = isOwned ? getActiveFilterCount() : 0;
+  dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
+
+  let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
+  if (activeCount > 0) {
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "filter-count-badge";
+      badge.setAttribute("aria-hidden", "true");
+      dom.clearFiltersBtn.appendChild(badge);
+    }
+    badge.textContent = String(activeCount);
+    dom.clearFiltersBtn.setAttribute(
+      "aria-label",
+      `Clear Filters (${activeCount} active)`
+    );
+  } else {
+    if (badge) badge.remove();
+    dom.clearFiltersBtn.removeAttribute("aria-label");
   }
+}
 
 
   
@@ -971,6 +991,7 @@ async function walkDirectoryHandle(
   return stats;
 }
 
+/*
 function hasActiveFilters() {
   return Boolean(
     state.searchQuery.trim() ||
@@ -981,6 +1002,19 @@ function hasActiveFilters() {
     state.onlyUpgrades ||
     (state.detailsFilter && state.detailsFilter !== "all")
   );
+}
+*/
+
+function getActiveFilterCount() {
+  let count = 0;
+  if (state.searchQuery.trim()) count += 1;
+  if (state.typeFilter !== "all") count += 1;
+  if (state.onlyNeedsRename) count += 1;
+  if (state.onlyDuplicates) count += 1;
+  if (state.onlyGaps) count += 1;
+  if (state.onlyUpgrades) count += 1;
+  if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
+  return count;
 }
 
 async function processFileList(files, { reportProgress = false, signal = null } = {}) {
