@@ -510,25 +510,6 @@ function render() {
     top.appendChild(badges);
     card.appendChild(top);
 
-    // Show Paths
-    /*
-    if (!state.settings.simpleView) {
-      const mergedPaths = collectNormalizedPaths(item);
-      if (mergedPaths.length > 0) {
-        const pathsEl = document.createElement("div");
-        pathsEl.className = "card-paths";
-
-        const labelSpan = document.createElement("span");
-        labelSpan.className = "details-label";
-        labelSpan.textContent = mergedPaths.length > 1 ? `Files (${mergedPaths.length}): ` : "File: ";
-
-        pathsEl.appendChild(labelSpan);
-        pathsEl.appendChild(document.createTextNode(mergedPaths.join(" · ")));
-        card.appendChild(pathsEl);
-      }
-    }
-    */
-    
     const actions = document.createElement("div");
     actions.className = "card-actions";
     actions.addEventListener("click", (e) => e.stopPropagation());
@@ -990,20 +971,6 @@ async function walkDirectoryHandle(
   }
   return stats;
 }
-
-/*
-function hasActiveFilters() {
-  return Boolean(
-    state.searchQuery.trim() ||
-    state.typeFilter !== "all" ||
-    state.onlyNeedsRename ||
-    state.onlyDuplicates ||
-    state.onlyGaps ||
-    state.onlyUpgrades ||
-    (state.detailsFilter && state.detailsFilter !== "all")
-  );
-}
-*/
 
 function getActiveFilterCount() {
   let count = 0;
