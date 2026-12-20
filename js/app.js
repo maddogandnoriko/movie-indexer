@@ -296,7 +296,7 @@ function getDisplayedItems() {
             (g.fileSizes && Object.keys(g.fileSizes).length > 0) ||
             (it.fileSizes && Object.keys(it.fileSizes).length > 0);
           const mergedSizes = mergeFileSizeMaps(g.fileSizes, it.fileSizes);
-          g.paths = collectNormalizedPaths({ paths: [...(g.paths || []), ...(it.paths || [])], path: it.path, fileSizes: mergedSizes })
+          g.paths = collectNormalizedPaths({ paths: [...(g.paths || []), ...(it.paths || [])], path: it.path, fileSizes: mergedSizes });
           g.seasons = Array.from(sSet).sort((a, b) => a - b);
           g.episodes += Number(it.episodes) || 0;
 
@@ -429,15 +429,13 @@ function render() {
   dom.tabOwned.setAttribute("aria-selected", String(isOwned));
   dom.tabWishlist.classList.toggle("active", !isOwned);
   dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
-
-  //dom.ownedFilters.classList.toggle("hidden", !isOwned);
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
   
   if (dom.clearFiltersBtn) {
-  const activeCount = isOwned ? getActiveFilterCount() : 0;
-  dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
+    const activeCount = isOwned ? getActiveFilterCount() : 0;
+    dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
 
-  let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
+    let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
     if (activeCount > 0) {
       if (!badge) {
         badge = document.createElement("span");
@@ -456,7 +454,6 @@ function render() {
     }
   }
 
-  const activeCount = isOwned ? getActiveFilterCount() : 0;
   if (dom.openFiltersBtn) {
     dom.openFiltersBtn.classList.toggle("hidden", !isOwned);
   }
