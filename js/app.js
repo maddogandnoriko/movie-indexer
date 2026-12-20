@@ -327,14 +327,6 @@ function getDisplayedItems() {
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
 
-
-        
-        
-
-
-
-
-  
   const ownedKeys = new Set();
   const ownedTitleKeys = new Set();
   const wishlistCounts = new Map();
@@ -576,14 +568,14 @@ function render() {
       badges.appendChild(resBadge);
     }
 
-    const codecTag = item.codec || detectCodec(item.title, item.path);
-    if (codecTag) {
+    const codecBadgesToShow = collectCodecBadges(item);
+    for (const codecLabel of codecBadgesToShow) {
       const codecBadge = document.createElement("span");
       codecBadge.className = "badge badge-codec";
-      codecBadge.textContent = codecTag;
+      codecBadge.textContent = codecLabel;
       badges.appendChild(codecBadge);
     }
-    
+
     top.appendChild(titleEl);
     top.appendChild(badges);
     card.appendChild(top);
