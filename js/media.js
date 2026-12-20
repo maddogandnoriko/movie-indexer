@@ -393,10 +393,6 @@ export function mergeMediaEntry(items, incoming) {
           sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, normalizedIncoming.sizeBytes));
         }
       }
-
-
-      
-
       
       const computedSize =
         sizeMap.size > 0
