@@ -7,7 +7,9 @@ import {
   parseMediaEntry,
   mergeMediaEntry,
   detectMediaType,
-  detectResolution
+  detectResolution,
+  getTitleYearMatchKey,
+  normalizeTitleForKey
 } from "./media.js";
 
 export const STORAGE_KEY = "savedMediaLibrary";
@@ -225,7 +227,11 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
   const items = Array.isArray(existingItems) ? [...existingItems] : [];
   const cleanText = String(text || "").replace(/^\uFEFF/, "");
   const lines = cleanText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return { items, hasWishlist: false, hasOwned: false };
+  const stats = { added: 0, merged: 0, skipped: 0 };
+
+  if (!lines.length) {
+    return { items, hasWishlist: false, hasOwned: false, stats };
+  }
 
   const firstCells = splitCsvRow(lines[0]).map((c) => c.toLowerCase());
 
@@ -312,7 +318,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
       const sizeBytes =
         Number.isFinite(rawSizeBytes) && rawSizeBytes > 0 ? Math.floor(rawSizeBytes) : 0;
-      
+
       let fileSizes = {};
       if (colIndex.filesizes !== undefined && cols[colIndex.filesizes]) {
         try {
@@ -342,26 +348,109 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       };
 
       if (status === "wishlist") {
-        hasWishlist = true;
-        items.push(entry);
+        const entryKey = getTitleYearMatchKey(entry);
+        const entrySeasons = JSON.stringify(entry.seasons || []);
+        const isDup = items.some(
+          (it) =>
+            it.status === "wishlist" &&
+            getTitleYearMatchKey(it) === entryKey &&
+            JSON.stringify(it.seasons || []) === entrySeasons
+        );
+
+        if (isDup) {
+          stats.skipped += 1;
+        } else {
+          hasWishlist = true;
+          items.push(entry);
+          stats.added += 1;
+        }
       } else {
+        const normKey = normalizeTitleForKey(title);
+        const existingTv =
+          type === "tv"
+            ? items.find(
+                (it) =>
+                  it.status === "owned" &&
+                  it.type === "tv" &&
+                  normalizeTitleForKey(it.title) === normKey
+              )
+            : null;
+
+        const beforeTvSize = existingTv ? Number(existingTv.sizeBytes) || 0 : 0;
+        const beforeTvEp = existingTv ? Number(existingTv.episodes) || 0 : 0;
+        const beforeTvSeasons = existingTv ? JSON.stringify(existingTv.seasons || []) : "[]";
+        const beforeTvPaths = existingTv ? (existingTv.paths || []).length : 0;
+
+        const movieKey = getTitleYearMatchKey(entry);
+        const existingMovie =
+          type === "movie"
+            ? items.find(
+                (it) =>
+                  it.status === "owned" &&
+                  it.type === "movie" &&
+                  getTitleYearMatchKey(it) === movieKey
+              )
+            : null;
+
         hasOwned = true;
         mergeMediaEntry(items, entry);
+
+        if (type === "tv") {
+          if (!existingTv) {
+            stats.added += 1;
+          } else {
+            const changed =
+              (Number(existingTv.sizeBytes) || 0) !== beforeTvSize ||
+              (Number(existingTv.episodes) || 0) !== beforeTvEp ||
+              JSON.stringify(existingTv.seasons || []) !== beforeTvSeasons ||
+              (existingTv.paths || []).length !== beforeTvPaths;
+            if (changed) stats.merged += 1;
+            else stats.skipped += 1;
+          }
+        } else if (existingMovie) {
+          stats.skipped += 1;
+        } else {
+          stats.added += 1;
+        }
       }
     }
 
-    return { items, hasWishlist, hasOwned };
+    return { items, hasWishlist, hasOwned, stats };
   }
 
   for (const line of lines) {
     const firstCol = splitCsvRow(line)[0].replace(/^["']|["']$/g, "").trim();
     if (!firstCol || /^title$/i.test(firstCol)) continue;
     const parsed = parseMediaEntry(firstCol, firstCol, 0, createId());
-    mergeMediaEntry(items, parsed);
-    hasOwned = true;
+
+    if (parsed.type === "tv") {
+      const normKey = normalizeTitleForKey(parsed.title);
+      const existingTv = items.find(
+        (it) =>
+          it.status === "owned" &&
+          it.type === "tv" &&
+          normalizeTitleForKey(it.title) === normKey
+      );
+      const beforeLen = items.length;
+      const beforeEp = existingTv ? Number(existingTv.episodes) || 0 : 0;
+      mergeMediaEntry(items, parsed);
+      hasOwned = true;
+      if (items.length > beforeLen) stats.added += 1;
+      else if ((Number(existingTv?.episodes) || 0) !== beforeEp) stats.merged += 1;
+      else stats.skipped += 1;
+    } else {
+      const movieKey = getTitleYearMatchKey(parsed);
+      const existed = items.some(
+        (it) => it.status === "owned" && it.type === "movie" && getTitleYearMatchKey(it) === movieKey
+      );
+      mergeMediaEntry(items, parsed);
+      hasOwned = true;
+      if (existed) stats.skipped += 1;
+      else stats.added += 1;
+    }
   }
 
-  return { items, hasWishlist, hasOwned };
+  return { items, hasWishlist, hasOwned, stats };
 }
 
 
