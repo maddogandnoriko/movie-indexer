@@ -587,3 +587,40 @@ export function mergeFileSizeMaps(baseMap, incomingMap, fallbackPath = "", fallb
 
   return merged;
 }
+
+export function getTitleYearMatchKey(item) {
+  if (!item || !item.title) return "";
+  const baseKey = normalizeTitleForKey(item.title);
+  const year = String(item.year || "").trim();
+  const type = item.type || "movie";
+  return `${type}:${baseKey}:${year}`;
+}
+
+export function findWishlistMatches(items = [], candidate = {}) {
+  const targetKey = getTitleYearMatchKey(candidate);
+  const targetNormTitle = normalizeTitleForKey(candidate.title || "");
+  if (!targetKey && !targetNormTitle) {
+    return { exactMatches: [], titleOnlyMatches: [] };
+  }
+
+  const exactMatches = [];
+  const titleOnlyMatches = [];
+
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || !it.title) continue;
+    const itemKey = getTitleYearMatchKey(it);
+    const itemNormTitle = normalizeTitleForKey(it.title);
+
+    if (targetKey && itemKey === targetKey) {
+      exactMatches.push(it);
+    } else if (
+      targetNormTitle &&
+      itemNormTitle === targetNormTitle &&
+      (it.type || "movie") === (candidate.type || "movie")
+    ) {
+      titleOnlyMatches.push(it);
+    }
+  }
+
+  return { exactMatches, titleOnlyMatches };
+}
