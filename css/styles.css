@@ -602,3 +602,22 @@ html, body {
   color: var(--ok, var(--success, #4ade80));
   border-color: color-mix(in srgb, var(--ok, var(--success, #22c55e)) 45%, transparent);
 }
+
+#scanStatusBar,
+#scanStatusBar.is-done {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+#scanStatusText {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.4;
+}
