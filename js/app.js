@@ -264,6 +264,7 @@ function getDisplayedItems() {
       if (it.type === "tv" && !it.needsRename) {
         const key = `tv:${normalizeTitleForKey(it.title)}`;
         const initialRes = it.resolution ? [it.resolution] : [];
+        const initialCodecs = collectCodecBadges(it);
 
         if (!groupedMap.has(key)) {
           const itemSizes = mergeFileSizeMaps(it.fileSizes, null, it.path, it.sizeBytes);
@@ -278,7 +279,8 @@ function getDisplayedItems() {
             fileSizes: Object.fromEntries(itemSizes),
             paths: collectNormalizedPaths(it),
             sizeBytes: computedSize,
-            resolutions: [...initialRes]
+            resolutions: [...initialRes],
+            codecs: [...initialCodecs]
           });
         } else {
           const g = groupedMap.get(key);
@@ -309,10 +311,13 @@ function getDisplayedItems() {
           } else if (!hadMap) {
             g.sizeBytes = Math.max(Number(g.sizeBytes) || 0, Number(it.sizeBytes) || 0);
           }
-
+            
           const rSet = new Set([...(g.resolutions || []), ...initialRes]);
           g.resolutions = Array.from(rSet);
           if (!g.year && it.year) g.year = it.year;
+
+          const cSet = new Set([...(g.codecs || []), ...initialCodecs]);
+          g.codecs = Array.from(cSet);
         }
       } else {
         nonGrouped.push(it);
@@ -321,6 +326,14 @@ function getDisplayedItems() {
 
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
+
+
+        
+        
+
+
+
+
   
   const ownedKeys = new Set();
   const ownedTitleKeys = new Set();
