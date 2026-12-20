@@ -1355,27 +1355,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    if (item.status === "wishlist") {
-      if (item.alreadyOwned) {
-        const ownedBadge = document.createElement("span");
-        ownedBadge.className = "badge badge-success";
-        ownedBadge.textContent = "Already Owned";
-        badges.appendChild(ownedBadge);
-      } else if (item.possiblyOwned) {
-        const maybeOwnedBadge = document.createElement("span");
-        maybeOwnedBadge.className = "badge badge-warn-subtle";
-        maybeOwnedBadge.textContent = "Possibly Owned";
-        badges.appendChild(maybeOwnedBadge);
-      }
 
-      if (item.isWishlistDup) {
-        const dupWishlistBadge = document.createElement("span");
-        dupWishlistBadge.className = "badge badge-dup";
-        dupWishlistBadge.textContent = "Dup Wishlist";
-        badges.appendChild(dupWishlistBadge);
-      }
-    }
-
-      
-
-**Verify:** Add a wishlist movie with the same title as an owned movie and leave **Year** blank—the modal still warns you, and the card shows **Possibly Owned** instead of staying silent[cite: 10, 11]. Once you fill in the matching year, it upgrades to **Already Owned**[cite: 10, 11].
