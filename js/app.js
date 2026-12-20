@@ -629,6 +629,48 @@ function render() {
     if (actions.childElementCount > 0) {
       card.appendChild(actions);
     }
+    
+    const filePaths = collectNormalizedPaths(item);
+    if (!state.settings.simpleView && item.type === "tv" && filePaths.length > 1) {
+      const details = document.createElement("details");
+      details.className = "card-details";
+      details.addEventListener("click", (e) => e.stopPropagation());
+
+      const summary = document.createElement("summary");
+      summary.textContent = `Files (${filePaths.length})`;
+      details.appendChild(summary);
+
+      const listEl = document.createElement("ul");
+      listEl.className = "file-breakdown-list";
+      const sizeMap = mergeFileSizeMaps(item.fileSizes, null);
+
+      for (const p of filePaths) {
+        const li = document.createElement("li");
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "file-path";
+        nameSpan.textContent = p;
+        li.appendChild(nameSpan);
+
+        const meta = [];
+        const res = detectResolution("", p);
+        const codec = detectCodec("", p);
+        const bytes = sizeMap.get(normalizePathKey(p)) || 0;
+        if (res) meta.push(res);
+        if (codec) meta.push(codec);
+        if (bytes > 0) meta.push(formatFileSize(bytes));
+
+        if (meta.length) {
+          const metaSpan = document.createElement("span");
+          metaSpan.className = "file-meta";
+          metaSpan.textContent = meta.join(" · ");
+          li.appendChild(metaSpan);
+        }
+        listEl.appendChild(li);
+      }
+
+      details.appendChild(listEl);
+      card.appendChild(details);
+    }
 
     dom.libraryContainer.appendChild(card);
   }
@@ -1347,6 +1389,22 @@ function updateEditDuplicateWarning() {
 
   dom.duplicateWarning.classList.add("hidden");
   dom.duplicateWarning.textContent = "";
+}
+
+function collectCodecBadges(item) {
+  const list = [];
+  if (Array.isArray(item?.codecs)) list.push(...item.codecs);
+  if (item?.codec) list.push(item.codec);
+  const detected = detectCodec(item?.title, item?.path);
+  if (detected) list.push(detected);
+
+  const paths = collectNormalizedPaths(item);
+  for (const p of paths) {
+    const pCodec = detectCodec("", p);
+    if (pCodec) list.push(pCodec);
+  }
+
+  return Array.from(new Set(list.filter(Boolean)));
 }
 
 document.addEventListener("DOMContentLoaded", () => {
