@@ -1,6 +1,6 @@
 // Media Parsing, Normalization, and Grouping
 
-const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|vob)$/i;
+export const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|vob)$/i;
 
 const RELEASE_TAG_RE =
   /\b(?:2160p|4k|uhd|1080p|1080i|720p|480p|576p|360p|fhd|full\s*hd|hd|sd|web-?dl|webrip|bluray|bdrip|brrip|hdrip|dvd|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|avc|aac|ac3|eac3|dts|atmos|hdr|hdr10|dv|dolby\s*vision|cam|hdcam|ts|proper|repack)\b/gi;
