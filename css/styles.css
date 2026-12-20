@@ -230,15 +230,6 @@ html, body {
   gap: 0.55rem;
 }
 
-/*.section-heading {
-  margin: 0.5rem 0 0.15rem;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-  scroll-margin-top: 230px;
-}*/
-
 .section-heading {
   scroll-margin-top: var(--header-offset, 230px);
 }
