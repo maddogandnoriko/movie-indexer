@@ -431,8 +431,8 @@ function render() {
   dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
   
+  const activeCount = isOwned ? getActiveFilterCount() : 0;
   if (dom.clearFiltersBtn) {
-    const activeCount = isOwned ? getActiveFilterCount() : 0;
     dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
 
     let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
@@ -457,6 +457,7 @@ function render() {
   if (dom.openFiltersBtn) {
     dom.openFiltersBtn.classList.toggle("hidden", !isOwned);
   }
+  
   if (dom.filterBadge) {
     dom.filterBadge.textContent = activeCount > 0 ? String(activeCount) : "";
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
