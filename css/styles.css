@@ -614,7 +614,6 @@ html, body {
   line-height: 1.4;
 }
 
-
 #scanStatusBar,
 #scanStatusBar.is-done {
   display: flex;
@@ -675,3 +674,27 @@ html, body {
   gap: 10px;
 }
 
+#openFiltersBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+#openFiltersBtn .filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 0; /* gap handles spacing cleanly */
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--accent, #3b82f6);
+  color: #fff;
+}
