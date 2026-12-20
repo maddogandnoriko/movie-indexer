@@ -322,8 +322,24 @@ function getDisplayedItems() {
     filtered = [...groupedMap.values(), ...nonGrouped];
   }
   
+  const ownedKeys = new Set();
+  const wishlistCounts = new Map();
+
+  for (const it of state.items) {
+    if (!it || !it.title) continue;
+    const matchKey = getTitleYearMatchKey(it);
+    if (!matchKey) continue;
+
+    if (it.status === "owned") {
+      ownedKeys.add(matchKey);
+    } else if (it.status === "wishlist") {
+      wishlistCounts.set(matchKey, (wishlistCounts.get(matchKey) || 0) + 1);
+    }
+  }
+
   let decorated = filtered.map((it) => {
     const key = getMediaMatchKey(it);
+    const matchKey = getTitleYearMatchKey(it);
     const info = dupUpgradeMap.get(key) || {
       isDuplicate: false,
       hasUpgrade: false,
@@ -336,7 +352,12 @@ function getDisplayedItems() {
       isDuplicate: info.isDuplicate,
       hasUpgrade: info.hasUpgrade,
       highestResolution: info.highestResolution,
-      upgradeFromResolutions: info.upgradeFromResolutions
+      upgradeFromResolutions: info.upgradeFromResolutions,
+      alreadyOwned: it.status === "wishlist" && Boolean(matchKey) && ownedKeys.has(matchKey),
+      isWishlistDup:
+        it.status === "wishlist" &&
+        Boolean(matchKey) &&
+        (wishlistCounts.get(matchKey) || 0) > 1
     };
   });
   
@@ -348,6 +369,22 @@ function getDisplayedItems() {
       decorated = decorated.filter((it) => it.hasUpgrade);
     }
   }
+  
+  const wishlistPool = state.items.filter((it) => it.id !== it.id); // replace with all items lookup
+  const matchKey = getTitleYearMatchKey(it);
+  const isWishlistDup =
+    state.activeTab === "wishlist" &&
+    state.items.some(
+      (other) =>
+        other.id !== it.id &&
+        other.status === "wishlist" &&
+        getTitleYearMatchKey(other) === matchKey
+    );
+  const alreadyOwned =
+    state.activeTab === "wishlist" &&
+    state.items.some(
+      (other) => other.status === "owned" && getTitleYearMatchKey(other) === matchKey
+    );
 
   decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
   return decorated;
@@ -392,23 +429,23 @@ function render() {
   dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
 
   let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
-  if (activeCount > 0) {
-    if (!badge) {
-      badge = document.createElement("span");
-      badge.className = "filter-count-badge";
-      badge.setAttribute("aria-hidden", "true");
-      dom.clearFiltersBtn.appendChild(badge);
+    if (activeCount > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "filter-count-badge";
+        badge.setAttribute("aria-hidden", "true");
+        dom.clearFiltersBtn.appendChild(badge);
+      }
+      badge.textContent = String(activeCount);
+      dom.clearFiltersBtn.setAttribute(
+        "aria-label",
+        `Clear Filters (${activeCount} active)`
+      );
+    } else {
+      if (badge) badge.remove();
+      dom.clearFiltersBtn.removeAttribute("aria-label");
     }
-    badge.textContent = String(activeCount);
-    dom.clearFiltersBtn.setAttribute(
-      "aria-label",
-      `Clear Filters (${activeCount} active)`
-    );
-  } else {
-    if (badge) badge.remove();
-    dom.clearFiltersBtn.removeAttribute("aria-label");
   }
-}
 
 
   
@@ -494,6 +531,22 @@ function render() {
       badges.appendChild(upgradeBadge);
     }
 
+    if (item.status === "wishlist") {
+      if (item.alreadyOwned) {
+        const ownedBadge = document.createElement("span");
+        ownedBadge.className = "badge badge-success";
+        ownedBadge.textContent = "Already Owned";
+        badges.appendChild(ownedBadge);
+      }
+
+      if (item.isWishlistDup) {
+        const dupWishlistBadge = document.createElement("span");
+        dupWishlistBadge.className = "badge badge-dup";
+        dupWishlistBadge.textContent = "Dup Wishlist";
+        badges.appendChild(dupWishlistBadge);
+      }
+    }
+    
     const resTag = item.resolution || detectResolution(item.title, item.path);
     const badgesToShow =
       Array.isArray(item.resolutions) && item.resolutions.length > 0
@@ -524,6 +577,9 @@ function render() {
       gotItBtn.textContent = "Got It";
       gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
       actions.appendChild(gotItBtn);
+   
+        
+    
     }
 
     if (item.needsRename) {
@@ -604,6 +660,7 @@ function openEditModal(existingItem = null) {
   }
 
   toggleTvFields();
+  updateEditDuplicateWarning();
   dom.editModal.classList.remove("hidden");
   dom.editTitle.focus();
 }
@@ -861,6 +918,13 @@ function bindEvents() {
 
   if (dom.clearListBtn) {
     dom.clearListBtn.addEventListener("click", clearCurrentTabList);
+  }
+
+  for (const el of [dom.editTitle, dom.editYear]) {
+    el?.addEventListener("input", updateEditDuplicateWarning);
+  }
+  for (const el of [dom.editType, dom.editStatus]) {
+    el?.addEventListener("change", updateEditDuplicateWarning);
   }
 
   window.addEventListener("resize", syncLayoutOffsets);
@@ -1235,20 +1299,20 @@ function formatMatchSummary(match) {
 function updateEditDuplicateWarning() {
   if (!dom.duplicateWarning) return;
 
-  const title = dom.editTitle.value.trim();
+  const title = dom.editTitle?.value.trim() || "";
   if (!title) {
     dom.duplicateWarning.classList.add("hidden");
     dom.duplicateWarning.textContent = "";
     return;
   }
 
-  const editingId = dom.editId.value;
+  const editingId = dom.editId?.value || "";
   const candidate = {
     id: editingId,
-    status: dom.editStatus.value === "wishlist" ? "wishlist" : "owned",
-    type: dom.editType.value === "tv" ? "tv" : "movie",
+    status: dom.editStatus?.value === "wishlist" ? "wishlist" : "owned",
+    type: dom.editType?.value === "tv" ? "tv" : "movie",
     title,
-    year: dom.editYear.value.trim()
+    year: dom.editYear?.value.trim() || ""
   };
 
   const pool = state.items.filter((it) => it.id !== editingId);
@@ -1263,7 +1327,9 @@ function updateEditDuplicateWarning() {
   }
 
   if (titleOnlyMatches.length > 0) {
-    const years = Array.from(new Set(titleOnlyMatches.map((m) => m.year || "no year"))).join(", ");
+    const years = Array.from(
+      new Set(titleOnlyMatches.map((m) => m.year || "no year"))
+    ).join(", ");
     dom.duplicateWarning.textContent =
       `Similar title found with different year (${years}). Double-check before saving.`;
     dom.duplicateWarning.classList.remove("hidden");
