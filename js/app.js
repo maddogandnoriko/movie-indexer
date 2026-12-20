@@ -445,8 +445,6 @@ function render() {
     }
   }
 
-
-  
   const items = getDisplayedItems();
   dom.libraryContainer.innerHTML = "";
 
