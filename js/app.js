@@ -1,6 +1,7 @@
 // UI/event coordinator
 
 import {
+  VIDEO_EXT_RE,
   stripExtension,
   normalizeTitleForKey,
   sortKeyTitle,
@@ -28,8 +29,6 @@ import {
   exportLibraryCsv,
   parseTextOrCsvList
 } from "./storage.js";
-
-const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts)$/i;
 
 let state = {
   items: [],
