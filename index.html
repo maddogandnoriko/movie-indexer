@@ -210,6 +210,52 @@
     </div>
   </div>
 
+  <!-- Filter Modal -->
+  <div id="filterModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="filterModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="filterModalTitle">Filter Library</h2>
+        <button id="closeFiltersModal" type="button" class="btn btn-secondary" aria-label="Close">×</button>
+      </div>
+  
+      <div id="ownedFilters" class="modal-body filter-modal-grid">
+        <label class="check-pill">
+          <input id="filterNeedsRename" type="checkbox" />
+          <span>Needs Rename</span>
+        </label>
+  
+        <label class="check-pill">
+          <input id="filterDuplicates" type="checkbox" />
+          <span>Duplicates</span>
+        </label>
+  
+        <label class="check-pill">
+          <input id="filterGaps" type="checkbox" />
+          <span>Gaps / Incomplete</span>
+        </label>
+  
+        <label class="check-pill">
+          <input id="filterUpgrades" type="checkbox" />
+          <span>Upgrades Available</span>
+        </label>
+  
+        <label class="field-row">
+          <span>Details State</span>
+          <select id="filterDetailsState">
+            <option value="all">All Details</option>
+            <option value="complete">Complete (Res + Size)</option>
+            <option value="missing">Missing Details</option>
+          </select>
+        </label>
+      </div>
+  
+      <div class="modal-actions">
+        <button id="resetFiltersModalBtn" type="button" class="btn btn-secondary">Reset</button>
+        <button id="applyFiltersBtn" type="button" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+</div>
+
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
