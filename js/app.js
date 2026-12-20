@@ -106,7 +106,7 @@ function cacheDom() {
     "filterModal",
     "closeFiltersModal",
     "resetFiltersModalBtn",
-    "applyFiltersBtn",
+    "applyFiltersBtn"
   ];
 
   for (const id of ids) {
@@ -430,7 +430,7 @@ function render() {
   dom.tabWishlist.classList.toggle("active", !isOwned);
   dom.tabWishlist.setAttribute("aria-selected", String(!isOwned));
 
-  dom.ownedFilters.classList.toggle("hidden", !isOwned);
+  //dom.ownedFilters.classList.toggle("hidden", !isOwned);
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
   
   if (dom.clearFiltersBtn) {
@@ -454,6 +454,15 @@ function render() {
       if (badge) badge.remove();
       dom.clearFiltersBtn.removeAttribute("aria-label");
     }
+  }
+
+  const activeCount = isOwned ? getActiveFilterCount() : 0;
+  if (dom.openFiltersBtn) {
+    dom.openFiltersBtn.classList.toggle("hidden", !isOwned);
+  }
+  if (dom.filterBadge) {
+    dom.filterBadge.textContent = activeCount > 0 ? String(activeCount) : "";
+    dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
 
   const items = getDisplayedItems();
@@ -960,6 +969,20 @@ function bindEvents() {
     if (e.target === dom.settingsModal) closeSettingsModal();
   });
 
+  dom.openFiltersBtn?.addEventListener("click", openFiltersModal);
+  dom.closeFiltersModal?.addEventListener("click", closeFiltersModal);
+  dom.applyFiltersBtn?.addEventListener("click", () => {
+    closeFiltersModal();
+    render();
+  });
+  dom.resetFiltersModalBtn?.addEventListener("click", () => {
+    clearFilters();
+    closeFiltersModal();
+  });
+  dom.filterModal?.addEventListener("click", (e) => {
+    if (e.target === dom.filterModal) closeFiltersModal();
+  });
+  
   dom.downloadCsvBtn.addEventListener("click", () => exportLibraryCsv(state.items, dom.backupStatusBadge));
 
   if (dom.typeFilterBar) {
@@ -1418,6 +1441,20 @@ function collectCodecBadges(item) {
   return Array.from(new Set(list.filter(Boolean)));
 }
 
+  function openFiltersModal() {
+  if (!dom.filterModal) return;
+  if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
+  if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
+  if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
+  if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
+  if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
+  dom.filterModal.classList.remove("hidden");
+}
+
+function closeFiltersModal() {
+  dom.filterModal?.classList.add("hidden");
+}
+  
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   const loaded = loadLibraryState(makeId);
