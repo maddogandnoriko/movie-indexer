@@ -18,7 +18,8 @@ import {
   normalizePathKey,
   mergeFileSizeMaps,
   getTitleYearMatchKey,
-  findWishlistMatches
+  findWishlistMatches,
+  detectCodec
 } from "./media.js";
 
 import {
@@ -548,20 +549,28 @@ function render() {
     }
 
     const resTag = item.resolution || detectResolution(item.title, item.path);
-    const badgesToShow =
+    const resBadgesToShow =
       Array.isArray(item.resolutions) && item.resolutions.length > 0
         ? item.resolutions
         : resTag
           ? [resTag]
           : [];
 
-    for (const badgeLabel of badgesToShow) {
+    for (const badgeLabel of resBadgesToShow) {
       const resBadge = document.createElement("span");
       resBadge.className = "badge badge-res";
       resBadge.textContent = badgeLabel;
       badges.appendChild(resBadge);
     }
 
+    const codecTag = item.codec || detectCodec(item.title, item.path);
+    if (codecTag) {
+      const codecBadge = document.createElement("span");
+      codecBadge.className = "badge badge-codec";
+      codecBadge.textContent = codecTag;
+      badges.appendChild(codecBadge);
+    }
+    
     top.appendChild(titleEl);
     top.appendChild(badges);
     card.appendChild(top);
