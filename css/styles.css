@@ -334,6 +334,18 @@ html, body {
   opacity: 0.85;
 }
 
+#azBar {
+  bottom: 8px;
+  max-height: calc(100dvh - var(--header-offset, 160px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+#azBar::-webkit-scrollbar {
+  display: none;
+}
+
 .az-bar {
   position: fixed;
   right: 0.15rem;
@@ -583,12 +595,12 @@ html, body {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
+  margin-left: 6px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  background: #f59e0b; /* or your accent token */
-  color: #111827;
+  font-weight: 600;
+  background: var(--accent, #3b82f6);
+  color: #fff;
 }
 
 .warning-banner {
@@ -656,3 +668,18 @@ html, body {
   white-space: nowrap;
   opacity: 0.85;
 }
+
+
+
+
+
+
+
+
+/* #1: Filter modal layout */
+.filter-modal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
