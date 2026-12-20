@@ -15,7 +15,9 @@ import {
   getMediaMatchKey,
   inspectDuplicateAndUpgradeGroups,
   normalizePathKey,
-  mergeFileSizeMaps
+  mergeFileSizeMaps,
+  getTitleYearMatchKey,
+  findWishlistMatches
 } from "./media.js";
 
 import {
@@ -97,7 +99,8 @@ function cacheDom() {
     "scanStatusBar",
     "scanStatusText",
     "dismissScanStatusBtn",
-    "cancelScanBtn"
+    "cancelScanBtn",
+    "duplicateWarning"
   ];
 
   for (const id of ids) {
@@ -1216,6 +1219,59 @@ function hasCompleteDetails(item) {
   const res = item.resolution || detectResolution(item.title, item.path);
   const size = Number(item.sizeBytes) || 0;
   return Boolean(res) && size > 0;
+}
+
+function formatMatchSummary(match) {
+  const loc = match.status === "wishlist" ? "Wishlist" : "Owned";
+  const parts = [loc];
+  if (match.year) parts.push(match.year);
+  if (match.resolution) parts.push(match.resolution);
+  if (match.type === "tv" && Array.isArray(match.seasons) && match.seasons.length) {
+    parts.push(formatSeasonRange(match.seasons));
+  }
+  return parts.join(" · ");
+}
+
+function updateEditDuplicateWarning() {
+  if (!dom.duplicateWarning) return;
+
+  const title = dom.editTitle.value.trim();
+  if (!title) {
+    dom.duplicateWarning.classList.add("hidden");
+    dom.duplicateWarning.textContent = "";
+    return;
+  }
+
+  const editingId = dom.editId.value;
+  const candidate = {
+    id: editingId,
+    status: dom.editStatus.value === "wishlist" ? "wishlist" : "owned",
+    type: dom.editType.value === "tv" ? "tv" : "movie",
+    title,
+    year: dom.editYear.value.trim()
+  };
+
+  const pool = state.items.filter((it) => it.id !== editingId);
+  const { exactMatches, titleOnlyMatches } = findWishlistMatches(pool, candidate);
+
+  if (exactMatches.length > 0) {
+    const summary = exactMatches.slice(0, 2).map(formatMatchSummary).join(" | ");
+    dom.duplicateWarning.textContent =
+      `Already exists (${exactMatches.length}): ${summary}. You can still save if you want a different cut, encode, or resolution.`;
+    dom.duplicateWarning.classList.remove("hidden");
+    return;
+  }
+
+  if (titleOnlyMatches.length > 0) {
+    const years = Array.from(new Set(titleOnlyMatches.map((m) => m.year || "no year"))).join(", ");
+    dom.duplicateWarning.textContent =
+      `Similar title found with different year (${years}). Double-check before saving.`;
+    dom.duplicateWarning.classList.remove("hidden");
+    return;
+  }
+
+  dom.duplicateWarning.classList.add("hidden");
+  dom.duplicateWarning.textContent = "";
 }
 
 document.addEventListener("DOMContentLoaded", () => {
