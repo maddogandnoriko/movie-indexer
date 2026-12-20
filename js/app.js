@@ -533,6 +533,11 @@ function render() {
         ownedBadge.className = "badge badge-success";
         ownedBadge.textContent = "Already Owned";
         badges.appendChild(ownedBadge);
+      } else if (item.possiblyOwned) {
+        const maybeOwnedBadge = document.createElement("span");
+        maybeOwnedBadge.className = "badge badge-warn-subtle";
+        maybeOwnedBadge.textContent = "Possibly Owned";
+        badges.appendChild(maybeOwnedBadge);
       }
 
       if (item.isWishlistDup) {
@@ -542,7 +547,7 @@ function render() {
         badges.appendChild(dupWishlistBadge);
       }
     }
-    
+
     const resTag = item.resolution || detectResolution(item.title, item.path);
     const badgesToShow =
       Array.isArray(item.resolutions) && item.resolutions.length > 0
@@ -1350,70 +1355,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-
-  const ownedKeys = new Set();
-  const ownedTitleKeys = new Set();
-  const wishlistCounts = new Map();
-
-  for (const it of state.items) {
-    if (!it || !it.title) continue;
-    const matchKey = getTitleYearMatchKey(it);
-    const titleKey = `${it.type || "movie"}:${normalizeTitleForKey(it.title)}`;
-
-    if (it.status === "owned") {
-      if (matchKey) ownedKeys.add(matchKey);
-      if (titleKey) ownedTitleKeys.add(titleKey);
-    } else if (it.status === "wishlist") {
-      if (matchKey) {
-        wishlistCounts.set(matchKey, (wishlistCounts.get(matchKey) || 0) + 1);
-      }
-    }
-  }
-
-  let decorated = filtered.map((it) => {
-    const key = getMediaMatchKey(it);
-    const matchKey = getTitleYearMatchKey(it);
-    const titleKey = `${it.type || "movie"}:${normalizeTitleForKey(it.title)}`;
-    const info = dupUpgradeMap.get(key) || {
-      isDuplicate: false,
-      hasUpgrade: false,
-      highestResolution: it.resolution || "",
-      upgradeFromResolutions: []
-    };
-
-    const alreadyOwned =
-      it.status === "wishlist" && Boolean(matchKey) && ownedKeys.has(matchKey);
-    const possiblyOwned =
-      it.status === "wishlist" &&
-      !alreadyOwned &&
-      Boolean(titleKey) &&
-      ownedTitleKeys.has(titleKey);
-
-    return {
-      ...it,
-      isDuplicate: info.isDuplicate,
-      hasUpgrade: info.hasUpgrade,
-      highestResolution: info.highestResolution,
-      upgradeFromResolutions: info.upgradeFromResolutions,
-      alreadyOwned,
-      possiblyOwned,
-      isWishlistDup:
-        it.status === "wishlist" &&
-        Boolean(matchKey) &&
-        (wishlistCounts.get(matchKey) || 0) > 1
-    };
-  });
-
-
-
-
-
-```[cite: 10, 11]
-
-#### B. Render the Badge in `render()`
-Inside the `if (item.status === "wishlist")` block, show **Already Owned** for exact title+year matches, and **Possibly Owned** only when it isn't already an exact match[cite: 10]:
-
-```javascript
     if (item.status === "wishlist") {
       if (item.alreadyOwned) {
         const ownedBadge = document.createElement("span");
@@ -1434,6 +1375,7 @@ Inside the `if (item.status === "wishlist")` block, show **Already Owned** for e
         badges.appendChild(dupWishlistBadge);
       }
     }
-```[cite: 10]
+
+      
 
 **Verify:** Add a wishlist movie with the same title as an owned movie and leave **Year** blank—the modal still warns you, and the card shows **Possibly Owned** instead of staying silent[cite: 10, 11]. Once you fill in the matching year, it upgrades to **Already Owned**[cite: 10, 11].
