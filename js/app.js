@@ -369,22 +369,6 @@ function getDisplayedItems() {
       decorated = decorated.filter((it) => it.hasUpgrade);
     }
   }
-  
-  const wishlistPool = state.items.filter((it) => it.id !== it.id); // replace with all items lookup
-  const matchKey = getTitleYearMatchKey(it);
-  const isWishlistDup =
-    state.activeTab === "wishlist" &&
-    state.items.some(
-      (other) =>
-        other.id !== it.id &&
-        other.status === "wishlist" &&
-        getTitleYearMatchKey(other) === matchKey
-    );
-  const alreadyOwned =
-    state.activeTab === "wishlist" &&
-    state.items.some(
-      (other) => other.status === "owned" && getTitleYearMatchKey(other) === matchKey
-    );
 
   decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
   return decorated;
