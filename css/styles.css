@@ -669,14 +669,6 @@ html, body {
   opacity: 0.85;
 }
 
-
-
-
-
-
-
-
-/* #1: Filter modal layout */
 .filter-modal-grid {
   display: flex;
   flex-direction: column;
