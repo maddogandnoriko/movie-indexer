@@ -890,6 +890,17 @@ function bindEvents() {
     render();
   });
 
+  dom.searchInput?.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!dom.searchInput.value && !state.searchQuery) return;
+  
+    e.preventDefault();
+    e.stopPropagation();
+    dom.searchInput.value = "";
+    state.searchQuery = "";
+    render();
+  });
+
   dom.filterNeedsRename.addEventListener("change", (e) => {
     state.onlyNeedsRename = Boolean(e.target.checked);
     render();
@@ -1139,11 +1150,13 @@ function getActiveFilterCount() {
 async function processFileList(files, { reportProgress = false, signal = null } = {}) {
   let sawWishlist = false;
   let sawOwned = false;
+  let sawCsvOrTxt = false;
   let scannedVideos = 0;
   let addedCount = 0;
   let mergedCount = 0;
+  let skippedCount = 0;
   let lastUiAt = 0;
-  const stats = { scanned: 0, added: 0, merged: 0, canceled: false };
+  const stats = { scanned: 0, added: 0, merged: 0, skipped: 0, canceled: false };
 
   for (let i = 0; i < files.length; i++) {
     if (signal?.aborted) {
@@ -1162,10 +1175,13 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         stats.canceled = true;
         break;
       }
-      const beforeLen = state.items.length;
       const result = parseTextOrCsvList(text, state.items, makeId);
       state.items = result.items;
-      addedCount += Math.max(0, state.items.length - beforeLen);
+      const s = result.stats || { added: 0, merged: 0, skipped: 0 };
+      addedCount += s.added;
+      mergedCount += s.merged;
+      skippedCount += s.skipped;
+      sawCsvOrTxt = true;
       if (result.hasWishlist) sawWishlist = true;
       if (result.hasOwned) sawOwned = true;
     } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
@@ -1207,8 +1223,15 @@ async function processFileList(files, { reportProgress = false, signal = null } 
   stats.scanned = scannedVideos;
   stats.added = addedCount;
   stats.merged = mergedCount;
+  stats.skipped = skippedCount;
 
-  if (reportProgress) {
+  if (sawCsvOrTxt && !reportProgress) {
+    setScanStatus(
+      `Import summary: ${addedCount} added, ${mergedCount} merged into existing TV, ${skippedCount} skipped/unchanged.`,
+      stats.canceled ? "active" : "done",
+      7000
+    );
+  } else if (reportProgress) {
     if (stats.canceled) {
       setScanStatus(
         `Scan canceled: ${scannedVideos} videos processed, ${addedCount} added, ${mergedCount} merged (partial results saved).`,
