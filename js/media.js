@@ -624,3 +624,11 @@ export function findWishlistMatches(items = [], candidate = {}) {
 
   return { exactMatches, titleOnlyMatches };
 }
+
+export function detectCodec(title = "", path = "") {
+  const combined = `${title} ${path}`;
+  if (/\b(?:hevc|h\.?265|x265)\b/i.test(combined)) return "HEVC";
+  if (/\b(?:av1)\b/i.test(combined)) return "AV1";
+  if (/\b(?:h\.?264|x264|avc)\b/i.test(combined)) return "x264";
+  return "";
+}
