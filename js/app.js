@@ -100,7 +100,13 @@ function cacheDom() {
     "scanStatusText",
     "dismissScanStatusBtn",
     "cancelScanBtn",
-    "duplicateWarning"
+    "duplicateWarning",
+    "openFiltersBtn",
+    "filterBadge",
+    "filterModal",
+    "closeFiltersModal",
+    "resetFiltersModalBtn",
+    "applyFiltersBtn",
   ];
 
   for (const id of ids) {
