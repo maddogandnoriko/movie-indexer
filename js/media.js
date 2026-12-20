@@ -3,7 +3,7 @@
 export const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|vob)$/i;
 
 const RELEASE_TAG_RE =
-  /\b(?:2160p|4k|uhd|1080p|1080i|720p|480p|576p|360p|fhd|full\s*hd|hd|sd|web-?dl|webrip|bluray|bdrip|brrip|hdrip|dvd|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|avc|aac|ac3|eac3|dts|atmos|hdr|hdr10|dv|dolby\s*vision|cam|hdcam|ts|proper|repack)\b/gi;
+  /\b(?:2160p|4k|uhd|1080p|1080i|720p|480p|576p|360p|fhd|full\s*hd|hd|sd|web-?dl|webrip|bluray|bdrip|brrip|hdrip|dvd|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|avc|av1|aac|ac3|eac3|dts|atmos|hdr|hdr10|dv|dolby\s*vision|cam|hdcam|ts|proper|repack)\b/gi;
 
 const RESOLUTION_RANK = {
   "": 0,
@@ -370,17 +370,33 @@ export function mergeMediaEntry(items, incoming) {
         }
       }
       
+      const incomingSizes =
+        normalizedIncoming.fileSizes && typeof normalizedIncoming.fileSizes === "object"
+          ? normalizedIncoming.fileSizes
+          : {};
+      
       let hasNewPath = false;
+      for (const [k, v] of Object.entries(incomingSizes)) {
+        const nk = normalizePathKey(k);
+        const bytes = Math.max(0, Number(v) || 0);
+        if (nk && bytes > 0) {
+          if (!sizeMap.has(nk)) hasNewPath = true;
+          sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, bytes));
+        }
+      }
+      
       for (const p of normalizedIncoming.paths) {
         const nk = normalizePathKey(p);
         if (!nk) continue;
-        if (!sizeMap.has(nk)) {
-          hasNewPath = true;
-        }
+        if (!sizeMap.has(nk)) hasNewPath = true;
         if (normalizedIncoming.sizeBytes > 0) {
-          sizeMap.set(nk, normalizedIncoming.sizeBytes);
+          sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, normalizedIncoming.sizeBytes));
         }
       }
+
+
+      
+
       
       const computedSize =
         sizeMap.size > 0
