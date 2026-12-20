@@ -71,7 +71,14 @@
           <option value="missing">Missing Details</option>
         </select>
       </label>
-      <button id="clearFiltersBtn" type="button" class="btn btn-ghost btn-sm">Clear Filters</button>
+      
+      <button id="openFiltersBtn" type="button" class="btn btn-secondary">
+        Filters <span id="filterBadge" class="filter-count-badge hidden"></span>
+      </button>
+      <button id="clearFiltersBtn" type="button" class="btn btn-secondary hidden">
+        Clear Filters
+      </button>
+        
       <button id="undoDeleteBtn" type="button" class="btn btn-ghost hidden">Undo Delete</button>
     </div>
   </header>
