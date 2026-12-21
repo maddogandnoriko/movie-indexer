@@ -582,12 +582,6 @@ html, body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-#clearFiltersBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .filter-count-badge {
   display: inline-flex;
   align-items: center;
@@ -790,4 +784,14 @@ html, body {
 
 .sw-toast-text {
   white-space: nowrap;
+}
+
+
+
+
+
+
+
+#undoDeleteBtn {
+  align-self: flex-start;
 }
