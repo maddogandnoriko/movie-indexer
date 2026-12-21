@@ -64,7 +64,6 @@ function cacheDom() {
     "filterGaps",
     "filterDetailsState",
     "filterUpgrades",
-    "clearFiltersBtn",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
@@ -440,28 +439,7 @@ function render() {
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
   
   const activeCount = isOwned ? getActiveFilterCount() : 0;
-  if (dom.clearFiltersBtn) {
-    dom.clearFiltersBtn.classList.toggle("hidden", activeCount === 0);
-
-    let badge = dom.clearFiltersBtn.querySelector(".filter-count-badge");
-    if (activeCount > 0) {
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.className = "filter-count-badge";
-        badge.setAttribute("aria-hidden", "true");
-        dom.clearFiltersBtn.appendChild(badge);
-      }
-      badge.textContent = String(activeCount);
-      dom.clearFiltersBtn.setAttribute(
-        "aria-label",
-        `Clear Filters (${activeCount} active)`
-      );
-    } else {
-      if (badge) badge.remove();
-      dom.clearFiltersBtn.removeAttribute("aria-label");
-    }
-  }
-
+  
   if (dom.openFiltersBtn) {
     dom.openFiltersBtn.classList.toggle("hidden", !isOwned);
   }
@@ -962,10 +940,6 @@ function bindEvents() {
       state.detailsFilter = e.target.value || "all";
       render();
     });
-  }
-
-  if (dom.clearFiltersBtn) {
-    dom.clearFiltersBtn.addEventListener("click", clearFilters);
   }
   
   if (dom.dismissScanStatusBtn) {
