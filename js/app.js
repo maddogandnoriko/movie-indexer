@@ -111,7 +111,10 @@ function cacheDom() {
     "closeFiltersModal",
     "resetFiltersModalBtn",
     "applyFiltersBtn",
-    "openHelpBtn"
+    "openHelpBtn",
+    "swUpdateToast",
+    "reloadSwBtn",
+    "dismissSwToastBtn"
   ];
 
   for (const id of ids) {
