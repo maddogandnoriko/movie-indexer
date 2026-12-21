@@ -1168,69 +1168,83 @@ async function processFileList(files, { reportProgress = false, signal = null } 
   let mergedCount = 0;
   let skippedCount = 0;
   let lastUiAt = 0;
+  let showedImportLoading = false;
   const stats = { scanned: 0, added: 0, merged: 0, skipped: 0, canceled: false };
 
-  for (let i = 0; i < files.length; i++) {
-    if (signal?.aborted) {
-      stats.canceled = true;
-      break;
-    }
+  const hasListFile = !reportProgress && files.some((f) => /\.(?:txt|csv)$/i.test(f.name));
+  if (hasListFile) {
+    setLibraryLoading(true, "Importing lists…");
+    showedImportLoading = true;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 
-    const file = files[i];
-    const rel = file.webkitRelativePath || file.name;
-    if (isSkippedRelativePath(rel)) continue;
-
-    const lower = file.name.toLowerCase();
-    if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
-      const text = await file.text();
+  try {
+    for (let i = 0; i < files.length; i++) {
       if (signal?.aborted) {
         stats.canceled = true;
         break;
       }
-      const result = parseTextOrCsvList(text, state.items, makeId);
-      state.items = result.items;
-      const s = result.stats || { added: 0, merged: 0, skipped: 0 };
-      addedCount += s.added;
-      mergedCount += s.merged;
-      skippedCount += s.skipped;
-      sawCsvOrTxt = true;
-      if (result.hasWishlist) sawWishlist = true;
-      if (result.hasOwned) sawOwned = true;
-    } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
-      const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-      const key = normalizeTitleForKey(parsed.title);
-      const existed =
-        parsed.type === "tv" &&
-        parsed.status === "owned" &&
-        state.items.some(
-          (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+
+      const file = files[i];
+      const rel = file.webkitRelativePath || file.name;
+      if (isSkippedRelativePath(rel)) continue;
+
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
+        const text = await file.text();
+        if (signal?.aborted) {
+          stats.canceled = true;
+          break;
+        }
+        const result = parseTextOrCsvList(text, state.items, makeId);
+        state.items = result.items;
+        const s = result.stats || { added: 0, merged: 0, skipped: 0 };
+        addedCount += s.added;
+        mergedCount += s.merged;
+        skippedCount += s.skipped;
+        sawCsvOrTxt = true;
+        if (result.hasWishlist) sawWishlist = true;
+        if (result.hasOwned) sawOwned = true;
+      } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
+        const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
+        const key = normalizeTitleForKey(parsed.title);
+        const existed =
+          parsed.type === "tv" &&
+          parsed.status === "owned" &&
+          state.items.some(
+            (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+          );
+
+        mergeMediaEntry(state.items, parsed);
+        sawOwned = true;
+        scannedVideos += 1;
+        if (existed) mergedCount += 1;
+        else addedCount += 1;
+      }
+
+      const now = performance.now();
+      if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)) {
+        lastUiAt = now;
+        setScanStatus(
+          `Scanning folder: ${i + 1}/${files.length} files (${scannedVideos} videos, ${addedCount} new)`,
+          "active"
         );
-
-      mergeMediaEntry(state.items, parsed);
-      sawOwned = true;
-      scannedVideos += 1;
-      if (existed) mergedCount += 1;
-      else addedCount += 1;
+      }
     }
 
-    const now = performance.now();
-    if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)) {
-      lastUiAt = now;
-      setScanStatus(
-        `Scanning folder: ${i + 1}/${files.length} files (${scannedVideos} videos, ${addedCount} new)`,
-        "active"
-      );
+    if (sawWishlist && !sawOwned) {
+      state.activeTab = "wishlist";
+    } else if (sawOwned) {
+      state.activeTab = "owned";
+    }
+
+    saveLibraryState(state.items, state.settings);
+    render();
+  } finally {
+    if (showedImportLoading && !dom.libraryContainer?.querySelector(".media-card, .empty-state")) {
+      render();
     }
   }
-
-  if (sawWishlist && !sawOwned) {
-    state.activeTab = "wishlist";
-  } else if (sawOwned) {
-    state.activeTab = "owned";
-  }
-
-  saveLibraryState(state.items, state.settings);
-  render();
 
   stats.scanned = scannedVideos;
   stats.added = addedCount;
