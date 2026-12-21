@@ -68,6 +68,10 @@ html, body {
   flex-wrap: wrap;
 }
 
+.filter-bar:empty {
+  display: none;
+}
+
 .library-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -785,12 +789,6 @@ html, body {
 .sw-toast-text {
   white-space: nowrap;
 }
-
-
-
-
-
-
 
 #undoDeleteBtn {
   align-self: flex-start;
