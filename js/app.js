@@ -87,7 +87,7 @@ function cacheDom() {
     "saveSettingsBtn",
     "helpModal",
     "closeHelpModal",
-    "doneHelpBtn"
+    "doneHelpBtn",
     "settingShowDelete",
     "settingSimpleView",
     "settingGroupTv",
@@ -110,8 +110,7 @@ function cacheDom() {
     "closeFiltersModal",
     "resetFiltersModalBtn",
     "applyFiltersBtn",
-    "openAddBtn",
-    "openHelpBtn",
+    "openHelpBtn"
   ];
 
   for (const id of ids) {
