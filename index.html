@@ -200,8 +200,8 @@
         <h2 id="filterModalTitle">Filter Library</h2>
         <button id="closeFiltersModal" type="button" class="btn btn-secondary" aria-label="Close">×</button>
       </div>
-  
-      <div id="ownedFilters" class="modal-body filter-modal-grid">
+
+      <div class="modal-body filter-modal-grid">
         <label class="check-pill">
           <input id="filterNeedsRename" type="checkbox" />
           <span>Needs Rename</span>
@@ -239,6 +239,42 @@
     </div>
 </div>
 
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpModalTitle">Library Help</h2>
+        <button id="closeHelpModal" type="button" class="btn btn-icon" aria-label="Close help">✕</button>
+      </div>
+      <div class="modal-form help-content">
+        <section class="help-section">
+          <h3>Importing &amp; Scanning</h3>
+          <ul class="help-list">
+            <li><strong>Scan Folder</strong> reads video files (and merges TV episodes into existing shows).</li>
+            <li><strong>Pick Files / Lists</strong> accepts videos, <code>.txt</code>, and <code>.csv</code> backups with a one-line import summary.</li>
+          </ul>
+        </section>
+        <section class="help-section">
+          <h3>Search, Filters &amp; Shortcuts</h3>
+          <ul class="help-list">
+            <li>Use the <strong>filter icon</strong> next to search for rename flags, duplicates, gaps, upgrades, and detail completeness.</li>
+            <li>Press <kbd>Esc</kbd> to close an open modal, or clear the search box when focused.</li>
+            <li>Tap any card to edit; expand <strong>Files</strong> on grouped TV cards (outside Simple view) for per-file metadata.</li>
+          </ul>
+        </section>
+        <section class="help-section">
+          <h3>Backups</h3>
+          <ul class="help-list">
+            <li>Data stays offline in <code>localStorage</code>. Export <strong>.CSV</strong> in Settings before clearing a tab.</li>
+          </ul>
+        </section>
+        <div class="modal-actions">
+          <button id="doneHelpBtn" type="button" class="btn btn-primary">Got It</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
