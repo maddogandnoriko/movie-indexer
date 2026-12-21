@@ -879,8 +879,6 @@ function isSkippedRelativePath(relPath = "") {
 
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => openEditModal(null));
-
-  dom.openAddBtn.addEventListener("click", () => openEditModal(null));
   dom.openHelpBtn?.addEventListener("click", openHelpModal);
   dom.openSettingsBtn.addEventListener("click", openSettingsModal);
 
