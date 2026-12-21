@@ -1,11 +1,12 @@
 {
   "name": "Movie & TV Library Indexer",
   "short_name": "Media Index",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#0f131a",
+  "theme_color": "#0f131a",
   "icons": [
     {
       "src": "./icon-192.png",
