@@ -900,17 +900,38 @@ function bindEvents() {
     render();
   });
 
-  dom.searchInput?.addEventListener("keydown", (e) => {
+  document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!dom.searchInput.value && !state.searchQuery) return;
-  
-    e.preventDefault();
-    e.stopPropagation();
-    dom.searchInput.value = "";
-    state.searchQuery = "";
-    render();
-  });
 
+    if (dom.helpModal && !dom.helpModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeHelpModal();
+      return;
+    }
+    if (dom.filterModal && !dom.filterModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeFiltersModal();
+      return;
+    }
+    if (dom.settingsModal && !dom.settingsModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeSettingsModal();
+      return;
+    }
+    if (dom.editModal && !dom.editModal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeEditModal();
+      return;
+    }
+
+    if (document.activeElement === dom.searchInput && (dom.searchInput.value || state.searchQuery)) {
+      e.preventDefault();
+      dom.searchInput.value = "";
+      state.searchQuery = "";
+      render();
+    }
+  });
+  
   dom.filterNeedsRename.addEventListener("change", (e) => {
     state.onlyNeedsRename = Boolean(e.target.checked);
     render();
