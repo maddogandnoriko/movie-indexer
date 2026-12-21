@@ -1571,3 +1571,38 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   registerServiceWorker();
 });
+
+
+
+
+
+function setLibraryLoading(isLoading, message = "Loading library…") {
+  if (!dom.libraryContainer) return;
+  if (!isLoading) return;
+
+  dom.libraryContainer.innerHTML = `
+    <div class="loading-state" role="status">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <span>${message}</span>
+    </div>
+  `;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  cacheDom();
+  renderAzBar();
+  bindEvents();
+  setLibraryLoading(true, "Loading library…");
+
+  requestAnimationFrame(() => {
+    const loaded = loadLibraryState(makeId);
+    state.items = loaded.items;
+    state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
+    render();
+    registerServiceWorker();
+  });
+});
+
+
+
+
