@@ -85,6 +85,9 @@ function cacheDom() {
     "settingsModal",
     "closeSettingsModal",
     "saveSettingsBtn",
+    "helpModal",
+    "closeHelpModal",
+    "doneHelpBtn"
     "settingShowDelete",
     "settingSimpleView",
     "settingGroupTv",
@@ -109,13 +112,6 @@ function cacheDom() {
     "applyFiltersBtn",
     "openAddBtn",
     "openHelpBtn",
-    "openSettingsBtn",
-    "settingsModal",
-    "closeSettingsModal",
-    "saveSettingsBtn",
-    "helpModal",
-    "closeHelpModal",
-    "doneHelpBtn"
   ];
 
   for (const id of ids) {
@@ -884,6 +880,9 @@ function isSkippedRelativePath(relPath = "") {
 
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => openEditModal(null));
+
+  dom.openAddBtn.addEventListener("click", () => openEditModal(null));
+  dom.openHelpBtn?.addEventListener("click", openHelpModal);
   dom.openSettingsBtn.addEventListener("click", openSettingsModal);
 
   dom.tabOwned.addEventListener("click", () => {
@@ -991,6 +990,12 @@ function bindEvents() {
     if (e.target === dom.settingsModal) closeSettingsModal();
   });
 
+  dom.closeHelpModal?.addEventListener("click", closeHelpModal);
+  dom.doneHelpBtn?.addEventListener("click", closeHelpModal);
+  dom.helpModal?.addEventListener("click", (e) => {
+    if (e.target === dom.helpModal) closeHelpModal();
+  });
+  
   dom.openFiltersBtn?.addEventListener("click", openFiltersModal);
   dom.closeFiltersModal?.addEventListener("click", closeFiltersModal);
   dom.applyFiltersBtn?.addEventListener("click", () => {
@@ -1500,7 +1505,13 @@ document.addEventListener("DOMContentLoaded", () => {
   registerServiceWorker();
 });
 
+function openHelpModal() {
+  dom.helpModal?.classList.remove("hidden");
+}
 
+function closeHelpModal() {
+  dom.helpModal?.classList.add("hidden");
+}
 
 
 
