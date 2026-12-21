@@ -106,7 +106,16 @@ function cacheDom() {
     "filterModal",
     "closeFiltersModal",
     "resetFiltersModalBtn",
-    "applyFiltersBtn"
+    "applyFiltersBtn",
+    "openAddBtn",
+    "openHelpBtn",
+    "openSettingsBtn",
+    "settingsModal",
+    "closeSettingsModal",
+    "saveSettingsBtn",
+    "helpModal",
+    "closeHelpModal",
+    "doneHelpBtn"
   ];
 
   for (const id of ids) {
