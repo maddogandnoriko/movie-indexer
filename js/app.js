@@ -1561,21 +1561,6 @@ function registerServiceWorker() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  cacheDom();
-  const loaded = loadLibraryState(makeId);
-  state.items = loaded.items;
-  state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
-  renderAzBar();
-  bindEvents();
-  render();
-  registerServiceWorker();
-});
-
-
-
-
-
 function setLibraryLoading(isLoading, message = "Loading library…") {
   if (!dom.libraryContainer) return;
   if (!isLoading) return;
