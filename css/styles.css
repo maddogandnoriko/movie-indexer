@@ -793,3 +793,10 @@ html, body {
 #undoDeleteBtn {
   align-self: flex-start;
 }
+
+.results-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 0.15rem;
+}
