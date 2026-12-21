@@ -58,7 +58,7 @@ function cacheDom() {
     "searchInput",
     "scanFolderBtn",
     "fileInput",
-    "ownedFilters",
+    "undoBar",
     "filterNeedsRename",
     "filterDuplicates",
     "filterGaps",
