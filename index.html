@@ -63,8 +63,14 @@
     </div>
   </header>
 
+  
   <div class="main-layout">
-    <main id="libraryContainer" class="library-container" aria-live="polite"></main>
+    <main id="libraryContainer" class="library-container" aria-live="polite">
+      <div id="libraryLoading" class="loading-state" role="status">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Loading library…</span>
+      </div>
+    </main>
     <nav id="azBar" class="az-bar" aria-label="Alphabetical quick jump"></nav>
   </div>
 
