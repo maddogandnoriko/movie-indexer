@@ -1092,16 +1092,6 @@ function clearFilters() {
   render();
 }
 
-function registerServiceWorker() {
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch((err) => {
-        console.error("Service worker registration failed:", err);
-      });
-    });
-  }
-}
-
 function syncLayoutOffsets() {
   const header = document.getElementById("appHeader");
   if (!header) return;
@@ -1533,6 +1523,59 @@ function resetViewPreferences() {
   if (dom.settingStripExt) dom.settingStripExt.checked = Boolean(state.settings.stripExt);
   saveLibraryState(state.items, state.settings);
   render();
+}
+
+function showSwUpdateToast(registration) {
+  const waiting = registration?.waiting;
+  if (!waiting || !dom.swUpdateToast) return;
+
+  dom.swUpdateToast.classList.remove("hidden");
+
+  dom.reloadSwBtn?.addEventListener(
+    "click",
+    () => {
+      dom.reloadSwBtn.disabled = true;
+      waiting.postMessage({ type: "SKIP_WAITING" });
+    },
+    { once: true }
+  );
+
+  dom.dismissSwToastBtn?.addEventListener(
+    "click",
+    () => dom.swUpdateToast.classList.add("hidden"),
+    { once: true }
+  );
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
+  window.addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("./service-worker.js");
+      if (reg.waiting) {
+        showSwUpdateToast(reg);
+      }
+      reg.addEventListener("updatefound", () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener("statechange", () => {
+          if (installing.state === "installed" && navigator.serviceWorker.controller) {
+            showSwUpdateToast(reg);
+          }
+        });
+      });
+    } catch (err) {
+      console.error("Service worker registration failed:", err);
+    }
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
