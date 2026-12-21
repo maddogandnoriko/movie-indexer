@@ -452,6 +452,15 @@ function render() {
   const items = getDisplayedItems();
   dom.libraryContainer.innerHTML = "";
 
+  const tabTotal = isOwned ? ownedTotal : wishlistTotal;
+  const summary = document.createElement("div");
+  summary.className = "results-count";
+  summary.textContent =
+    items.length === tabTotal
+      ? `Showing ${items.length} ${items.length === 1 ? "title" : "titles"}`
+      : `Showing ${items.length} of ${tabTotal} ${tabTotal === 1 ? "title" : "titles"}`;
+  dom.libraryContainer.appendChild(summary);
+  
   if (!items.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
