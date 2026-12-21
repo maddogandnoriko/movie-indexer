@@ -92,6 +92,7 @@ function cacheDom() {
     "settingSimpleView",
     "settingGroupTv",
     "settingStripExt",
+    "resetViewPrefsBtn",
     "backupStatusBadge",
     "downloadCsvBtn",
     "typeFilterBar",
@@ -999,6 +1000,7 @@ function bindEvents() {
   dom.editForm.addEventListener("submit", handleEditSubmit);
 
   dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
+  dom.resetViewPrefsBtn?.addEventListener("click", resetViewPreferences);
   dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
 
   dom.editModal.addEventListener("click", (e) => {
@@ -1512,6 +1514,24 @@ function closeFiltersModal() {
   dom.filterModal?.classList.add("hidden");
 }
   
+function openHelpModal() {
+  dom.helpModal?.classList.remove("hidden");
+}
+
+function closeHelpModal() {
+  dom.helpModal?.classList.add("hidden");
+}
+
+function resetViewPreferences() {
+  state.settings = { ...DEFAULT_SETTINGS };
+  if (dom.settingShowDelete) dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
+  if (dom.settingSimpleView) dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
+  if (dom.settingGroupTv) dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
+  if (dom.settingStripExt) dom.settingStripExt.checked = Boolean(state.settings.stripExt);
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   const loaded = loadLibraryState(makeId);
@@ -1522,14 +1542,3 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   registerServiceWorker();
 });
-
-function openHelpModal() {
-  dom.helpModal?.classList.remove("hidden");
-}
-
-function closeHelpModal() {
-  dom.helpModal?.classList.add("hidden");
-}
-
-
-
