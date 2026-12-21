@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   "./version.json",
   "./manifest.json",
   "./icon.png",
-  "./css/style.css",
+  "./css/styles.css",
   "./js/app.js",
   "./js/media.js",
   "./js/storage.js"
