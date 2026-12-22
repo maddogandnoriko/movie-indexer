@@ -361,6 +361,11 @@ export function mergeMediaEntry(items, incoming) {
         if (nk && bytes > 0) {
           sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, bytes));
         }
+        
+        const incomingCodec = String(normalizedIncoming.codec || "").trim();
+        if (incomingCodec && !existingTv.codec) {
+          existingTv.codec = incomingCodec;
+        }
       }
       
       for (const p of existingPaths) {
