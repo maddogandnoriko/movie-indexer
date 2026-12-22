@@ -336,7 +336,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       }
       
       const codec =
-      colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim;
+        colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim() : "";
  
       const entry = {
         id: createId(),
