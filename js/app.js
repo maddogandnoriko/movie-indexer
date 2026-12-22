@@ -776,6 +776,7 @@ function handleEditSubmit(e) {
       item.resolution = resolution;
       item.sizeBytes = sizeBytes;
       item.path = path;
+      item.codec = codec;
       const currentPaths = Array.isArray(item.paths) ? item.paths : [];
       if (currentPaths.length <= 1) {
         item.paths = path ? [path] : [];
@@ -793,6 +794,7 @@ function handleEditSubmit(e) {
       resolution,
       sizeBytes,
       path,
+      codec,
       needsRename: false
     });
   }
