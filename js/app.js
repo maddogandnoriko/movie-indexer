@@ -113,7 +113,8 @@ function cacheDom() {
     "openHelpBtn",
     "swUpdateToast",
     "reloadSwBtn",
-    "dismissSwToastBtn"
+    "dismissSwToastBtn",
+    "editCodec"
   ];
 
   for (const id of ids) {
@@ -706,6 +707,7 @@ function toggleTvFields() {
 
 function openEditModal(existingItem = null) {
   if (existingItem) {
+    // edit mode
     dom.editModalTitle.textContent = "Edit Entry";
     dom.editId.value = existingItem.id;
     dom.editStatus.value = existingItem.status || state.activeTab;
@@ -717,7 +719,9 @@ function openEditModal(existingItem = null) {
     dom.editResolution.value = existingItem.resolution || "";
     dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
     dom.editPath.value = existingItem.path || "";
+    dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
   } else {
+    // add mode
     dom.editModalTitle.textContent =
       state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
     dom.editId.value = "";
@@ -730,6 +734,7 @@ function openEditModal(existingItem = null) {
     dom.editResolution.value = "";
     dom.editSize.value = "";
     dom.editPath.value = "";
+    dom.editCodec.value = "";
   }
 
   toggleTvFields();
@@ -757,7 +762,8 @@ function handleEditSubmit(e) {
 
   const resolution = dom.editResolution.value || detectResolution(title, path);
   const sizeBytes = parseSizeInput(dom.editSize.value);
-
+  const codec = dom.editCodec?.value || detectCodec(title, path);
+  
   if (id) {
     const item = state.items.find((it) => it.id === id);
     if (item) {
