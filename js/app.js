@@ -588,6 +588,18 @@ function render() {
     top.appendChild(badges);
     card.appendChild(top);
 
+    const formattedSize = formatFileSize(item.sizeBytes);
+    if (!state.settings.simpleView && formattedSize) {
+      const metaLine = document.createElement("div");
+      metaLine.className = "card-meta";
+      const fileCount = collectNormalizedPaths(item).length;
+      metaLine.textContent =
+        item.type === "tv" && fileCount > 1
+          ? `Size: ${formattedSize} (${fileCount} files)`
+          : `Size: ${formattedSize}`;
+      card.appendChild(metaLine);
+    }
+    
     const actions = document.createElement("div");
     actions.className = "card-actions";
     actions.addEventListener("click", (e) => e.stopPropagation());
@@ -599,9 +611,6 @@ function render() {
       gotItBtn.textContent = "Got It";
       gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
       actions.appendChild(gotItBtn);
-   
-        
-    
     }
 
     if (item.needsRename) {
