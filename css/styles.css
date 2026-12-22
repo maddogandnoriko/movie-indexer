@@ -801,6 +801,11 @@ html, body {
   padding: 0 0.15rem;
 }
 
+.card-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .loading-state {
   display: flex;
   align-items: center;
