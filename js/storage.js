@@ -251,7 +251,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("path") ||
       firstCells.includes("resolution") ||
       firstCells.includes("sizebytes") ||
-      firstCells.includes("filesizes")
+      firstCells.includes("filesizes") ||
+      firstCells.includes("codec")
     );
 
   let hasWishlist = false;
