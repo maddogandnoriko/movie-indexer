@@ -333,6 +333,10 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         } catch {
           fileSizes = {};
         }
+
+        const codec =
+        colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim;
+   
       }
 
       const entry = {
@@ -348,7 +352,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         needsRename,
         resolution,
         sizeBytes,
-        fileSizes
+        fileSizes,
+        codec
       };
 
       if (status === "wishlist") {
