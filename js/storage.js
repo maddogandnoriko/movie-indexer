@@ -66,6 +66,7 @@ export function loadLibraryState(createId = defaultMakeId) {
             fileSizes,
             resolution,
             sizeBytes,
+            codec: item.codec ? String(item.codec).trim() : "",
             needsRename: Boolean(item.needsRename)
           };
         });
@@ -151,7 +152,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "NeedsRename",
     "Resolution",
     "SizeBytes",
-    "FileSizes"
+    "FileSizes",
+    "Codec"
   ];
 
   const rows = [headers.join(",")];
@@ -169,7 +171,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.needsRename ? "Yes" : "No",
         item.resolution,
         item.sizeBytes,
-        JSON.stringify(item.fileSizes || {})
+        JSON.stringify(item.fileSizes || {}),
+        item.codec
       ]
         .map(csvEscape)
         .join(",")
