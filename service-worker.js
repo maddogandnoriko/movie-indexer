@@ -1,4 +1,4 @@
-const FALLBACK_VERSION1= "v1.4.10";
+const FALLBACK_VERSION1= "v1.4.12";
 const CACHE_PREFIX = "movie-indexer-";
 const ASSETS_TO_CACHE = [
   "./",
