@@ -67,6 +67,7 @@ function cacheDom() {
     "filterGaps",
     "filterDetailsState",
     "filterUpgrades",
+    "filterProbeFailed",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
@@ -266,6 +267,7 @@ function getDisplayedItems() {
     if (state.activeTab === "owned") {
       if (state.onlyNeedsRename && !it.needsRename) return false;
       if (state.onlyDuplicates && !info.isDuplicate) return false;
+      if (state.onlyProbeFailed && !it.probeFailed) return false;
       if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
       if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
     }
@@ -443,7 +445,7 @@ function render() {
   dom.undoDeleteBtn.classList.toggle("hidden", !state.lastDeleted);
   
   const activeCount = isOwned ? getActiveFilterCount() : 0;
-  
+
   if (dom.openFiltersBtn) {
     dom.openFiltersBtn.classList.toggle("hidden", !isOwned);
   }
@@ -1629,33 +1631,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
- let state = {
-   items: [],
-@@ -36,6 +37,7 @@
-   onlyNeedsRename: false,
-   onlyDuplicates: false,
-   onlyGaps: false,
-   onlyUpgrades: false,
-+  onlyProbeFailed: false,
-   lastDeleted: null,
-   settings: { ...DEFAULT_SETTINGS }
- };
-@@ -57,6 +59,7 @@
-     "filterNeedsRename",
-     "filterDuplicates",
-     "filterGaps",
-     "filterDetailsState",
-     "filterUpgrades",
-+    "filterProbeFailed",
-     "undoDeleteBtn",
-@@ -208,6 +211,7 @@
-     if (state.activeTab === "owned") {
-       if (state.onlyNeedsRename && !it.needsRename) return false;
-       if (state.onlyDuplicates && !info.isDuplicate) return false;
-+      if (state.onlyProbeFailed && !it.probeFailed) return false;
-       if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
-       if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
-     }
+
+
+
 @@ -318,6 +322,7 @@
    const activeCount = isOwned ? getActiveFilterCount() : 0;
    
