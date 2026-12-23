@@ -353,7 +353,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         resolution,
         sizeBytes,
         fileSizes,
-        codec
+        codec,
+        probeFailed: false
       };
 
       if (status === "wishlist") {
@@ -462,3 +463,12 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
   return { items, hasWishlist, hasOwned, stats };
 }
 
+
+@@ -267,7 +268,8 @@
+         resolution,
+         sizeBytes,
+         fileSizes,
+-        codec
++        codec,
++        probeFailed: false
+       };
