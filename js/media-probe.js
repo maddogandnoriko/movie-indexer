@@ -1,4 +1,4 @@
-import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.mjs";
+import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
 
 export function normalizeResolutionTier(width = 0, height = 0) {
   const w = Number(width) || 0;
