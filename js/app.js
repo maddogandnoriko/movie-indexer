@@ -981,6 +981,13 @@ function bindEvents() {
     });
   }
   
+  if (dom.filterProbeFailed) {
+    dom.filterProbeFailed.addEventListener("change", (e) => {
+      state.onlyProbeFailed = Boolean(e.target.checked);
+      render();
+    });
+  }
+
   if (dom.dismissScanStatusBtn) {
     dom.dismissScanStatusBtn.addEventListener("click", () => {
       if (scanStatusTimer) {
@@ -1085,6 +1092,7 @@ function clearFilters() {
   state.onlyDuplicates = false;
   state.onlyGaps = false;
   state.onlyUpgrades = false;
+  state.onlyProbeFailed = false;
   state.detailsFilter = "all";
 
   if (dom.searchInput) dom.searchInput.value = "";
@@ -1092,6 +1100,7 @@ function clearFilters() {
   if (dom.filterDuplicates) dom.filterDuplicates.checked = false;
   if (dom.filterGaps) dom.filterGaps.checked = false;
   if (dom.filterUpgrades) dom.filterUpgrades.checked = false;
+  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = false;
   if (dom.filterDetailsState) dom.filterDetailsState.value = "all";
 
   if (dom.typeFilterBar) {
@@ -1642,50 +1651,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
    
-   if (dom.openFiltersBtn) {
-@@ -403,6 +408,12 @@
-     if (item.needsRename) {
-       const renameBadge = document.createElement("span");
-       renameBadge.className = "badge badge-rename";
-       renameBadge.textContent = "Needs Rename";
-       badges.appendChild(renameBadge);
-     }
-+
-+    if (item.probeFailed) {
-+      const probeBadge = document.createElement("span");
-+      probeBadge.className = "badge badge-probe-fail";
-+      probeBadge.textContent = "Probe Incomplete";
-+      badges.appendChild(probeBadge);
-+    }
-@@ -687,6 +698,12 @@
-   if (dom.filterUpgrades) {
-     dom.filterUpgrades.addEventListener("change", (e) => {
-       state.onlyUpgrades = Boolean(e.target.checked);
-       render();
-     });
-   }
-+
-+  if (dom.filterProbeFailed) {
-+    dom.filterProbeFailed.addEventListener("change", (e) => {
-+      state.onlyProbeFailed = Boolean(e.target.checked);
-+      render();
-+    });
-+  }
-@@ -760,6 +777,7 @@
-   state.onlyNeedsRename = false;
-   state.onlyDuplicates = false;
-   state.onlyGaps = false;
-   state.onlyUpgrades = false;
-+  state.onlyProbeFailed = false;
-   state.detailsFilter = "all";
- 
-   if (dom.searchInput) dom.searchInput.value = "";
-   if (dom.filterNeedsRename) dom.filterNeedsRename.checked = false;
-   if (dom.filterDuplicates) dom.filterDuplicates.checked = false;
-   if (dom.filterGaps) dom.filterGaps.checked = false;
-   if (dom.filterUpgrades) dom.filterUpgrades.checked = false;
-+  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = false;
-   if (dom.filterDetailsState) dom.filterDetailsState.value = "all";
+   
 @@ -807,6 +825,10 @@
          const fileData = await handle.getFile();
          if (signal?.aborted) return stats;
