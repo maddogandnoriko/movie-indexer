@@ -1153,6 +1153,12 @@ async function walkDirectoryHandle(
         if (signal?.aborted) return stats;
 
         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
+        
+        const probe = await probeMediaFile(fileData, detectCodec(name, relPath));
+        if (probe.resolution) entry.resolution = probe.resolution;
+        entry.codec = probe.codec || detectCodec(name, relPath);
+        entry.probeFailed = probe.probeFailed;
+
         const key = normalizeTitleForKey(entry.title);
         const existed =
           entry.type === "tv" &&
