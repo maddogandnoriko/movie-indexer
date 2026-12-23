@@ -61,7 +61,6 @@ function cacheDom() {
     "searchInput",
     "scanFolderBtn",
     "fileInput",
-    "undoBar",
     "filterNeedsRename",
     "filterDuplicates",
     "filterGaps",
@@ -1156,7 +1155,7 @@ async function walkDirectoryHandle(
         
         const probe = await probeMediaFile(fileData);
         if (probe.resolution) entry.resolution = probe.resolution;
-        entry.codec = probe.codec;
+        entry.codec = probe.codec || detectCodec(name, relPath);
         entry.probeFailed = probe.probeFailed;
 
         const key = normalizeTitleForKey(entry.title);
