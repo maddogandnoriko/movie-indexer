@@ -1200,6 +1200,7 @@ function getActiveFilterCount() {
   if (state.onlyDuplicates) count += 1;
   if (state.onlyGaps) count += 1;
   if (state.onlyUpgrades) count += 1;
+  if (state.onlyProbeFailed) count += 1;
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
   return count;
 }
@@ -1252,6 +1253,11 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
+        const probe = await probeMediaFile(file, detectCodec(file.name, rel));
+        if (probe.resolution) parsed.resolution = probe.resolution;
+        parsed.codec = probe.codec || detectCodec(file.name, rel);
+        parsed.probeFailed = probe.probeFailed;
+
         const key = normalizeTitleForKey(parsed.title);
         const existed =
           parsed.type === "tv" &&
@@ -1541,6 +1547,7 @@ function collectCodecBadges(item) {
   if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
   if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
   if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
+  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
   dom.filterModal.classList.remove("hidden");
 }
@@ -1657,34 +1664,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
    
-   
-@@ -807,6 +825,10 @@
-         const fileData = await handle.getFile();
-         if (signal?.aborted) return stats;
- 
-         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
-+        const probe = await probeMediaFile(fileData, detectCodec(name, relPath));
-+        if (probe.resolution) entry.resolution = probe.resolution;
-+        entry.codec = probe.codec || detectCodec(name, relPath);
-+        entry.probeFailed = probe.probeFailed;
-         const key = normalizeTitleForKey(entry.title);
-@@ -844,6 +858,7 @@
-   if (state.onlyNeedsRename) count += 1;
-   if (state.onlyDuplicates) count += 1;
-   if (state.onlyGaps) count += 1;
-   if (state.onlyUpgrades) count += 1;
-+  if (state.onlyProbeFailed) count += 1;
-   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
-   return count;
- }
-@@ -895,6 +910,9 @@
-       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
-         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-+        const probe = await probeMediaFile(file, detectCodec(file.name, rel));
-+        if (probe.resolution) parsed.resolution = probe.resolution;
-+        parsed.codec = probe.codec || detectCodec(file.name, rel);
-+        parsed.probeFailed = probe.probeFailed;
-         const key = normalizeTitleForKey(parsed.title);
+
+
+
 @@ -1122,6 +1140,7 @@
    if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
    if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
