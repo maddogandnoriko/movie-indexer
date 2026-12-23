@@ -11,7 +11,8 @@ const ASSETS_TO_CACHE = [
   "./css/styles.css",
   "./js/app.js",
   "./js/media.js",
-  "./js/storage.js"
+  "./js/storage.js",
+  "./js/vendor/mediabunny.mjs"
 ];
 
 async function getAppVersion() {
