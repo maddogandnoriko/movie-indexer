@@ -1,4 +1,4 @@
-// Lightweight slice-based container probe + <video> dimension fallback
+// Strict no-guess container probe + <video> dimension fallback
 
 function readAscii(view, start, length) {
   let out = "";
@@ -13,24 +13,18 @@ function readAscii(view, start, length) {
 export function normalizeResolutionTier(width = 0, height = 0) {
   const w = Number(width) || 0;
   const h = Number(height) || 0;
+  if (w <= 0 || h <= 0 || w > 7680 || h > 4320) return "";
   if (w >= 3840 || h >= 2160) return "4K";
   if (h >= 720 || w >= 1280) return "HD";
-  if (w > 0 || h > 0) return "SD";
-  return "";
+  return "SD";
 }
 
 export function normalizeCodecName(raw = "") {
   const s = String(raw || "").trim().toLowerCase();
   if (!s) return "";
-  if (s.includes("hevc") || s.includes("hvc1") || s.includes("hev1") || s.includes("h265") || s.includes("x265")) {
-    return "HEVC";
-  }
-  if (s.includes("av01") || s.includes("av1")) {
-    return "AV1";
-  }
-  if (s.includes("avc") || s.includes("h264") || s.includes("x264")) {
-    return "x264";
-  }
+  if (s === "hevc" || s === "hvc1" || s === "hev1" || s.includes("v_mpegh/iso/hevc")) return "HEVC";
+  if (s === "av1" || s === "av01" || s.includes("v_av1")) return "AV1";
+  if (s === "x264" || s === "avc1" || s === "avc3" || s.includes("v_mpeg4/iso/avc")) return "x264";
   return "";
 }
 
@@ -51,9 +45,7 @@ async function probeMp4Slice(file) {
 
       if (size === 1) {
         if (offset + 16 > end) break;
-        const hi = view.getUint32(offset + 8);
-        const lo = view.getUint32(offset + 12);
-        size = hi * 2 ** 32 + lo;
+        size = view.getUint32(offset + 8) * 2 ** 32 + view.getUint32(offset + 12);
         headerSize = 16;
       } else if (size === 0) {
         size = end - offset;
@@ -69,11 +61,11 @@ async function probeMp4Slice(file) {
 
       if (
         (type === "avc1" || type === "avc3" || type === "hvc1" || type === "hev1" || type === "av01") &&
-        bodyStart + 32 <= bodyEnd
+        bodyStart + 28 <= bodyEnd
       ) {
         const w = view.getUint16(bodyStart + 24);
         const h = view.getUint16(bodyStart + 26);
-        if (w > 0 && h > 0) {
+        if (w > 0 && h > 0 && w <= 7680 && h <= 4320) {
           width = w;
           height = h;
         }
@@ -92,66 +84,13 @@ async function probeMp4Slice(file) {
   return { width, height, codec };
 }
 
-function readEbmlVint(view, offset, end) {
-  if (offset >= end) return null;
-  const first = view.getUint8(offset);
-  if (first === 0) return null;
-  let len = 1;
-  let mask = 0x80;
-  while (len <= 8 && (first & mask) === 0) {
-    len++;
-    mask >>= 1;
-  }
-  if (offset + len > end) return null;
-  let val = first & (mask - 1);
-  for (let i = 1; i < len; i++) {
-    val = val * 256 + view.getUint8(offset + i);
-  }
-  return { value: val, length: len };
-}
-
-function readEbmlUint(view, start, len) {
-  let val = 0;
-  for (let i = 0; i < len; i++) {
-    val = val * 256 + view.getUint8(start + i);
-  }
-  return val;
-}
-
-async function probeMkvSlice(file) {
+async function probeMkvCodecOnly(file) {
   const headBytes = Math.min(file.size, 2 * 1024 * 1024);
   const text = await file.slice(0, headBytes).text();
-  let codec = "";
-  if (text.includes("V_MPEGH/ISO/HEVC")) codec = "HEVC";
-  else if (text.includes("V_AV1")) codec = "AV1";
-  else if (text.includes("V_MPEG4/ISO/AVC")) codec = "x264";
-
-  const buf = await file.slice(0, headBytes).arrayBuffer();
-  const view = new DataView(buf);
-  let width = 0;
-  let height = 0;
-
-  // EBML element IDs for PixelWidth (0xB0) and PixelHeight (0xBA)
-  for (let i = 0; i + 3 < view.byteLength; i++) {
-    const b0 = view.getUint8(i);
-    const b1 = view.getUint8(i + 1);
-    if (b0 === 0x42 && b1 === 0x82) continue;
-    if (b0 === 0xDF && b1 === 0xB0) {
-      const sz = readEbmlVint(view, i + 2, view.byteLength);
-      if (sz && sz.value > 0 && sz.value <= 4 && i + 2 + sz.length + sz.value <= view.byteLength) {
-        width = readEbmlUint(view, i + 2 + sz.length, sz.value);
-      }
-    }
-    if (b0 === 0xDF && b1 === 0xBA) {
-      const sz = readEbmlVint(view, i + 2, view.byteLength);
-      if (sz && sz.value > 0 && sz.value <= 4 && i + 2 + sz.length + sz.value <= view.byteLength) {
-        height = readEbmlUint(view, i + 2 + sz.length, sz.value);
-      }
-    }
-    if (width > 0 && height > 0) break;
-  }
-
-  return { width, height, codec };
+  if (text.includes("V_MPEGH/ISO/HEVC")) return "HEVC";
+  if (text.includes("V_AV1")) return "AV1";
+  if (text.includes("V_MPEG4/ISO/AVC")) return "x264";
+  return "";
 }
 
 function probeVideoElementDimensions(file, timeoutMs = 2500) {
@@ -180,10 +119,9 @@ function probeVideoElementDimensions(file, timeoutMs = 2500) {
   });
 }
 
-export async function probeMediaFile(file, fallbackCodec = "") {
+export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
-    const codec = normalizeCodecName(fallbackCodec);
-    return { width: 0, height: 0, resolution: "", codec, probeFailed: !codec };
+    return { width: 0, height: 0, resolution: "", codec: "", probeFailed: true, reason: "no-file" };
   }
 
   const ext = (file.name.split(".").pop() || "").toLowerCase();
@@ -198,24 +136,30 @@ export async function probeMediaFile(file, fallbackCodec = "") {
       height = mp4.height;
       rawCodec = mp4.codec;
     } else if (ext === "mkv" || ext === "webm") {
-      const mkv = await probeMkvSlice(file);
-      width = mkv.width;
-      height = mkv.height;
-      rawCodec = mkv.codec;
+      rawCodec = await probeMkvCodecOnly(file);
     }
   } catch {
-    // Fall through to video element fallback
+    // Leave fields empty rather than guessing
   }
 
-  if ((!width || !height) && typeof document !== "undefined") {
+  if ((!width || !height) && typeof document !== "undefined" && ext !== "mkv") {
     const dim = await probeVideoElementDimensions(file);
-    width = width || dim.width;
-    height = height || dim.height;
+    width = dim.width;
+    height = dim.height;
   }
 
   const resolution = normalizeResolutionTier(width, height);
-  const codec = normalizeCodecName(rawCodec) || normalizeCodecName(fallbackCodec);
-  const probeFailed = !resolution || !codec;
+  const codec = normalizeCodecName(rawCodec);
+  const reasons = [];
+  if (!resolution) reasons.push("no-resolution");
+  if (!codec) reasons.push("no-codec");
 
-  return { width, height, resolution, codec, probeFailed };
+  return {
+    width,
+    height,
+    resolution,
+    codec,
+    probeFailed: reasons.length > 0,
+    reason: reasons.join("+") || "ok"
+  };
 }
