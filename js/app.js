@@ -1655,22 +1655,3 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-
-
-
-
-
-
-
-
-   
-
-
-
-@@ -1122,6 +1140,7 @@
-   if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
-   if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
-   if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
-   if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
-+  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
-   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
