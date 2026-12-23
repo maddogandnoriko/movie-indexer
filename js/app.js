@@ -1154,9 +1154,9 @@ async function walkDirectoryHandle(
 
         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
         
-        const probe = await probeMediaFile(fileData, detectCodec(name, relPath));
+        const probe = await probeMediaFile(fileData);
         if (probe.resolution) entry.resolution = probe.resolution;
-        entry.codec = probe.codec || detectCodec(name, relPath);
+        entry.codec = probe.codec;
         entry.probeFailed = probe.probeFailed;
 
         const key = normalizeTitleForKey(entry.title);
@@ -1253,7 +1253,7 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-        const probe = await probeMediaFile(file, detectCodec(file.name, rel));
+        const probe = await probeMediaFile(file, detectCodec(file);
         if (probe.resolution) parsed.resolution = probe.resolution;
         parsed.codec = probe.codec || detectCodec(file.name, rel);
         parsed.probeFailed = probe.probeFailed;
