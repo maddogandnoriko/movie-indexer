@@ -432,10 +432,10 @@ export function mergeMediaEntry(items, incoming) {
       }
 
       if (existingTv.probeFailed === undefined) {
-+        existingTv.probeFailed = normalizedIncoming.probeFailed;
-+      } else if (!normalizedIncoming.probeFailed && !(existingTv.resolution && existingTv.codec)) {
-+        existingTv.probeFailed = false;
-+      }
+        existingTv.probeFailed = normalizedIncoming.probeFailed;
+      } else if (!normalizedIncoming.probeFailed && !(existingTv.resolution && existingTv.codec)) {
+        existingTv.probeFailed = false;
+      }
       
       return existingTv;
     }
@@ -659,17 +659,3 @@ export function detectCodec(title = "", path = "") {
 
 
 
-
-   if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
-@@ -334,6 +335,9 @@
-       if (normalizedIncoming.needsRename) {
-         existingTv.needsRename = true;
-       }
-+      if (existingTv.probeFailed === undefined) {
-+        existingTv.probeFailed = normalizedIncoming.probeFailed;
-+      } else if (!normalizedIncoming.probeFailed && !(existingTv.resolution && existingTv.codec)) {
-+        existingTv.probeFailed = false;
-+      }
- 
-       return existingTv;
-     }
