@@ -67,7 +67,8 @@ export function loadLibraryState(createId = defaultMakeId) {
             resolution,
             sizeBytes,
             codec: item.codec ? String(item.codec).trim() : "",
-            needsRename: Boolean(item.needsRename)
+            needsRename: Boolean(item.needsRename),
+            probeFailed: Boolean(item.probeFailed)
           };
         });
       }
@@ -462,3 +463,27 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 }
 
 
+
+
+
+
+--- a/storage.js
++++ b/storage.js
+@@ -62,7 +62,8 @@
+             resolution,
+             sizeBytes,
+             codec: item.codec ? String(item.codec).trim() : "",
+-            needsRename: Boolean(item.needsRename)
++            needsRename: Boolean(item.needsRename),
++            probeFailed: Boolean(item.probeFailed)
+           };
+         });
+       }
+@@ -267,7 +268,8 @@
+         resolution,
+         sizeBytes,
+         fileSizes,
+-        codec
++        codec,
++        probeFailed: false
+       };
