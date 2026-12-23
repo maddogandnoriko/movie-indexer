@@ -1,6 +1,6 @@
 import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
 
-export function normalizeResolutionTier(width = 0, height = 0) {
+function normalizeResolutionTier(width = 0, height = 0) {
   const w = Number(width) || 0;
   const h = Number(height) || 0;
   if (w <= 0 || h <= 0 || w > 7680 || h > 4320) return "";
@@ -9,7 +9,7 @@ export function normalizeResolutionTier(width = 0, height = 0) {
   return "SD";
 }
 
-export function normalizeCodecName(raw = "") {
+function normalizeCodecName(raw = "") {
   const s = String(raw || "").trim().toLowerCase();
   if (!s) return "";
   if (s === "hevc" || s === "h265" || s === "x265") return "HEVC";
@@ -20,7 +20,7 @@ export function normalizeCodecName(raw = "") {
 
 export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
-    return { width: 0, height: 0, resolution: "", codec: "", probeFailed: true, reason: "no-file" };
+    return { resolution: "", codec: "", probeFailed: true };
   }
 
   let input = null;
@@ -32,7 +32,7 @@ export async function probeMediaFile(file) {
 
     const videoTrack = await input.getPrimaryVideoTrack();
     if (!videoTrack) {
-      return { width: 0, height: 0, resolution: "", codec: "", probeFailed: true, reason: "no-video-track" };
+      return { resolution: "", codec: "", probeFailed: true };
     }
 
     const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
@@ -40,27 +40,13 @@ export async function probeMediaFile(file) {
     const resolution = normalizeResolutionTier(width, height);
     const codec = normalizeCodecName(videoTrack.codec || "");
 
-    const reasons = [];
-    if (!resolution) reasons.push("no-resolution");
-    if (!codec) reasons.push("no-codec");
-
     return {
-      width,
-      height,
       resolution,
       codec,
-      probeFailed: reasons.length > 0,
-      reason: reasons.join("+") || "ok"
+      probeFailed: !resolution || !codec
     };
-  } catch (err) {
-    return {
-      width: 0,
-      height: 0,
-      resolution: "",
-      codec: "",
-      probeFailed: true,
-      reason: err?.name || "parse-error"
-    };
+  } catch {
+    return { resolution: "", codec: "", probeFailed: true };
   } finally {
     if (input && typeof input.dispose === "function") {
       input.dispose();
