@@ -31,6 +31,8 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
+import { probeMediaFile } from "./media-probe.js";
+
 let state = {
   items: [],
   activeTab: "owned", // "owned" | "wishlist"
@@ -41,6 +43,7 @@ let state = {
   onlyDuplicates: false,
   onlyGaps: false,
   onlyUpgrades: false,
+  onlyProbeFailed: false,
   lastDeleted: null,
   settings: { ...DEFAULT_SETTINGS }
 };
@@ -1622,3 +1625,115 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+
+
+
+
+ let state = {
+   items: [],
+@@ -36,6 +37,7 @@
+   onlyNeedsRename: false,
+   onlyDuplicates: false,
+   onlyGaps: false,
+   onlyUpgrades: false,
++  onlyProbeFailed: false,
+   lastDeleted: null,
+   settings: { ...DEFAULT_SETTINGS }
+ };
+@@ -57,6 +59,7 @@
+     "filterNeedsRename",
+     "filterDuplicates",
+     "filterGaps",
+     "filterDetailsState",
+     "filterUpgrades",
++    "filterProbeFailed",
+     "undoDeleteBtn",
+@@ -208,6 +211,7 @@
+     if (state.activeTab === "owned") {
+       if (state.onlyNeedsRename && !it.needsRename) return false;
+       if (state.onlyDuplicates && !info.isDuplicate) return false;
++      if (state.onlyProbeFailed && !it.probeFailed) return false;
+       if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
+       if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
+     }
+@@ -318,6 +322,7 @@
+   const activeCount = isOwned ? getActiveFilterCount() : 0;
+   
+   if (dom.openFiltersBtn) {
+@@ -403,6 +408,12 @@
+     if (item.needsRename) {
+       const renameBadge = document.createElement("span");
+       renameBadge.className = "badge badge-rename";
+       renameBadge.textContent = "Needs Rename";
+       badges.appendChild(renameBadge);
+     }
++
++    if (item.probeFailed) {
++      const probeBadge = document.createElement("span");
++      probeBadge.className = "badge badge-probe-fail";
++      probeBadge.textContent = "Probe Incomplete";
++      badges.appendChild(probeBadge);
++    }
+@@ -687,6 +698,12 @@
+   if (dom.filterUpgrades) {
+     dom.filterUpgrades.addEventListener("change", (e) => {
+       state.onlyUpgrades = Boolean(e.target.checked);
+       render();
+     });
+   }
++
++  if (dom.filterProbeFailed) {
++    dom.filterProbeFailed.addEventListener("change", (e) => {
++      state.onlyProbeFailed = Boolean(e.target.checked);
++      render();
++    });
++  }
+@@ -760,6 +777,7 @@
+   state.onlyNeedsRename = false;
+   state.onlyDuplicates = false;
+   state.onlyGaps = false;
+   state.onlyUpgrades = false;
++  state.onlyProbeFailed = false;
+   state.detailsFilter = "all";
+ 
+   if (dom.searchInput) dom.searchInput.value = "";
+   if (dom.filterNeedsRename) dom.filterNeedsRename.checked = false;
+   if (dom.filterDuplicates) dom.filterDuplicates.checked = false;
+   if (dom.filterGaps) dom.filterGaps.checked = false;
+   if (dom.filterUpgrades) dom.filterUpgrades.checked = false;
++  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = false;
+   if (dom.filterDetailsState) dom.filterDetailsState.value = "all";
+@@ -807,6 +825,10 @@
+         const fileData = await handle.getFile();
+         if (signal?.aborted) return stats;
+ 
+         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
++        const probe = await probeMediaFile(fileData, detectCodec(name, relPath));
++        if (probe.resolution) entry.resolution = probe.resolution;
++        entry.codec = probe.codec || detectCodec(name, relPath);
++        entry.probeFailed = probe.probeFailed;
+         const key = normalizeTitleForKey(entry.title);
+@@ -844,6 +858,7 @@
+   if (state.onlyNeedsRename) count += 1;
+   if (state.onlyDuplicates) count += 1;
+   if (state.onlyGaps) count += 1;
+   if (state.onlyUpgrades) count += 1;
++  if (state.onlyProbeFailed) count += 1;
+   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
+   return count;
+ }
+@@ -895,6 +910,9 @@
+       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
+         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
++        const probe = await probeMediaFile(file, detectCodec(file.name, rel));
++        if (probe.resolution) parsed.resolution = probe.resolution;
++        parsed.codec = probe.codec || detectCodec(file.name, rel);
++        parsed.probeFailed = probe.probeFailed;
+         const key = normalizeTitleForKey(parsed.title);
+@@ -1122,6 +1140,7 @@
+   if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
+   if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
+   if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
+   if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
++  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
+   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
