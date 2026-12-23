@@ -530,6 +530,14 @@ function render() {
       badges.appendChild(renameBadge);
     }
 
+    
+    if (item.probeFailed) {
+      const probeBadge = document.createElement("span");
+      probeBadge.className = "badge badge-probe-fail";
+      probeBadge.textContent = "Probe Incomplete";
+      badges.appendChild(probeBadge);
+    }
+
     if (item.isDuplicate) {
       const dupBadge = document.createElement("span");
       dupBadge.className = "badge badge-dup";
@@ -1633,9 +1641,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-
-@@ -318,6 +322,7 @@
-   const activeCount = isOwned ? getActiveFilterCount() : 0;
    
    if (dom.openFiltersBtn) {
 @@ -403,6 +408,12 @@
