@@ -320,7 +320,8 @@ export function mergeMediaEntry(items, incoming) {
     ...incoming,
     paths: Array.from(new Set(incomingPaths)),
     path: incoming.path || incomingPaths[0] || "",
-    sizeBytes: Math.max(0, Number(incoming.sizeBytes) || 0)
+    sizeBytes: Math.max(0, Number(incoming.sizeBytes) || 0),
+    probeFailed: Boolean(incoming.probeFailed)
   };
 
   if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
@@ -430,6 +431,12 @@ export function mergeMediaEntry(items, incoming) {
         existingTv.needsRename = true;
       }
 
+      if (existingTv.probeFailed === undefined) {
++        existingTv.probeFailed = normalizedIncoming.probeFailed;
++      } else if (!normalizedIncoming.probeFailed && !(existingTv.resolution && existingTv.codec)) {
++        existingTv.probeFailed = false;
++      }
+      
       return existingTv;
     }
   }
@@ -649,3 +656,20 @@ export function detectCodec(title = "", path = "") {
   if (/\b(?:h\.?264|x264|avc)\b/i.test(combined)) return "x264";
   return "";
 }
+
+
+
+
+   if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
+@@ -334,6 +335,9 @@
+       if (normalizedIncoming.needsRename) {
+         existingTv.needsRename = true;
+       }
++      if (existingTv.probeFailed === undefined) {
++        existingTv.probeFailed = normalizedIncoming.probeFailed;
++      } else if (!normalizedIncoming.probeFailed && !(existingTv.resolution && existingTv.codec)) {
++        existingTv.probeFailed = false;
++      }
+ 
+       return existingTv;
+     }
