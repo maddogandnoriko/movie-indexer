@@ -1253,7 +1253,7 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         if (result.hasOwned) sawOwned = true;
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-        const probe = await probeMediaFile(file, detectCodec(file);
+        const probe = await probeMediaFile(file);
         if (probe.resolution) parsed.resolution = probe.resolution;
         parsed.codec = probe.codec || detectCodec(file.name, rel);
         parsed.probeFailed = probe.probeFailed;
