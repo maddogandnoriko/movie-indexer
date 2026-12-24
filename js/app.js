@@ -550,13 +550,6 @@ function render() {
       badges.appendChild(probeBadge);
     }
 
-
-
-
-
-
-    
-
     if (item.isDuplicate) {
       const dupBadge = document.createElement("span");
       dupBadge.className = "badge badge-dup";
