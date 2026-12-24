@@ -67,6 +67,13 @@ export function loadLibraryState(createId = defaultMakeId) {
             resolution,
             sizeBytes,
             codec: item.codec ? String(item.codec).trim() : "",
+            audio: item.audio ? String(item.audio).trim() : "",
+            audios: Array.isArray(item.audios)
+              ? Array.from(new Set(item.audios.filter(Boolean)))
+              : item.audio
+                ? [String(item.audio).trim()]
+                : [],
+            hasSubtitles: Boolean(item.hasSubtitles),
             needsRename: Boolean(item.needsRename),
             probeFailed: Boolean(item.probeFailed),
             probeStatus: item.probeStatus
