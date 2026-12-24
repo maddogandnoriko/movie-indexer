@@ -357,7 +357,11 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       
       const codec =
         colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim() : "";
- 
+
+colIndex.audio
+  colIndex.subtitles (yes/true/1)
+
+      
       const entry = {
         id: createId(),
         status,
@@ -374,19 +378,9 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         fileSizes,
         codec,
         probeFailed: false,
-
-
-
-
-
-        colIndex.audio and colIndex.subtitles (yes/true/1), and set audio, audios, and hasSubtitles
-
-
-      
-
-
-
-        
+        audio, 
+        audios,
+        hasSubtitles
       };
 
       if (status === "wishlist") {
