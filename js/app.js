@@ -45,7 +45,8 @@ let state = {
   onlyUpgrades: false,
   onlyProbeFailed: false,
   lastDeleted: null,
-  settings: { ...DEFAULT_SETTINGS }
+  settings: { ...DEFAULT_SETTINGS },
+  probeStatusFilter: "all"
 };
 
 const dom = {};
