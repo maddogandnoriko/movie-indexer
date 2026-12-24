@@ -1366,9 +1366,22 @@ async function handleScanFolder() {
   setScanningUi(true);
 
   try {
+    let dirHandle = null;
+
     if (typeof window.showDirectoryPicker === "function") {
       try {
-        const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+        dirHandle = await window.showDirectoryPicker({ mode: "read" });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          setScanStatus("Folder scan canceled.", "active", 2500);
+          return;
+        }
+        console.warn("Directory picker failed, falling back to folder input:", err);
+      }
+    }
+
+    if (dirHandle) {
+      try {
         setScanStatus(`Scanning "${dirHandle.name}"...`, "active");
         await walkDirectoryHandle(dirHandle, dirHandle.name, stats, signal);
 
@@ -1389,17 +1402,25 @@ async function handleScanFolder() {
             6000
           );
         }
-        return;
       } catch (err) {
-        if (err && err.name === "AbortError") {
+        if (signal.aborted || (err && err.name === "AbortError")) {
           setScanStatus("Folder scan canceled.", "active", 2500);
           return;
         }
-        console.warn("Directory picker failed, falling back to folder input:", err);
+        console.error("Directory walk failed:", err);
+        state.activeTab = "owned";
+        saveLibraryState(state.items, state.settings);
+        render();
+        setScanStatus(
+          `Scan stopped with error (${err?.name || "walk-error"}). Partial results saved.`,
+          "error",
+          7000
+        );
       }
+      return;
     }
 
-const fallbackInput = document.createElement("input");
+    const fallbackInput = document.createElement("input");
     fallbackInput.type = "file";
     fallbackInput.webkitdirectory = true;
     fallbackInput.multiple = true;
