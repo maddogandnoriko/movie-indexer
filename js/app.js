@@ -285,7 +285,8 @@ function getDisplayedItems() {
         const key = `tv:${normalizeTitleForKey(it.title)}`;
         const initialRes = it.resolution ? [it.resolution] : [];
         const initialCodecs = collectCodecBadges(it);
-
+        const initialAudios = collectAudioBadges(it);
+        
         if (!groupedMap.has(key)) {
           const itemSizes = mergeFileSizeMaps(it.fileSizes, null, it.path, it.sizeBytes);
           const computedSize =
@@ -300,7 +301,9 @@ function getDisplayedItems() {
             paths: collectNormalizedPaths(it),
             sizeBytes: computedSize,
             resolutions: [...initialRes],
-            codecs: [...initialCodecs]
+            codecs: [...initialCodecs],
+            audios: [...initialAudios],
+            hasSubtitles: Boolean(it.hasSubtitles),
           });
         } else {
           const g = groupedMap.get(key);
@@ -338,6 +341,9 @@ function getDisplayedItems() {
 
           const cSet = new Set([...(g.codecs || []), ...initialCodecs]);
           g.codecs = Array.from(cSet);
+
+          g.audios = Array.from(new Set([...(g.audios || []), ...initialAudios]));
+          if (it.hasSubtitles) g.hasSubtitles = true;
         }
       } else {
         nonGrouped.push(it);
@@ -1696,6 +1702,13 @@ function setLibraryLoading(isLoading, message = "Loading library…") {
 function getEffectiveProbeStatus(item) {
   if (item?.probeStatus) return String(item.probeStatus).trim().toLowerCase();
   return item?.probeFailed ? "incomplete" : "";
+}
+
+function collectAudioBadges(item) {
+  const list = [];
+  if (Array.isArray(item?.audios)) list.push(...item.audios);
+  if (item?.audio) list.push(item.audio);
+  return Array.from(new Set(list.filter(Boolean)));
 }
 
 document.addEventListener("DOMContentLoaded", () => {
