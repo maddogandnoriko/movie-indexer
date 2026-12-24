@@ -1178,6 +1178,8 @@ async function walkDirectoryHandle(
           entry.probeFailed = probe.probeFailed;
           entry.probeStatus = probe.probeStatus;
           entry.probeReason = probe.probeReason;
+          entry.audio = probe.audio || entry.audio || "";
+entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
         } catch (err) {
           if (signal?.aborted) return stats;
           console.warn(`Skipped unreadable file during scan (${relPath}):`, err);
