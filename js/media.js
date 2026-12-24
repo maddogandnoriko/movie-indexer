@@ -322,7 +322,9 @@ export function mergeMediaEntry(items, incoming) {
     paths: Array.from(new Set(incomingPaths)),
     path: incoming.path || incomingPaths[0] || "",
     sizeBytes: Math.max(0, Number(incoming.sizeBytes) || 0),
-    probeFailed: Boolean(incoming.probeFailed)
+    probeFailed: Boolean(incoming.probeFailed),
+    probeStatus: incoming.probeStatus || (incoming.probeFailed ? "incomplete" : ""),
+    probeReason: incoming.probeReason || ""
   };
 
   if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
@@ -765,3 +767,11 @@ export async function probeMediaFile(file) {
     }
   }
 }
+
+
+
+
+
+
+
+
