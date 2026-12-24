@@ -244,7 +244,16 @@
           <input id="filterProbeFailed" type="checkbox" />
           <span>Probe Incomplete</span>
         </label>
-        
+        <label class="field-row">
+          <span>Probe Status</span>
+          <select id="filterProbeStatus">
+            <option value="all">All</option>
+            <option value="any-failed">Any Probe Issue</option>
+            <option value="broken">Broken File only</option>
+            <option value="unprobed">Unprobed only</option>
+            <option value="incomplete">Probe Incomplete only</option>
+          </select>
+        </label>
         <label class="field-row">
           <span>Details State</span>
           <select id="filterDetailsState">
