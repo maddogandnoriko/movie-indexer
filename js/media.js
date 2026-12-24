@@ -792,28 +792,3 @@ export async function probeMediaFile(file) {
 
 
 
-
-
-const rankProbeStatus = (status = "") => {
-  if (status === "broken") return 3;
-  if (status === "unprobed") return 2;
-  if (status === "incomplete") return 1;
-  return 0;
-};
-
-const incomingStatus = normalizedIncoming.probeFailed
-  ? normalizedIncoming.probeStatus || "incomplete"
-  : "";
-const existingStatus = existingTv.probeFailed
-  ? existingTv.probeStatus || "incomplete"
-  : "";
-
-if (rankProbeStatus(incomingStatus) > rankProbeStatus(existingStatus)) {
-  existingTv.probeStatus = incomingStatus;
-  existingTv.probeReason = normalizedIncoming.probeReason || existingTv.probeReason || "";
-  existingTv.probeFailed = true;
-} else if (!existingTv.probeFailed && normalizedIncoming.probeFailed) {
-  existingTv.probeFailed = true;
-  existingTv.probeStatus = incomingStatus;
-  existingTv.probeReason = normalizedIncoming.probeReason || "";
-}
