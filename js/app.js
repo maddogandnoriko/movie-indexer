@@ -273,13 +273,6 @@ function getDisplayedItems() {
       if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
     }
 
-
-
-
-
-
-  
-
     return true;
   });
 
