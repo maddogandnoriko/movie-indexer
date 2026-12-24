@@ -851,3 +851,14 @@ html, body {
   border: 1px solid rgba(245, 158, 11, 0.45);
 }
 
+.badge-audio {
+  background: rgba(20, 184, 166, 0.16);
+  color: #5eead4;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+}
+
+.badge-sub {
+  background: rgba(234, 179, 8, 0.16);
+  color: #fde047;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
