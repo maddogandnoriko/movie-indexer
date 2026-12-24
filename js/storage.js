@@ -68,7 +68,14 @@ export function loadLibraryState(createId = defaultMakeId) {
             sizeBytes,
             codec: item.codec ? String(item.codec).trim() : "",
             needsRename: Boolean(item.needsRename),
-            probeFailed: Boolean(item.probeFailed)
+            probeFailed: Boolean(item.probeFailed),
+            probeStatus: item.probeStatus
+              ? String(item.probeStatus).trim()
+              : item.probeFailed
+                ? "incomplete"
+                : "",
+            probeReason: item.probeReason ? String(item.probeReason).trim() : ""
+
           };
         });
       }
@@ -462,6 +469,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
   return { items, hasWishlist, hasOwned, stats };
 }
+
+
 
 
 
