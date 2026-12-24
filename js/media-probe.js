@@ -1,6 +1,6 @@
 import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
 
-function normalizeResolutionTier(width = 0, height = 0) {
+export function normalizeResolutionTier(width = 0, height = 0) {
   const w = Number(width) || 0;
   const h = Number(height) || 0;
   if (w <= 0 || h <= 0 || w > 7680 || h > 4320) return "";
@@ -9,7 +9,7 @@ function normalizeResolutionTier(width = 0, height = 0) {
   return "SD";
 }
 
-function normalizeCodecName(raw = "") {
+export function normalizeCodecName(raw = "") {
   const s = String(raw || "").trim().toLowerCase();
   if (!s) return "";
   if (s === "hevc" || s === "h265" || s === "x265") return "HEVC";
