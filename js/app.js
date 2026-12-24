@@ -1284,6 +1284,8 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         if (probe.resolution) parsed.resolution = probe.resolution;
         parsed.codec = probe.codec || detectCodec(file.name, rel);
         parsed.probeFailed = probe.probeFailed;
+        parsed.probeStatus = probe.probeStatus; 
+        parsed.probeReason = probe.probeReason;
 
         const key = normalizeTitleForKey(parsed.title);
         const existed =
