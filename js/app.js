@@ -1689,6 +1689,11 @@ function setLibraryLoading(isLoading, message = "Loading library…") {
   `;
 }
 
+function getEffectiveProbeStatus(item) {
+  if (item?.probeStatus) return String(item.probeStatus).trim().toLowerCase();
+  return item?.probeFailed ? "incomplete" : "";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
