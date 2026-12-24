@@ -18,11 +18,54 @@ function normalizeCodecName(raw = "") {
   return s.toUpperCase();
 }
 
+function formatAudioBadge(track) {
+  if (!track) return "";
+  const rawCodec = String(track.codec || "").trim().toLowerCase();
+  if (!rawCodec) return "";
+
+  let codec = rawCodec.toUpperCase();
+  if (rawCodec.includes("eac3") || rawCodec === "ec-3") codec = "EAC3";
+  else if (rawCodec.includes("ac3") || rawCodec === "a_ac3") codec = "AC3";
+  else if (rawCodec.includes("dts")) codec = "DTS";
+  else if (rawCodec.includes("truehd")) codec = "TrueHD";
+  else if (rawCodec.includes("aac")) codec = "AAC";
+  else if (rawCodec.includes("opus")) codec = "Opus";
+  else if (rawCodec.includes("flac")) codec = "FLAC";
+
+  const channels = Number(track.numberOfChannels || track.channels || 0);
+  if (channels === 6) return `${codec} 5.1`;
+  if (channels === 8) return `${codec} 7.1`;
+  return codec;
+}
+
+async function detectEmbeddedSubtitles(input) {
+  try {
+    if (typeof input.getSubtitleTracks === "function") {
+      const subs = await input.getSubtitleTracks();
+      return Array.isArray(subs) && subs.length > 0;
+    }
+    if (typeof input.getTracks === "function") {
+      const tracks = await input.getTracks();
+      if (Array.isArray(tracks)) {
+        return tracks.some((t) => {
+          const kind = String(t?.type || t?.kind || "").toLowerCase();
+          return kind === "subtitle" || kind === "subtitles" || kind === "text";
+        });
+      }
+    }
+  } catch {
+    // Ignore optional subtitle inspection errors; video/audio probe still succeeds
+  }
+  return false;
+}
+
 export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
     return {
       resolution: "",
       codec: "",
+      audio: "",
+      hasSubtitles: false,
       probeFailed: true,
       probeStatus: "unprobed",
       probeReason: "no-file"
@@ -44,12 +87,20 @@ export async function probeMediaFile(file) {
       source
     });
 
-    const videoTrack = await input.getPrimaryVideoTrack();
+    const [videoTrack, audioTrack, hasSubtitles] = await Promise.all([
+      input.getPrimaryVideoTrack(),
+      typeof input.getPrimaryAudioTrack === "function"
+        ? input.getPrimaryAudioTrack().catch(() => null)
+        : Promise.resolve(null),
+      detectEmbeddedSubtitles(input)
+    ]);
 
     if (readError) {
       return {
         resolution: "",
         codec: "",
+        audio: "",
+        hasSubtitles: false,
         probeFailed: true,
         probeStatus: "unprobed",
         probeReason: readError?.name || "read-error"
@@ -60,6 +111,8 @@ export async function probeMediaFile(file) {
       return {
         resolution: "",
         codec: "",
+        audio: formatAudioBadge(audioTrack),
+        hasSubtitles,
         probeFailed: true,
         probeStatus: "broken",
         probeReason: "no-video-track"
@@ -70,11 +123,14 @@ export async function probeMediaFile(file) {
     const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
     const resolution = normalizeResolutionTier(width, height);
     const codec = normalizeCodecName(videoTrack.codec || "");
+    const audio = formatAudioBadge(audioTrack);
     const missingBoth = !resolution && !codec;
 
     return {
       resolution,
       codec,
+      audio,
+      hasSubtitles,
       probeFailed: !resolution || !codec,
       probeStatus: missingBoth ? "broken" : "incomplete",
       probeReason: !resolution && !codec
@@ -97,6 +153,8 @@ export async function probeMediaFile(file) {
     return {
       resolution: "",
       codec: "",
+      audio: "",
+      hasSubtitles: false,
       probeFailed: true,
       probeStatus: isHandleOrIoError ? "unprobed" : "broken",
       probeReason: name || "parse-error"
