@@ -167,7 +167,9 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "Resolution",
     "SizeBytes",
     "FileSizes",
-    "Codec"
+    "Codec",
+    "Audio",
+    "Subtitles"
   ];
 
   const rows = [headers.join(",")];
@@ -186,7 +188,9 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.resolution,
         item.sizeBytes,
         JSON.stringify(item.fileSizes || {}),
-        item.codec
+        item.codec,
+        item.audio || "", 
+        item.hasSubtitles ? "Yes" : "No"
       ]
         .map(csvEscape)
         .join(",")
