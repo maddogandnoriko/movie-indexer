@@ -75,7 +75,6 @@ export function loadLibraryState(createId = defaultMakeId) {
                 ? "incomplete"
                 : "",
             probeReason: item.probeReason ? String(item.probeReason).trim() : ""
-
           };
         });
       }
