@@ -1179,7 +1179,7 @@ async function walkDirectoryHandle(
           entry.probeStatus = probe.probeStatus;
           entry.probeReason = probe.probeReason;
           entry.audio = probe.audio || entry.audio || "";
-entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
+          entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
         } catch (err) {
           if (signal?.aborted) return stats;
           console.warn(`Skipped unreadable file during scan (${relPath}):`, err);
@@ -1288,6 +1288,8 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         parsed.probeFailed = probe.probeFailed;
         parsed.probeStatus = probe.probeStatus; 
         parsed.probeReason = probe.probeReason;
+        parsed.audio = probe.audio || entry.audio || "";
+        parsed.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
 
         const key = normalizeTitleForKey(parsed.title);
         const existed =
