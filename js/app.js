@@ -529,13 +529,33 @@ function render() {
       badges.appendChild(renameBadge);
     }
 
-    
-    if (item.probeFailed) {
+    const status = item.probeStatus || (item.probeFailed ? "incomplete" : "");
+    if (status === "broken") {
+      const brokenBadge = document.createElement("span");
+      brokenBadge.className = "badge badge-probe-broken";
+      brokenBadge.textContent = "Broken File";
+      brokenBadge.title = item.probeReason || "Container/track probe failed";
+      badges.appendChild(brokenBadge);
+    } else if (status === "unprobed") {
+      const unprobedBadge = document.createElement("span");
+      unprobedBadge.className = "badge badge-probe-unprobed";
+      unprobedBadge.textContent = "Unprobed";
+      unprobedBadge.title = item.probeReason || "File handle could not be read";
+      badges.appendChild(unprobedBadge);
+    } else if (item.probeFailed || status === "incomplete") {
       const probeBadge = document.createElement("span");
       probeBadge.className = "badge badge-probe-fail";
       probeBadge.textContent = "Probe Incomplete";
+      probeBadge.title = item.probeReason || "Partial metadata";
       badges.appendChild(probeBadge);
     }
+
+
+
+
+
+
+    
 
     if (item.isDuplicate) {
       const dupBadge = document.createElement("span");
@@ -1153,11 +1173,29 @@ async function walkDirectoryHandle(
 
         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
         
-        const probe = await probeMediaFile(fileData);
         if (probe.resolution) entry.resolution = probe.resolution;
         entry.codec = probe.codec || detectCodec(name, relPath);
         entry.probeFailed = probe.probeFailed;
-
+        try {
+          const fileData = await handle.getFile();
+          if (signal?.aborted) return stats;
+    
+          entry.sizeBytes = Number(fileData.size) > 0 ? Number(fileData.size) : 0;
+    
+          const probe = await probeMediaFile(fileData);
+          if (probe.resolution) entry.resolution = probe.resolution;
+          entry.codec = probe.codec || detectCodec(name, relPath);
+          entry.probeFailed = probe.probeFailed;
+          entry.probeStatus = probe.probeStatus;
+          entry.probeReason = probe.probeReason;
+        } catch (err) {
+          if (signal?.aborted) return stats;
+          console.warn(`Skipped unreadable file during scan (${relPath}):`, err);
+          entry.probeFailed = true;
+          entry.probeStatus = "unprobed";
+          entry.probeReason = err?.name || "getfile-error";
+        }
+        
         const key = normalizeTitleForKey(entry.title);
         const existed =
           entry.type === "tv" &&
@@ -1654,3 +1692,45 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
+
+
+
+if (handle.kind === "file") {
+  if (VIDEO_EXT_RE.test(lowerName)) {
+    const entry = parseMediaEntry(name, relPath, 0, makeId());
+
+    try {
+      const fileData = await handle.getFile();
+      if (signal?.aborted) return stats;
+
+      entry.sizeBytes = Number(fileData.size) > 0 ? Number(fileData.size) : 0;
+
+      const probe = await probeMediaFile(fileData);
+      if (probe.resolution) entry.resolution = probe.resolution;
+      entry.codec = probe.codec || detectCodec(name, relPath);
+      entry.probeFailed = probe.probeFailed;
+      entry.probeStatus = probe.probeStatus;
+      entry.probeReason = probe.probeReason;
+    } catch (err) {
+      if (signal?.aborted) return stats;
+      console.warn(`Skipped unreadable file during scan (${relPath}):`, err);
+      entry.probeFailed = true;
+      entry.probeStatus = "unprobed";
+      entry.probeReason = err?.name || "getfile-error";
+    }
+
+    const key = normalizeTitleForKey(entry.title);
+    const existed =
+      entry.type === "tv" &&
+      entry.status === "owned" &&
+      state.items.some(
+        (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+      );
+
+    mergeMediaEntry(state.items, entry);
+    stats.scanned += 1;
+    if (existed) stats.merged += 1;
+    else stats.added += 1;
+    // ...existing progress status update...
+  }
+}
