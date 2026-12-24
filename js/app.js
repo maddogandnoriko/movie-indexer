@@ -1166,7 +1166,6 @@ async function walkDirectoryHandle(
 
         const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
         
-        if (probe.resolution) entry.resolution = probe.resolution;
         try {
           const fileData = await handle.getFile();
           if (signal?.aborted) return stats;
