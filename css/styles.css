@@ -833,6 +833,23 @@ html, body {
   }
 }
 
+
+
+
+
+
+.badge-probe-broken {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+.badge-probe-unprobed {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
 .badge-probe-fail {
   background: rgba(245, 158, 11, 0.16);
   color: #fcd34d;
