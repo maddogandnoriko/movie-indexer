@@ -618,6 +618,21 @@ function render() {
       badges.appendChild(codecBadge);
     }
 
+    for (const audioLabel of collectAudioBadges(item)) {
+      const audioBadge = document.createElement("span");
+      audioBadge.className = "badge badge-audio";
+      audioBadge.textContent = audioLabel;
+      badges.appendChild(audioBadge);
+    }
+    
+    if (item.hasSubtitles) {
+      const subBadge = document.createElement("span");
+      subBadge.className = "badge badge-sub";
+      subBadge.textContent = "Subs";
+      subBadge.title = "Embedded subtitle track detected";
+      badges.appendChild(subBadge);
+    }
+        
     top.appendChild(titleEl);
     top.appendChild(badges);
     card.appendChild(top);
@@ -723,6 +738,8 @@ function render() {
         }
         listEl.appendChild(li);
       }
+
+      
 
       details.appendChild(listEl);
       card.appendChild(details);
