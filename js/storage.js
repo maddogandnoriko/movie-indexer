@@ -270,7 +270,9 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("resolution") ||
       firstCells.includes("sizebytes") ||
       firstCells.includes("filesizes") ||
-      firstCells.includes("codec")
+      firstCells.includes("codec") || 
+      firstCells.includes("udio") || 
+      firstCells.includes("subtitles")
     );
 
   let hasWishlist = false;
@@ -371,7 +373,20 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         sizeBytes,
         fileSizes,
         codec,
-        probeFailed: false
+        probeFailed: false,
+
+
+
+
+
+        colIndex.audio and colIndex.subtitles (yes/true/1), and set audio, audios, and hasSubtitles
+
+
+      
+
+
+
+        
       };
 
       if (status === "wishlist") {
