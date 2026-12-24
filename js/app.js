@@ -1161,10 +1161,9 @@ async function walkDirectoryHandle(
 
     if (handle.kind === "file") {
       if (VIDEO_EXT_RE.test(lowerName)) {
-        if (signal?.aborted) return stats;
 
-        const entry = parseMediaEntry(name, relPath, fileData.size, makeId());
-        
+        const entry = parseMediaEntry(name, relPath, 0, makeId());
+
         try {
           const fileData = await handle.getFile();
           if (signal?.aborted) return stats;
