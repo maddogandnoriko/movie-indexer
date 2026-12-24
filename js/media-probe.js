@@ -20,33 +20,87 @@ function normalizeCodecName(raw = "") {
 
 export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
-    return { resolution: "", codec: "", probeFailed: true };
+    return {
+      resolution: "",
+      codec: "",
+      probeFailed: true,
+      probeStatus: "unprobed",
+      probeReason: "no-file"
+    };
   }
 
   let input = null;
+  let readError = null;
+
   try {
+    const source = new BlobSource(file, {
+      handleUnhandledError: (err) => {
+        readError = err || new Error("blob-read-error");
+      }
+    });
+
     input = new Input({
       formats: ALL_FORMATS,
-      source: new BlobSource(file)
+      source
     });
 
     const videoTrack = await input.getPrimaryVideoTrack();
+
+    if (readError) {
+      return {
+        resolution: "",
+        codec: "",
+        probeFailed: true,
+        probeStatus: "unprobed",
+        probeReason: readError?.name || "read-error"
+      };
+    }
+
     if (!videoTrack) {
-      return { resolution: "", codec: "", probeFailed: true };
+      return {
+        resolution: "",
+        codec: "",
+        probeFailed: true,
+        probeStatus: "broken",
+        probeReason: "no-video-track"
+      };
     }
 
     const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
     const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
     const resolution = normalizeResolutionTier(width, height);
     const codec = normalizeCodecName(videoTrack.codec || "");
+    const missingBoth = !resolution && !codec;
 
     return {
       resolution,
       codec,
-      probeFailed: !resolution || !codec
+      probeFailed: !resolution || !codec,
+      probeStatus: missingBoth ? "broken" : "incomplete",
+      probeReason: !resolution && !codec
+        ? "missing-both"
+        : !resolution
+          ? "missing-resolution"
+          : !codec
+            ? "missing-codec"
+            : "ok"
     };
-  } catch {
-    return { resolution: "", codec: "", probeFailed: true };
+  } catch (err) {
+    const name = String(err?.name || "");
+    const isHandleOrIoError =
+      readError !== null ||
+      name === "InvalidStateError" ||
+      name === "NotReadableError" ||
+      name === "AbortError" ||
+      name === "NotFoundError";
+
+    return {
+      resolution: "",
+      codec: "",
+      probeFailed: true,
+      probeStatus: isHandleOrIoError ? "unprobed" : "broken",
+      probeReason: name || "parse-error"
+    };
   } finally {
     if (input && typeof input.dispose === "function") {
       input.dispose();
