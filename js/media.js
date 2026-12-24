@@ -372,6 +372,22 @@ export function mergeMediaEntry(items, incoming) {
       if (incomingCodec && !existingTv.codec) {
         existingTv.codec = incomingCodec;
       }
+
+      const incomingAudio = String(normalizedIncoming.audio || "").trim();
+      const existingAudios = Array.isArray(existingTv.audios)
+        ? existingTv.audios
+        : existingTv.audio
+          ? [existingTv.audio]
+          : [];
+      const mergedAudios = Array.from(new Set([...existingAudios, incomingAudio].filter(Boolean)));
+      existingTv.audios = mergedAudios;
+      if (!existingTv.audio && mergedAudios.length > 0) {
+        existingTv.audio = mergedAudios[0];
+      }
+      
+      if (normalizedIncoming.hasSubtitles) {
+        existingTv.hasSubtitles = true;
+      }
       
       for (const p of existingPaths) {
         const nk = normalizePathKey(p);
@@ -471,7 +487,11 @@ export function mergeMediaEntry(items, incoming) {
     }
   }
   normalizedIncoming.fileSizes = initialSizes;
+  normalizedIncoming.audio = incomingAudio;
+  normalizedIncoming.audios = incomingAudio ? [incomingAudio] : [];
+  normalizedIncoming.hasSubtitles = Boolean(normalizedIncoming.hasSubtitles);
 
+  
   list.push(normalizedIncoming);
   return normalizedIncoming;
 }
