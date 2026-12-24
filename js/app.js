@@ -68,6 +68,7 @@ function cacheDom() {
     "filterDetailsState",
     "filterUpgrades",
     "filterProbeFailed",
+    "filterProbeStatus",
     "undoDeleteBtn",
     "libraryContainer",
     "azBar",
