@@ -294,16 +294,9 @@
         <section class="help-section">
           <h3>Probe &amp; Scan Badges</h3>
           <ul class="help-list">
-            <li><strong>Broken File:</strong> The file was readable enough to inspect, but container/track parsing failed or reported no usable video track (often a truncated download or bad atom size). Re-download, salvage with <code>ffmpeg</code>, or quarantine.</li>
-            <li><strong>Unprobed:</strong> Android/Chrome or the file-handle layer could not read the file before probing finished (e.g., <code>InvalidStateError</code> on SD/SAF or a read error). It may still be healthy—re-scan later.</li>
-            <li><strong>Probe Incomplete:</strong> Probing ran, but only part of the resolution/codec metadata could be confirmed.</li>
-          
-          
-            <li><strong>Unprobed:</strong> "couldn't look"</li>
             <li><strong>Broken File:</strong> "looked and the container failed"</li>
+            <li><strong>Unprobed:</strong> "couldn't look", It may still be healthy—re-scan later.</li>
             <li><strong>Probe Incomplete:</strong> "got partial info"</li>
-          
-          
           </ul>
         </section>
         <div class="modal-actions">
