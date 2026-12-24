@@ -491,7 +491,6 @@ export function mergeMediaEntry(items, incoming) {
   normalizedIncoming.audios = incomingAudio ? [incomingAudio] : [];
   normalizedIncoming.hasSubtitles = Boolean(normalizedIncoming.hasSubtitles);
 
-  
   list.push(normalizedIncoming);
   return normalizedIncoming;
 }
