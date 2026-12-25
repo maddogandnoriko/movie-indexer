@@ -38,27 +38,6 @@ function formatAudioBadge(track) {
   return codec;
 }
 
-async function detectEmbeddedSubtitles(input) {
-  try {
-    if (typeof input.getSubtitleTracks === "function") {
-      const subs = await input.getSubtitleTracks();
-      return Array.isArray(subs) && subs.length > 0;
-    }
-    if (typeof input.getTracks === "function") {
-      const tracks = await input.getTracks();
-      if (Array.isArray(tracks)) {
-        return tracks.some((t) => {
-          const kind = String(t?.type || t?.kind || "").toLowerCase();
-          return kind === "subtitle" || kind === "subtitles" || kind === "text";
-        });
-      }
-    }
-  } catch {
-    // Ignore optional subtitle inspection errors; video/audio probe still succeeds
-  }
-  return false;
-}
-
 export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
     return {
@@ -167,4 +146,39 @@ export async function probeMediaFile(file) {
       input.dispose();
     }
   }
+}
+
+
+
+
+async function detectEmbeddedSubtitles(input) {
+  try {
+    if (typeof input.getSubtitleTracks === "function") {
+      const subs = await input.getSubtitleTracks();
+      if (Array.isArray(subs) && subs.length > 0) return true;
+    }
+    if (typeof input.getTracks === "function") {
+      const tracks = await input.getTracks();
+      console.log("[mediabunny tracks]", tracks);
+      if (Array.isArray(tracks)) {
+        return tracks.some((t) => {
+          const kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase();
+          const codec = String(t?.codec || "").toLowerCase();
+          return (
+            kind.includes("sub") ||
+            kind === "text" ||
+            codec.includes("srt") ||
+            codec.includes("subrip") ||
+            codec.includes("ass") ||
+            codec.includes("ssa") ||
+            codec.includes("pgs") ||
+            codec.includes("vobsub")
+          );
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("[mediabunny subs error]", err);
+  }
+  return false;
 }
