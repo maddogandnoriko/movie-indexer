@@ -1742,6 +1742,29 @@ function collectAudioBadges(item) {
   return Array.from(new Set(list.filter(Boolean)));
 }
 
+function getMixedResolutions(item) {
+  if (!item || item.type !== "tv") return [];
+  const tiers = new Set(
+    (Array.isArray(item.resolutions) ? item.resolutions : [])
+      .map((r) => String(r || "").trim().toUpperCase())
+      .filter(Boolean)
+  );
+  if (item.resolution) {
+    tiers.add(String(item.resolution).trim().toUpperCase());
+  }
+  if (tiers.size < 2) return [];
+
+  const order = ["SD", "HD", "4K"];
+  return Array.from(tiers).sort((a, b) => {
+    const ia = order.indexOf(a);
+    const ib = order.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
