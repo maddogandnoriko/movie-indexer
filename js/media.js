@@ -1,5 +1,4 @@
 // Media Parsing, Normalization, and Grouping
-import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
 import { normalizeResolutionTier, normalizeCodecName, probeMediaFile } from "./media-probe.js";
 
 export const VIDEO_EXT_RE = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|vob)$/i;
