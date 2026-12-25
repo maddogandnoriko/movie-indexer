@@ -1322,9 +1322,9 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         parsed.probeFailed = probe.probeFailed;
         parsed.probeStatus = probe.probeStatus; 
         parsed.probeReason = probe.probeReason;
-        parsed.audio = probe.audio || entry.audio || "";
-        parsed.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
-
+        parsed.audio = probe.audio || parsed.audio || "";
+        parsed.hasSubtitles = Boolean(probe.hasSubtitles || parsed.hasSubtitles);
+        
         const key = normalizeTitleForKey(parsed.title);
         const existed =
           parsed.type === "tv" &&
