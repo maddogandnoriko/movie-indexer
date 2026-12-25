@@ -159,8 +159,9 @@ async function detectEmbeddedSubtitles(input) {
     }
     if (typeof input.getTracks === "function") {
       const tracks = await input.getTracks();
-      console.log("[HEY! mediabunny tracks]", tracks);
+      console.log("mediabunny tracks]", tracks);
       if (Array.isArray(tracks)) {
+        console.log("Tracks is an Array");
         return tracks.some((t) => {
           const kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase();
           const codec = String(t?.codec || "").toLowerCase();
