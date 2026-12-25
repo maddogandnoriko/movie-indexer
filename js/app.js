@@ -629,7 +629,8 @@ function render() {
     if (item.hasSubtitles) {
       const subBadge = document.createElement("span");
       subBadge.className = "badge badge-sub";
-      subBadge.textContent = "Subs";
+      // subBadge.textContent = "Subs";
+      subBadge.textContent = "CC";
       subBadge.title = "Embedded subtitle track detected";
       badges.appendChild(subBadge);
     }
