@@ -162,6 +162,28 @@ async function detectEmbeddedSubtitles(input) {
       console.log("mediabunny tracks]", tracks);
       if (Array.isArray(tracks)) {
         console.log("Tracks is an Array");
+
+
+        
+tracks.some((t) => {
+          console.log("Kind:" + kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase());
+          //const codec = String(t?.codec || "").toLowerCase();
+          /*return (
+            kind.includes("sub") ||
+            kind === "text" ||
+            codec.includes("srt") ||
+            codec.includes("subrip") ||
+            codec.includes("ass") ||
+            codec.includes("ssa") ||
+            codec.includes("pgs") ||
+            codec.includes("vobsub")
+          );*/
+        });
+
+
+
+
+        
         return tracks.some((t) => {
           const kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase();
           const codec = String(t?.codec || "").toLowerCase();
