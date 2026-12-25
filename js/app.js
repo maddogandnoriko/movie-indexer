@@ -619,6 +619,15 @@ function render() {
       badges.appendChild(codecBadge);
     }
 
+    const mixedRes = getMixedResolutions(item);
+    if (mixedRes.length >= 2) {
+      const mixedBadge = document.createElement("span");
+      mixedBadge.className = "badge badge-mixed-res";
+      mixedBadge.textContent = "Mixed Res";
+      mixedBadge.title = `Mixed resolutions in series: ${mixedRes.join(" / ")}`;
+      badges.appendChild(mixedBadge);
+    }
+
     for (const audioLabel of collectAudioBadges(item)) {
       const audioBadge = document.createElement("span");
       audioBadge.className = "badge badge-audio";
