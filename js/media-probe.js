@@ -148,49 +148,100 @@ export async function probeMediaFile(file) {
   }
 }
 
+async function detectEmbeddedSubtitles(file) {
+  if (!file || typeof file.slice !== "function" || file.size < 12) {
+    return false;
+  }
 
-
-
-async function detectEmbeddedSubtitles(input) {
-  console.log("input.getSubtitleTracks", input.getMetadataTags);
   try {
-    if (typeof input.getSubtitleTracks === "function") {
-      const subs = await input.getSubtitleTracks();
-      if (Array.isArray(subs) && subs.length > 0) return true;
+    // 1. Read the first 512 KB (covers MKV/WebM headers and fast-start MP4 moov atoms)
+    const headSize = Math.min(file.size, 512 * 1024);
+    const headBuf = await file.slice(0, headSize).arrayBuffer();
+    const headBytes = new Uint8Array(headBuf);
+
+    // EBML header (MKV / WebM): 0x1A 0x45 0xDF 0xA3
+    if (
+      headBytes.length >= 4 &&
+      headBytes[0] === 0x1a &&
+      headBytes[1] === 0x45 &&
+      headBytes[2] === 0xdf &&
+      headBytes[3] === 0xa3
+    ) {
+      return hasEbmlSubtitleTrack(headBytes);
     }
-    if (typeof input.getTracks === "function") {
-      const tracks = await input.getTracks();
-      console.log("mediabunny tracks]", tracks);
-      if (Array.isArray(tracks)) {
-        console.log("Tracks is an Array");
 
-
-
-
-
-        
-        return tracks.some((t) => {
-          const kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase();
-          const codec = String(t?.codec || "").toLowerCase();
-          return (
-            kind.includes("sub") ||
-            kind === "text" ||
-            codec.includes("srt") ||
-            codec.includes("subrip") ||
-            codec.includes("ass") ||
-            codec.includes("ssa") ||
-            codec.includes("pgs") ||
-            codec.includes("vobsub")
-          );
-        });
-      }
+    // MP4 / MOV: check for 'ftyp' or 'moov' signature
+    if (hasMp4SubtitleHandler(headBytes)) {
+      return true;
     }
-  } catch (err) {
-    console.warn("[mediabunny subs error]", err);
+
+    // Some MP4/MOV files store the 'moov' atom at the end of the file
+    if (file.size > headSize) {
+      const tailSize = Math.min(file.size - headSize, 4 * 1024 * 1024);
+      const tailBuf = await file.slice(file.size - tailSize, file.size).arrayBuffer();
+      return hasMp4SubtitleHandler(new Uint8Array(tailBuf));
+    }
+  } catch {
+    // Fallback cleanly to no badge on any read error
+  }
+
+  return false;
+}
+
+function hasEbmlSubtitleTrack(bytes) {
+  // Scan inside the EBML Tracks element (0x16 0x54 0xAE 0x6B) for TrackType (0x83) = 0x11 (subtitle)
+  let tracksStart = -1;
+  for (let i = 0; i < bytes.length - 4; i++) {
+    if (
+      bytes[i] === 0x16 &&
+      bytes[i + 1] === 0x54 &&
+      bytes[i + 2] === 0xae &&
+      bytes[i + 3] === 0x6b
+    ) {
+      tracksStart = i + 4;
+      break;
+    }
+  }
+  if (tracksStart === -1) return false;
+
+  // Stop scanning at the first Cluster (0x1F 0x43 0xB6 0x75) if present
+  let tracksEnd = bytes.length;
+  for (let i = tracksStart; i < bytes.length - 4; i++) {
+    if (
+      bytes[i] === 0x1f &&
+      bytes[i + 1] === 0x43 &&
+      bytes[i + 2] === 0xb6 &&
+      bytes[i + 3] === 0x75
+    ) {
+      tracksEnd = i;
+      break;
+    }
+  }
+
+  // TrackType element: ID 0x83, length 0x81 (1 byte), value 0x11 (subtitle)
+  for (let i = tracksStart; i < tracksEnd - 3; i++) {
+    if (bytes[i] === 0x83 && bytes[i + 1] === 0x81 && bytes[i + 2] === 0x11) {
+      return true;
+    }
   }
   return false;
 }
 
+function hasMp4SubtitleHandler(bytes) {
+  // Look for 'hdlr' box followed by handler_type: 'sbtl', 'subt', 'text', or 'clcp'
+  const text = new TextDecoder("latin1").decode(bytes);
+  const tags = ["sbtl", "subt", "text", "clcp"];
+  let idx = text.indexOf("hdlr");
+  while (idx !== -1) {
+    // handler_type sits 12 bytes after 'hdlr' (4-byte 'hdlr' + 4-byte ver/flags + 4-byte pre_defined)
+    const handler = text.slice(idx + 12, idx + 16);
+    if (tags.includes(handler)) {
+      return true;
+    }
+    idx = text.indexOf("hdlr", idx + 4);
+  }
+  return false;
+}
 
 
 
