@@ -1326,8 +1326,6 @@ async function processFileList(files, { reportProgress = false, signal = null } 
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
         const probe = await probeMediaFile(file);
-        
-        const probe = await probeMediaFile(fileData);
         console.log("[probe]", relPath, {
           resolution: probe.resolution,
           codec: probe.codec,
