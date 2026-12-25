@@ -328,6 +328,8 @@ export function mergeMediaEntry(items, incoming) {
     probeReason: incoming.probeReason || ""
   };
 
+  const incomingAudio = String(normalizedIncoming.audio || "").trim();
+  
   if (normalizedIncoming.type === "tv" && normalizedIncoming.status === "owned") {
     const key = normalizeTitleForKey(normalizedIncoming.title);
     const existingTv = list.find(
@@ -373,7 +375,6 @@ export function mergeMediaEntry(items, incoming) {
         existingTv.codec = incomingCodec;
       }
 
-      const incomingAudio = String(normalizedIncoming.audio || "").trim();
       const existingAudios = Array.isArray(existingTv.audios)
         ? existingTv.audios
         : existingTv.audio
