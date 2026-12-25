@@ -853,6 +853,9 @@ function handleEditSubmit(e) {
       sizeBytes,
       path,
       codec,
+      audio,
+      audios: audio ? [audio] : [],
+      hasSubtitles: false,
       needsRename: false
     });
   }
@@ -1755,62 +1758,3 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-
-
-
-
-#### D. `app.js` — `handleEditSubmit()`
-Read `audio` from `#editAudio`,
-preserve `item.hasSubtitles` 
-when editing an existing entry, 
-and pass `audio` / `audios` / `hasSubtitles` 
-when merging a new entry
-[cite: 3]:
-
-```js
-  const resolution = dom.editResolution.value || detectResolution(title, path);
-  const sizeBytes = parseSizeInput(dom.editSize.value);
-  const codec = dom.editCodec?.value || detectCodec(title, path);
-  const audio = dom.editAudio?.value.trim() || "";
-
-  if (id) {
-    const item = state.items.find((it) => it.id === id);
-    if (item) {
-      item.status = status;
-      item.type = type;
-      item.title = title;
-      item.year = year;
-      item.seasons = seasons;
-      item.episodes = episodes;
-      item.resolution = resolution;
-      item.sizeBytes = sizeBytes;
-      item.path = path;
-      item.codec = codec;
-      item.audio = audio;
-      item.audios = audio ? [audio] : [];
-      // item.hasSubtitles is intentionally left untouched so editing doesn't wipe probed subtitle flags
-      const currentPaths = Array.isArray(item.paths) ? item.paths : [];
-      if (currentPaths.length <= 1) {
-        item.paths = path ? [path] : [];
-      }
-    }
-  } else {
-    mergeMediaEntry(state.items, {
-      id: makeId(),
-      status,
-      type,
-      title,
-      year,
-      seasons,
-      episodes,
-      resolution,
-      sizeBytes,
-      path,
-      codec,
-      audio,
-      audios: audio ? [audio] : [],
-      hasSubtitles: false,
-      needsRename: false
-    });
-  }
-```[cite: 3]
