@@ -152,7 +152,7 @@ export async function probeMediaFile(file) {
 
 
 async function detectEmbeddedSubtitles(input) {
-  console.log("input.getSubtitleTracks", input.getMetadataTags;
+  console.log("input.getSubtitleTracks", input.getMetadataTags);
   try {
     if (typeof input.getSubtitleTracks === "function") {
       const subs = await input.getSubtitleTracks();
