@@ -464,6 +464,8 @@ function render() {
   }
 
   const items = getDisplayedItems();
+  
+  renderTriageSummaryBar(items, isOwned);
   dom.libraryContainer.innerHTML = "";
 
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
@@ -1773,6 +1775,88 @@ function getMixedResolutions(item) {
     return a.localeCompare(b);
   });
 }
+
+function syncFilterInputsFromState() {
+  if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
+  if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
+  if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
+  if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
+  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
+  if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
+}
+
+function toggleQuickFilter(key) {
+  state[key] = !state[key];
+  syncFilterInputsFromState();
+  render();
+}
+
+function renderTriageSummaryBar(items, isOwned) {
+  const existing = document.getElementById("triageSummaryBar");
+  if (!isOwned || !dom.libraryContainer?.parentNode) {
+    existing?.remove();
+    return;
+  }
+
+  let gapCount = 0;
+  let upgradeCount = 0;
+
+  for (const item of items) {
+    if (item.type === "tv" && analyzeTvGaps(item).hasGaps) {
+      gapCount += 1;
+    }
+    if (item.hasUpgrade || (typeof getMixedResolutions === "function" && getMixedResolutions(item).length >= 2)) {
+      upgradeCount += 1;
+    }
+  }
+
+  if (gapCount === 0 && upgradeCount === 0) {
+    existing?.remove();
+    return;
+  }
+
+  const bar = existing || document.createElement("div");
+  bar.id = "triageSummaryBar";
+  bar.className = "triage-summary-bar";
+  bar.replaceChildren();
+
+  const parts = [];
+  if (gapCount > 0) {
+    const gapBtn = document.createElement("button");
+    gapBtn.type = "button";
+    gapBtn.className = `triage-chip${state.onlyGaps ? " is-active" : ""}`;
+    gapBtn.setAttribute("aria-pressed", String(Boolean(state.onlyGaps)));
+    gapBtn.textContent = `${gapCount} ${gapCount === 1 ? "show" : "shows"} with missing seasons`;
+    gapBtn.addEventListener("click", () => toggleQuickFilter("onlyGaps"));
+    parts.push(gapBtn);
+  }
+
+  if (upgradeCount > 0) {
+    const upgBtn = document.createElement("button");
+    upgBtn.type = "button";
+    upgBtn.className = `triage-chip${state.onlyUpgrades ? " is-active" : ""}`;
+    upgBtn.setAttribute("aria-pressed", String(Boolean(state.onlyUpgrades)));
+    upgBtn.textContent = `${upgradeCount} upgrade ${upgradeCount === 1 ? "candidate" : "candidates"}`;
+    upgBtn.addEventListener("click", () => toggleQuickFilter("onlyUpgrades"));
+    parts.push(upgBtn);
+  }
+
+  parts.forEach((el, idx) => {
+    if (idx > 0) {
+      const sep = document.createElement("span");
+      sep.className = "triage-sep";
+      sep.setAttribute("aria-hidden", "true");
+      sep.textContent = "·";
+      bar.appendChild(sep);
+    }
+    bar.appendChild(el);
+  });
+
+  if (!existing) {
+    dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
+  }
+}
+
 
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
