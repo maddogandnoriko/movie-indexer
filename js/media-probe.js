@@ -166,7 +166,7 @@ async function detectEmbeddedSubtitles(input) {
 
         
 tracks.some((t) => {
-          console.log("Kind:" + kind = String(t?.type || t?.kind || t?.trackType || "").toLowerCase());
+          console.log("Kind:" + String(t?.type || t?.kind || t?.trackType || "").toLowerCase());
           //const codec = String(t?.codec || "").toLowerCase();
           /*return (
             kind.includes("sub") ||
