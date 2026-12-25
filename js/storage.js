@@ -358,8 +358,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       const codec =
         colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim() : "";
 
-colIndex.audio
-  colIndex.subtitles (yes/true/1)
+      colIndex.audio
+      colIndex.subtitles (yes/true/1)
 
       
       const entry = {
