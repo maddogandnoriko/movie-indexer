@@ -770,6 +770,7 @@ function openEditModal(existingItem = null) {
     dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
     dom.editPath.value = existingItem.path || "";
     dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
+    dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
   } else {
     // add mode
     dom.editModalTitle.textContent =
