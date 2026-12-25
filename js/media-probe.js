@@ -126,14 +126,16 @@ export async function probeMediaFile(file) {
     const audio = formatAudioBadge(audioTrack);
     const missingBoth = !resolution && !codec;
 
+    const isIncomplete = !resolution && !codec;
+
     return {
       resolution,
       codec,
       audio,
       hasSubtitles,
-      probeFailed: !resolution || !codec,
-      probeStatus: missingBoth ? "broken" : "incomplete",
-      probeReason: !resolution && !codec
+      probeFailed: isIncomplete,
+      probeStatus: isIncomplete ? "incomplete" : "ok",
+      probeReason: isIncomplete
         ? "missing-both"
         : !resolution
           ? "missing-resolution"
@@ -141,6 +143,7 @@ export async function probeMediaFile(file) {
             ? "missing-codec"
             : "ok"
     };
+    
   } catch (err) {
     const name = String(err?.name || "");
     const isHandleOrIoError =
