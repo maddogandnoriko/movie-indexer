@@ -271,7 +271,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("sizebytes") ||
       firstCells.includes("filesizes") ||
       firstCells.includes("codec") || 
-      firstCells.includes("udio") || 
+      firstCells.includes("audio") || 
       firstCells.includes("subtitles")
     );
 
@@ -358,9 +358,15 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       const codec =
         colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim() : "";
 
-      colIndex.audio
-      colIndex.subtitles (yes/true/1)
+      const audio =
+        colIndex.audio !== undefined ? String(cols[colIndex.audio] ?? "").trim() : "";
 
+      const rawSubtitles =
+        colIndex.subtitles !== undefined
+          ? String(cols[colIndex.subtitles] ?? "").trim().toLowerCase()
+          : "";
+      const hasSubtitles =
+        rawSubtitles === "yes" || rawSubtitles === "true" || rawSubtitles === "1";
       
       const entry = {
         id: createId(),
@@ -377,10 +383,10 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         sizeBytes,
         fileSizes,
         codec,
-        probeFailed: false,
         audio, 
-        audios,
-        hasSubtitles
+        audios: audio ? [audio] : [],
+        hasSubtitles,
+        probeFailed: false,
       };
 
       if (status === "wishlist") {
