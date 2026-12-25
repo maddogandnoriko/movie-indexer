@@ -71,7 +71,7 @@ export async function probeMediaFile(file) {
       typeof input.getPrimaryAudioTrack === "function"
         ? input.getPrimaryAudioTrack().catch(() => null)
         : Promise.resolve(null),
-      detectEmbeddedSubtitles(input)
+      detectEmbeddedSubtitles(file)
     ]);
 
     if (readError) {
@@ -165,22 +165,6 @@ async function detectEmbeddedSubtitles(input) {
         console.log("Tracks is an Array");
 
 
-        
-tracks.some((t) => {
-          console.log("Kind:" + String(t?.type || t?.kind || t?.trackType || "").toLowerCase());
-          //const codec = String(t?.codec || "").toLowerCase();
-          /*return (
-            kind.includes("sub") ||
-            kind === "text" ||
-            codec.includes("srt") ||
-            codec.includes("subrip") ||
-            codec.includes("ass") ||
-            codec.includes("ssa") ||
-            codec.includes("pgs") ||
-            codec.includes("vobsub")
-          );*/
-        });
-
 
 
 
@@ -206,6 +190,10 @@ tracks.some((t) => {
   }
   return false;
 }
+
+
+
+
 
 
 
