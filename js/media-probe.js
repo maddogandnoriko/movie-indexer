@@ -119,13 +119,7 @@ export async function probeMediaFile(file) {
     }
     
     const fileSize = Number(file.size) || 0;
-    const isZeroLength =
-      fileSize > 0 &&
-      typeof durationSec === "number" &&
-      Number.isFinite(durationSec) &&
-      durationSec <= 0;
     
-
     const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
     const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
     const resolution = normalizeResolutionTier(width, height);
@@ -133,6 +127,11 @@ export async function probeMediaFile(file) {
     const audio = formatAudioBadge(audioTrack);
     const missingBoth = !resolution && !codec;
     const isIncomplete = !resolution && !codec;
+    const isZeroLength =
+      fileSize > 0 &&
+      typeof durationSec === "number" &&
+      Number.isFinite(durationSec) &&
+      durationSec <= 0;
     
     if (isZeroLength) {
       return {
