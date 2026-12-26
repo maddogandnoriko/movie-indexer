@@ -1876,16 +1876,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-
-
-
-app.js (
-both scan paths—
-  processFileList 
-  Copy 
-    entry.durationSec = probe.durationSec ?? entry.durationSec ?? null; 
-(and parsed.durationSec = ...) 
- alongside probeStatus / probeReason. 
    
 
 
