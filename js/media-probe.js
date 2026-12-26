@@ -125,6 +125,15 @@ export async function probeMediaFile(file) {
       Number.isFinite(durationSec) &&
       durationSec <= 0;
     
+
+    const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
+    const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
+    const resolution = normalizeResolutionTier(width, height);
+    const codec = normalizeCodecName(videoTrack.codec || "");
+    const audio = formatAudioBadge(audioTrack);
+    const missingBoth = !resolution && !codec;
+    const isIncomplete = !resolution && !codec;
+    
     if (isZeroLength) {
       return {
         resolution,
@@ -137,15 +146,6 @@ export async function probeMediaFile(file) {
         probeReason: "zero-duration"
       };
     }
-
-    const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
-    const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
-    const resolution = normalizeResolutionTier(width, height);
-    const codec = normalizeCodecName(videoTrack.codec || "");
-    const audio = formatAudioBadge(audioTrack);
-    const missingBoth = !resolution && !codec;
-
-    const isIncomplete = !resolution && !codec;
 
     return {
       resolution,
