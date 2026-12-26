@@ -98,6 +98,46 @@ export async function probeMediaFile(file) {
       };
     }
 
+    let durationSec = null;
+    try {
+      if (typeof input.getDurationFromMetadata === "function") {
+        durationSec = await input.getDurationFromMetadata();
+      }
+      if (!Number.isFinite(durationSec) || durationSec <= 0) {
+        if (typeof videoTrack.getDurationFromMetadata === "function") {
+          durationSec = await videoTrack.getDurationFromMetadata();
+        }
+      }
+      if (
+        (!Number.isFinite(durationSec) || durationSec <= 0) &&
+        typeof input.computeDuration === "function"
+      ) {
+        durationSec = await input.computeDuration(undefined, { skipLiveWait: true });
+      }
+    } catch {
+      // Keep durationSec as null so we don't falsely mark uncomputable containers as zero-length
+    }
+    
+    const fileSize = Number(file.size) || 0;
+    const isZeroLength =
+      fileSize > 0 &&
+      typeof durationSec === "number" &&
+      Number.isFinite(durationSec) &&
+      durationSec <= 0;
+    
+    if (isZeroLength) {
+      return {
+        resolution,
+        codec,
+        audio,
+        hasSubtitles,
+        durationSec: 0,
+        probeFailed: true,
+        probeStatus: "broken",
+        probeReason: "zero-duration"
+      };
+    }
+
     const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
     const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
     const resolution = normalizeResolutionTier(width, height);
@@ -112,6 +152,7 @@ export async function probeMediaFile(file) {
       codec,
       audio,
       hasSubtitles,
+      durationSec: Number.isFinite(durationSec) ? durationSec : null,
       probeFailed: isIncomplete,
       probeStatus: isIncomplete ? "incomplete" : "ok",
       probeReason: isIncomplete
