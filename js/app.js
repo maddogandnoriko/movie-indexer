@@ -1225,6 +1225,7 @@ async function walkDirectoryHandle(
           entry.probeFailed = probe.probeFailed;
           entry.probeStatus = probe.probeStatus;
           entry.probeReason = probe.probeReason;
+          entry.durationSec = probe.durationSec ?? entry.durationSec ?? null; 
           entry.audio = probe.audio || entry.audio || "";
           entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
         } catch (err) {
@@ -1338,6 +1339,7 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         parsed.probeReason = probe.probeReason;
         parsed.audio = probe.audio || parsed.audio || "";
         parsed.hasSubtitles = Boolean(probe.hasSubtitles || parsed.hasSubtitles);
+        parsed.durationSec = probe.durationSec ?? parsed.durationSec ?? null; 
         
         const key = normalizeTitleForKey(parsed.title);
         const existed =
@@ -1877,3 +1879,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+app.js (
+both scan paths—
+  processFileList 
+  Copy 
+    entry.durationSec = probe.durationSec ?? entry.durationSec ?? null; 
+(and parsed.durationSec = ...) 
+ alongside probeStatus / probeReason. 
+   
+
+
+
+
+
+
+
+
+   
