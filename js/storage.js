@@ -74,6 +74,7 @@ export function loadLibraryState(createId = defaultMakeId) {
                 ? [String(item.audio).trim()]
                 : [],
             hasSubtitles: Boolean(item.hasSubtitles),
+            durationSec: Number.isFinite(Number(item.durationSec)) ? Number(item.durationSec) : null,
             needsRename: Boolean(item.needsRename),
             probeFailed: Boolean(item.probeFailed),
             probeStatus: item.probeStatus
@@ -499,3 +500,15 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
 
 
+storage.js 
+  (loadLibraryState): Pass through 
+  durationSec: Number.isFinite(Number(item.durationSec)) ? Number(item.durationSec) : null 
+    
+
+so localStorage keeps it across reloads.
+
+
+
+
+
+  
