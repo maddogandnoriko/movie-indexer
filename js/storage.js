@@ -500,12 +500,6 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
 
 
-storage.js 
-  (loadLibraryState): Pass through 
-  durationSec: Number.isFinite(Number(item.durationSec)) ? Number(item.durationSec) : null 
-    
-
-so localStorage keeps it across reloads.
 
 
 
