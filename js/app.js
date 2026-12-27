@@ -494,12 +494,12 @@ function render() {
   const summary = document.createElement("div");
   summary.className = "results-count";
   summary.textContent =
-    items.length === tabTotal
-      ? `Showing ${items.length} ${items.length === 1 ? "title" : "titles"}`
-      : `Showing ${items.length} of ${tabTotal} ${tabTotal === 1 ? "title" : "titles"}`;
+    displayedItems.length === tabTotal
+      ? `Showing ${displayedItems.length} ${displayedItems.length === 1 ? "title" : "titles"}`
+      : `Showing ${displayedItems.length} of ${tabTotal} ${tabTotal === 1 ? "title" : "titles"}`;
   dom.libraryContainer.appendChild(summary);
-  
-  if (!items.length) {
+
+  if (!displayedItems.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = isOwned
@@ -510,7 +510,7 @@ function render() {
   }
 
   let currentLetter = "";
-  for (const item of items) {
+  for (const item of displayedItems) {
     const firstChar = (sortKeyTitle(item.title)[0] || "#").toUpperCase();
     const bucketLetter = /[A-Z]/.test(firstChar) ? firstChar : "#";
     if (bucketLetter !== currentLetter) {
