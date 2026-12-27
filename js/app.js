@@ -376,7 +376,12 @@ function getDisplayedItems() {
           if (it.hasSubtitles) g.hasSubtitles = true;
 
           if (it.hasExternalSubtitles) g.hasExternalSubtitles = true;
-          
+          g.externalSubtitleLangs = Array.from(
+            new Set([
+              ...(g.externalSubtitleLangs || []),
+              ...(it.externalSubtitleLangs || [])
+            ])
+          );
         }
       } else {
         nonGrouped.push(it);
