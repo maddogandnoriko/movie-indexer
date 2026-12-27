@@ -282,7 +282,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("codec") || 
       firstCells.includes("audio") || 
       firstCells.includes("subtitles") ||
-      firstCells.includes("durationSec") 
+      firstCells.includes("durationsec") 
     );
 
   let hasWishlist = false;
