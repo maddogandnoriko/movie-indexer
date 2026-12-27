@@ -480,6 +480,8 @@ function render() {
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
 
+  const ownedRawItems = filteredItems.filter((it) => it.status === "owned");
+  
   const items = getDisplayedItems();
   
   renderTriageSummaryBar(items, isOwned);
@@ -677,6 +679,12 @@ function render() {
     card.appendChild(top);
 
     const formattedSize = formatFileSize(item.sizeBytes);
+
+
+
+
+renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
+    
     if (!state.settings.simpleView && formattedSize) {
       const metaLine = document.createElement("div");
       metaLine.className = "card-meta";
