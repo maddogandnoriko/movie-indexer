@@ -76,10 +76,6 @@ export function loadLibraryState(createId = defaultMakeId) {
                 .filter(Boolean)
             )
           );
-
-// Include in returned object:
-
-  
           
           return {
             id: item.id || createId(),
