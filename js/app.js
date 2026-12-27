@@ -277,11 +277,10 @@ function getDisplayedItems() {
     return true;
   });
 
-
   const ownedRawItems =
-  state.activeTab === "owned"
-    ? getOwnedRawItemsForTriage(tabItems, filtered, dupUpgradeMap)
-    : [];
+    state.activeTab === "owned"
+      ? getOwnedRawItemsForTriage(filtered, dupUpgradeMap)
+      : [];
   
   if (state.activeTab === "owned" && state.settings.groupTv) {
     const groupedMap = new Map();
@@ -434,7 +433,20 @@ function getDisplayedItems() {
   }
 
   decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
-  return decorated;
+  //return decorated;
+  // Right after `filtered` is built (before `if (state.activeTab === "owned" && state.settings.groupTv)`):
+  const ownedRawItems =
+    state.activeTab === "owned"
+      ? getOwnedRawItemsForTriage(filtered, dupUpgradeMap)
+      : [];
+
+  if (state.activeTab === "owned" && state.settings.groupTv) {
+    // ...existing groupedMap / nonGrouped TV grouping...
+  }
+
+  // ...existing ownedKeys / wishlistCounts / decorated / onlyGaps / onlyUpgrades / sort...
+
+  return { items: decorated, ownedRawItems };
 }
 
 function renderAzBar() {
@@ -485,7 +497,7 @@ function render() {
   const isOwned = state.activeTab === "owned";
   const ownedRawItems = isOwned ? filterLibraryItems() : [];
 
-  renderTriageSummaryBar(displayedItems
+  renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
   dom.libraryContainer.innerHTML = "";
   
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
@@ -684,7 +696,7 @@ function render() {
 
 
 
-renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
+//renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
     
     if (!state.settings.simpleView && formattedSize) {
       const metaLine = document.createElement("div");
