@@ -379,7 +379,26 @@ export function mergeMediaEntry(items, incoming) {
         : existingTv.audio
           ? [existingTv.audio]
           : [];
-      
+
+
+
+
+
+      const existingAudioLangs = Array.isArray(existingTv.audioLanguages)
+        ? existingTv.audioLanguages
+        : [];
+      const incomingAudioLangs = Array.isArray(normalizedIncoming.audioLanguages)
+        ? normalizedIncoming.audioLanguages
+        : [];
+      existingTv.audioLanguages = Array.from(
+        new Set([...existingAudioLangs, ...incomingAudioLangs].filter(Boolean))
+      );
+
+      const existingTrackCount = Number(existingTv.audioTrackCount) || 0;
+      const incomingTrackCount = Number(normalizedIncoming.audioTrackCount) || 0;
+      const mergedTrackCount = Math.max(existingTrackCount, incomingTrackCount);
+      existingTv.audioTrackCount = mergedTrackCount > 0 ? mergedTrackCount : null;
+
       const mergedAudios = Array.from(new Set([...existingAudios, incomingAudio].filter(Boolean)));
       existingTv.audios = mergedAudios;
       if (!existingTv.audio && mergedAudios.length > 0) {
@@ -499,10 +518,15 @@ export function mergeMediaEntry(items, incoming) {
     }
   }
   normalizedIncoming.fileSizes = initialSizes;
+  normalizedIncoming.hasSubtitles = Boolean(normalizedIncoming.hasSubtitles);
   normalizedIncoming.audio = incomingAudio;
   normalizedIncoming.audios = incomingAudio ? [incomingAudio] : [];
-  normalizedIncoming.hasSubtitles = Boolean(normalizedIncoming.hasSubtitles);
-
+  normalizedIncoming.audioLanguages = Array.from(
+    new Set((Array.isArray(normalizedIncoming.audioLanguages) ? normalizedIncoming.audioLanguages : []).filter(Boolean))
+  );
+  const initTrackCount = Number(normalizedIncoming.audioTrackCount) || 0;
+  normalizedIncoming.audioTrackCount = initTrackCount > 0 ? initTrackCount : null;
+  
   list.push(normalizedIncoming);
   return normalizedIncoming;
 }
