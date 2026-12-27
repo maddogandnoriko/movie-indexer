@@ -1257,6 +1257,12 @@ async function walkDirectoryHandle(
           entry.probeReason = probe.probeReason;
           entry.durationSec = probe.durationSec ?? entry.durationSec ?? null; 
           entry.audio = probe.audio || entry.audio || "";
+          
+          entry.audioTrackCount = probe.audioTrackCount ?? entry.audioTrackCount ?? null;
+          entry.audioLanguages = Array.isArray(probe.audioLanguages) && probe.audioLanguages.length
+            ? Array.from(new Set([...(entry.audioLanguages || []), ...probe.audioLanguages]))
+            : (entry.audioLanguages || []);
+                    
           entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
         } catch (err) {
           if (signal?.aborted) return stats;
@@ -1368,6 +1374,12 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         parsed.probeStatus = probe.probeStatus; 
         parsed.probeReason = probe.probeReason;
         parsed.audio = probe.audio || parsed.audio || "";
+      
+        parsed.audioTrackCount = probe.audioTrackCount ?? parsed.audioTrackCount ?? null;
+        parsed.audioLanguages = Array.isArray(probe.audioLanguages) && probe.audioLanguages.length
+          ? Array.from(new Set([...(parsed.audioLanguages || []), ...probe.audioLanguages]))
+          : (parsed.audioLanguages || []);
+
         parsed.hasSubtitles = Boolean(probe.hasSubtitles || parsed.hasSubtitles);
         parsed.durationSec = probe.durationSec ?? parsed.durationSec ?? null; 
         
