@@ -322,8 +322,9 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("audiotracks") ||
       firstCells.includes("audiolangs") ||
       firstCells.includes("subtitles") ||
-      firstCells.includes("subtitles") ||
-      firstCells.includes("durationsec") 
+      firstCells.includes("extsubs") || 
+      firstCells.includes("extsublangs") || 
+      firstCells.includes("durationsec") || 
     );
 
   let hasWishlist = false;
@@ -460,6 +461,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         audioTrackCount,
         audioLanguages,
         hasSubtitles,
+
         probeFailed: false,
         durationSec
       };
