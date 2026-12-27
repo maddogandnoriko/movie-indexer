@@ -1899,15 +1899,11 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
   });
 
   const header = document.getElementById("appHeader");
-  const anchorParent = header?.parentNode || dom.libraryContainer.parentNode;
-
-  if (!existing) {
-    if (header && header.nextSibling) {
-      anchorParent.insertBefore(bar, header.nextSibling);
-    } else {
-      dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
-    }
-  }                                                                
+  const desiredParent = header?.parentNode || dom.libraryContainer.parentNode;
+  const desiredNext = header?.nextSibling || dom.libraryContainer;
+  if (bar.parentNode !== desiredParent || bar.nextSibling !== desiredNext) {
+    desiredParent.insertBefore(bar, desiredNext);
+  }}                                                                
 }
 
 function formatDuration(durationSec) {
