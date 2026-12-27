@@ -44,6 +44,8 @@ export async function probeMediaFile(file) {
       resolution: "",
       codec: "",
       audio: "",
+      audioTrackCount: null,
+      audioLanguages: [],
       hasSubtitles: false,
       probeFailed: true,
       probeStatus: "unprobed",
