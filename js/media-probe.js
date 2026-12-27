@@ -372,6 +372,13 @@ async function inspectAudioTracks(input, primaryAudioTrack) {
     )
   );
 
+
+
+console.log(tracks.length > 0 ? tracks.length : null);
+console.log(languages);
+
+
+  
   return {
     audioTrackCount: tracks.length > 0 ? tracks.length : null,
     audioLanguages: languages
