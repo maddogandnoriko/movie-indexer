@@ -324,7 +324,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("subtitles") ||
       firstCells.includes("extsubs") || 
       firstCells.includes("extsublangs") || 
-      firstCells.includes("durationsec") || 
+      firstCells.includes("durationsec")
     );
 
   let hasWishlist = false;
