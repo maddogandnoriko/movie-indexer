@@ -312,6 +312,8 @@ function getDisplayedItems() {
             audioTrackCount: Number(it.audioTrackCount) > 0 ? Number(it.audioTrackCount) : null,
             audioLanguages: Array.isArray(it.audioLanguages) ? [...it.audioLanguages] : [],
             hasSubtitles: Boolean(it.hasSubtitles),
+            hasExternalSubtitles: Boolean(it.hasExternalSubtitles),
+            externalSubtitleLangs: Array.isArray(it.externalSubtitleLangs) ? [...it.externalSubtitleLangs] : []
           });
         } else {
           const g = groupedMap.get(key);
@@ -372,6 +374,9 @@ function getDisplayedItems() {
           );
 
           if (it.hasSubtitles) g.hasSubtitles = true;
+
+          if (it.hasExternalSubtitles) g.hasExternalSubtitles = true;
+          
         }
       } else {
         nonGrouped.push(it);
@@ -700,6 +705,17 @@ function render() {
       subBadge.textContent = "CC";
       subBadge.title = "Embedded subtitle track detected";
       badges.appendChild(subBadge);
+    }
+
+    if (item.hasExternalSubtitles) {
+      const extLangs = Array.isArray(item.externalSubtitleLangs) ? item.externalSubtitleLangs : [];
+      const extBadge = document.createElement("span");
+      extBadge.className = "badge badge-sub";
+      extBadge.textContent = extLangs.length ? `SRT · ${extLangs.join("/").toUpperCase()}` : "SRT";
+      extBadge.title = extLangs.length
+        ? `External sidecar subtitles: ${extLangs.join(", ")}`
+        : "External sidecar subtitle file detected";
+      badges.appendChild(extBadge);
     }
         
     top.appendChild(titleEl);
@@ -2077,21 +2093,6 @@ function summarizeRuntimeCoverage(items) {
   return { probedCount, unprobedCount, totalUnique };
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  cacheDom();
-  renderAzBar();
-  bindEvents();
-  setLibraryLoading(true, "Loading library…");
-
-  requestAnimationFrame(() => {
-    const loaded = loadLibraryState(makeId);
-    state.items = loaded.items;
-    state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
-    render();
-    registerServiceWorker();
-  });
-});
-
 function attachSidecarSubtitles(entries, sidecarsByDir) {
   for (const { entry, relPath } of entries) {
     const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase();
@@ -2121,6 +2122,22 @@ function attachSidecarSubtitles(entries, sidecarsByDir) {
     }
   }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  cacheDom();
+  renderAzBar();
+  bindEvents();
+  setLibraryLoading(true, "Loading library…");
+
+  requestAnimationFrame(() => {
+    const loaded = loadLibraryState(makeId);
+    state.items = loaded.items;
+    state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
+    render();
+    registerServiceWorker();
+  });
+});
+
 
 
 
