@@ -1882,10 +1882,13 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
   }
 
   if (totalRuntimeText) {
+    const { probedCount, unprobedCount, totalUnique } = summarizeRuntimeCoverage(runtimeSource);
     const runtimeChip = document.createElement("span");
     runtimeChip.className = "triage-chip triage-runtime";
     runtimeChip.textContent = `Runtime: ${totalRuntimeText}`;
-    runtimeChip.title = `Total probed runtime across ${items.length} entries`;
+    runtimeChip.title =
+      `Total probed runtime across ${totalUnique} ${totalUnique === 1 ? "entry" : "entries"} ` +
+      `(${probedCount} probed, ${unprobedCount} without runtime)`;
     parts.push(runtimeChip);
   }
 
@@ -2015,6 +2018,37 @@ function getOwnedRawItemsForTriage(filteredBeforeGrouping, dupUpgradeMap) {
 
     return true;
   });
+}
+
+function summarizeRuntimeCoverage(items) {
+  const seenKeys = new Set();
+  let probedCount = 0;
+  let unprobedCount = 0;
+  let totalUnique = 0;
+
+  for (const item of items || []) {
+    const primaryPath = Array.isArray(item?.paths) && item.paths.length
+      ? String(item.paths[0]).trim().toLowerCase()
+      : item?.path
+        ? String(item.path).trim().toLowerCase()
+        : "";
+    const key = primaryPath || (item?.id != null ? `id:${item.id}` : "");
+
+    if (key) {
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+    }
+
+    totalUnique += 1;
+    const sec = Number(item?.durationSec);
+    if (Number.isFinite(sec) && sec > 0) {
+      probedCount += 1;
+    } else {
+      unprobedCount += 1;
+    }
+  }
+
+  return { probedCount, unprobedCount, totalUnique };
 }
 
 document.addEventListener("DOMContentLoaded", () => {
