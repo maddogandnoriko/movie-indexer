@@ -316,7 +316,50 @@ async function computeDurationWithTimeout(input, timeoutMs = 1500) {
   }
 }
 
+function normalizeAudioLang(raw = "") {
+  const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
+  if (!s || s === "und" || s === "unknown") return "";
+  const map = {
+    eng: "en", english: "en",
+    jpn: "ja", japanese: "ja",
+    spa: "es", spanish: "es",
+    fre: "fr", fra: "fr", french: "fr",
+    ger: "de", deu: "de", german: "de",
+    ita: "it", italian: "it",
+    por: "pt", portuguese: "pt",
+    rus: "ru", russian: "ru",
+    kor: "ko", korean: "ko",
+    chi: "zh", zho: "zh", chinese: "zh"
+  };
+  const base = s.split("-")[0];
+  return map[base] || base;
+}
 
+async function inspectAudioTracks(input, primaryAudioTrack) {
+  let tracks = [];
+  if (typeof input?.getAudioTracks === "function") {
+    tracks = await input.getAudioTracks().catch(() => []);
+  } else if (Array.isArray(input?.tracks)) {
+    tracks = input.tracks.filter((t) => t?.type === "audio" || t?.kind === "audio");
+  }
+
+  if (!Array.isArray(tracks) || tracks.length === 0) {
+    tracks = primaryAudioTrack ? [primaryAudioTrack] : [];
+  }
+
+  const languages = Array.from(
+    new Set(
+      tracks
+        .map((t) => normalizeAudioLang(t?.language || t?.lang || t?.tags?.language))
+        .filter(Boolean)
+    )
+  );
+
+  return {
+    audioTrackCount: tracks.length > 0 ? tracks.length : null,
+    audioLanguages: languages
+  };
+}
 
 
 
