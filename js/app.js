@@ -1828,8 +1828,7 @@ function toggleQuickFilter(key) {
   render();
 }
 
-function renderTriageSummaryBar(items, isOwned) {
-  const existing = document.getElementById("triageSummaryBar");
+function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const existing = document.getElementById("triageSummaryBar");
   if (!isOwned || !dom.libraryContainer?.parentNode) {
     existing?.remove();
     return;
@@ -1988,7 +1987,7 @@ function filterLibraryItems(items = state.items) {
   });
 }
 
-function getOwnedRawItemsForTriage(tabItems, filteredBeforeGrouping, dupUpgradeMap) {
+function getOwnedRawItemsForTriage(filteredBeforeGrouping, dupUpgradeMap) {
   if (state.activeTab !== "owned") return [];
 
   // Optional: match grouped TV shows that passed onlyGaps so episode rows stay aligned
