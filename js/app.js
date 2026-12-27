@@ -1836,11 +1836,14 @@ function renderTriageSummaryBar(items, isOwned) {
     }
   }
 
-  if (gapCount === 0 && upgradeCount === 0) {
+  const totalRuntimeSec = sumDurationSeconds(items);
+  const totalRuntimeText = formatDuration(totalRuntimeSec);
+
+  if (gapCount === 0 && upgradeCount === 0 && !totalRuntimeText) {
     existing?.remove();
     return;
   }
-
+  
   const bar = existing || document.createElement("div");
   bar.id = "triageSummaryBar";
   bar.className = "triage-summary-bar";
@@ -1867,6 +1870,14 @@ function renderTriageSummaryBar(items, isOwned) {
     parts.push(upgBtn);
   }
 
+  if (totalRuntimeText) {
+    const runtimeChip = document.createElement("span");
+    runtimeChip.className = "triage-chip triage-runtime";
+    runtimeChip.textContent = `Runtime: ${totalRuntimeText}`;
+    runtimeChip.title = `Total probed runtime across ${items.length} entries`;
+    parts.push(runtimeChip);
+  }
+
   parts.forEach((el, idx) => {
     if (idx > 0) {
       const sep = document.createElement("span");
@@ -1878,21 +1889,20 @@ function renderTriageSummaryBar(items, isOwned) {
     bar.appendChild(el);
   });
 
-  const totalRuntimeSec = sumDurationSeconds(items);
-  const totalRuntimeText = formatDuration(totalRuntimeSec);
-
-  if (totalRuntimeText) {
-    const runtimeChip = document.createElement("span");
-    runtimeChip.className = "triage-chip triage-runtime";
-    runtimeChip.textContent = `Runtime: ${totalRuntimeText}`;
-    runtimeChip.title = `Total probed runtime across ${items.length} entries`;
-    bar.appendChild(runtimeChip);
-  }
-
   if (!existing) {
     dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
   }
 }
+
+
+
+
+
+
+
+
+
+
 
 function formatDuration(durationSec) {
   const sec = Number(durationSec);
