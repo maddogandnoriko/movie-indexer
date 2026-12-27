@@ -146,7 +146,7 @@ export async function probeMediaFile(file) {
     
     
 
-if (isZeroLength) {
+    if (isZeroLength) {
       return {
         resolution,
         codec,
@@ -197,6 +197,8 @@ if (isZeroLength) {
       resolution: "",
       codec: "",
       audio: "",
+      audioTrackCount: null,
+      audioLanguages: [],
       hasSubtitles: false,
       probeFailed: true,
       probeStatus: isHandleOrIoError ? "unprobed" : "broken",
