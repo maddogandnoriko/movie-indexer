@@ -98,10 +98,13 @@ export async function probeMediaFile(file) {
       };
     }
 
-    normalizeResolutionTier(videoTrack.displayWidth ?? videoTrack.codedWidth, videoTrack.displayHeight ?? videoTrack.codedHeight);
-    normalizeCodecName(videoTrack.codec);
-    formatAudioBadge(audioTrack);
-    
+    const resolution = normalizeResolutionTier(
+      videoTrack.displayWidth ?? videoTrack.codedWidth,
+      videoTrack.displayHeight ?? videoTrack.codedHeight
+    );
+    const codec = normalizeCodecName(videoTrack.codec);
+    const audio = formatAudioBadge(audioTrack);
+
     let durationSec = null;
     let durationTimedOut = false;
     
@@ -166,12 +169,6 @@ export async function probeMediaFile(file) {
               ? "missing-codec"
               : "ok"
     };
-    
-    
-
-
-
-    
   } catch (err) {
     const name = String(err?.name || "");
     const isHandleOrIoError =
