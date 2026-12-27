@@ -19,7 +19,9 @@ import {
   mergeFileSizeMaps,
   getTitleYearMatchKey,
   findWishlistMatches,
-  detectCodec
+  detectCodec,
+  SUBTITLE_EXT_RE, 
+  getSubtitleStemAndLang
 } from "./media.js";
 
 import {
@@ -687,9 +689,9 @@ function render() {
 
     const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
     const audioTracks = Number(item.audioTrackCount) || 0;
-    if (audioTracks > 0 || audioLangs.length > 1) {
+    if (audioTracks > 1 || audioLangs.length > 0) {
       const trackBadge = document.createElement("span");
-      trackBadge.className = "badge badge-audio-lang"      
+      trackBadge.className = "badge badge-audio-lang";   
       if (audioTracks > 1 && audioLangs.length > 0) {
         trackBadge.textContent = `${audioTracks} audio · ${audioLangs.join("/")}`;
       } else if (audioTracks > 1) {
@@ -1453,21 +1455,6 @@ async function processFileList(files, { reportProgress = false, signal = null } 
             (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
           );
 
-        const sidecarsByDir = new Map();
-        const pendingVideos = [];
-      
-        for (const file of files) {
-          const rel = file.webkitRelativePath || file.name;
-          if (isSkippedRelativePath(rel)) continue;
-          if (SUBTITLE_EXT_RE.test(file.name)) {
-            const norm = String(rel).replace(/\\/g, "/");
-            const slashIdx = norm.lastIndexOf("/");
-            const dirKey = slashIdx >= 0 ? norm.slice(0, slashIdx) : "";
-            const baseName = slashIdx >= 0 ? norm.slice(slashIdx + 1) : norm;
-            recordSidecarSubtitle(sidecarsByDir, dirKey, baseName);
-          }
-        }
-
         attachSidecarSubtitles(pendingVideos, sidecarsByDir);
         for (const { entry } of pendingVideos) {
           const key = normalizeTitleForKey(entry.title);
@@ -1872,11 +1859,6 @@ function setLibraryLoading(isLoading, message = "Loading library…") {
   `;
 }
 
-function getEffectiveProbeStatus(item) {
-  if (item?.probeStatus) return String(item.probeStatus).trim().toLowerCase();
-  return item?.probeFailed ? "incomplete" : "";
-}
-
 function collectAudioBadges(item) {
   const list = [];
   if (Array.isArray(item?.audios)) list.push(...item.audios);
@@ -2046,36 +2028,6 @@ function sumDurationSeconds(items) {
   }
 
   return total;
-}
-
-function filterLibraryItems(items = state.items) {
-  const tabItems = items.filter((it) => it.status === state.activeTab);
-  const dupUpgradeMap = inspectDuplicateAndUpgradeGroups(tabItems);
-  const q = state.searchQuery.trim().toLowerCase();
-
-  return tabItems.filter((it) => {
-    if (state.typeFilter !== "all" && it.type !== state.typeFilter) {
-      return false;
-    }
-
-    if (q) {
-      const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-
-    const key = getMediaMatchKey(it);
-    const info = dupUpgradeMap.get(key) || { isDuplicate: false, hasUpgrade: false };
-
-    if (state.activeTab === "owned") {
-      if (state.onlyNeedsRename && !it.needsRename) return false;
-      if (state.onlyDuplicates && !info.isDuplicate) return false;
-      if (state.onlyProbeFailed && !it.probeFailed) return false;
-      if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
-      if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
-    }
-
-    return true;
-  });
 }
 
 function getOwnedRawItemsForTriage(filteredBeforeGrouping, dupUpgradeMap) {
