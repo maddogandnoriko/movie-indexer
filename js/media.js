@@ -380,10 +380,6 @@ export function mergeMediaEntry(items, incoming) {
           ? [existingTv.audio]
           : [];
 
-
-
-
-
       const existingAudioLangs = Array.isArray(existingTv.audioLanguages)
         ? existingTv.audioLanguages
         : [];
@@ -408,7 +404,17 @@ export function mergeMediaEntry(items, incoming) {
       if (normalizedIncoming.hasSubtitles) {
         existingTv.hasSubtitles = true;
       }
-      
+
+      const existingExtLangs = Array.isArray(existingTv.externalSubtitleLangs)
+        ? existingTv.externalSubtitleLangs
+        : [];
+      const incomingExtLangs = Array.isArray(normalizedIncoming.externalSubtitleLangs)
+        ? normalizedIncoming.externalSubtitleLangs
+        : [];
+      existingTv.externalSubtitleLangs = Array.from(
+        new Set([...existingExtLangs, ...incomingExtLangs].filter(Boolean))
+      );
+
       for (const p of existingPaths) {
         const nk = normalizePathKey(p);
         if (nk && !sizeMap.has(nk) && Number(existingTv.sizeBytes) > 0 && existingPaths.length === 1) {
