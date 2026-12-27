@@ -1897,13 +1897,14 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
     }
     bar.appendChild(el);
   });
+                                                                          const header = document.getElementById("appHeader");
+  const undoBar = document.getElementById("undoBar");
+  const desiredParent = header || dom.libraryContainer.parentNode;
+  const desiredNext = header ? (undoBar ? undoBar.nextSibling : null) : dom.libraryContainer;
 
-  const header = document.getElementById("appHeader");
-  const desiredParent = header?.parentNode || dom.libraryContainer.parentNode;
-  const desiredNext = header?.nextSibling || dom.libraryContainer;
-  if (bar.parentNode !== desiredParent || bar.nextSibling !== desiredNext) {
+  if (bar.parentNode !== desiredParent || (desiredNext && bar.nextSibling !== desiredNext)) {
     desiredParent.insertBefore(bar, desiredNext);
-  }                                                               
+  }
 }
 
 function formatDuration(durationSec) {
