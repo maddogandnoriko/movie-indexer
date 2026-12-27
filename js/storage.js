@@ -58,6 +58,28 @@ export function loadLibraryState(createId = defaultMakeId) {
             rawDur === 0 || (rawDur !== "" && rawDur !== null && rawDur !== undefined && Number.isFinite(Number(rawDur)) && Number(rawDur) >= 0)
             ? Number(rawDur)
             : null;
+
+          const rawTrackCount = item?.audioTrackCount;
+          const audioTrackCount =
+            rawTrackCount !== "" &&
+            rawTrackCount !== null &&
+            rawTrackCount !== undefined &&
+            Number.isFinite(Number(rawTrackCount)) &&
+            Number(rawTrackCount) > 0
+              ? Math.floor(Number(rawTrackCount))
+              : null;
+          
+          const audioLanguages = Array.from(
+            new Set(
+              (Array.isArray(item?.audioLanguages) ? item.audioLanguages : [])
+                .map((l) => String(l || "").trim().toLowerCase())
+                .filter(Boolean)
+            )
+          );
+
+// Include in returned object:
+
+  
           
           return {
             id: item.id || createId(),
@@ -79,6 +101,8 @@ export function loadLibraryState(createId = defaultMakeId) {
               : item.audio
                 ? [String(item.audio).trim()]
                 : [],
+            audioTrackCount,
+            audioLanguages,
             durationSec,
             hasSubtitles: Boolean(item.hasSubtitles),
             needsRename: Boolean(item.needsRename),
