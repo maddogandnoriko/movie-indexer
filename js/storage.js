@@ -513,15 +513,3 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
 
 
-
-
-
-
-// In parseTextOrCsvList:
-const rawDurationSec =
-  colIndex.durationsec !== undefined ? Number(cols[colIndex.durationsec]) : NaN;
-const durationSec = Number.isFinite(rawDurationSec) && rawDurationSec >= 0 ? rawDurationSec : null;
-// Include `durationSec` on `entry`.
-
-
-  
