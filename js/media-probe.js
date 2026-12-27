@@ -144,11 +144,15 @@ export async function probeMediaFile(file) {
       Number.isFinite(durationSec) &&
       durationSec <= 0;
     
-    if (isZeroLength) {
+    
+
+if (isZeroLength) {
       return {
         resolution,
         codec,
         audio,
+        audioTrackCount,
+        audioLanguages,
         hasSubtitles,
         durationSec: 0,
         probeFailed: true,
@@ -156,14 +160,16 @@ export async function probeMediaFile(file) {
         probeReason: "zero-duration"
       };
     }
-    
+
     const missingBoth = !resolution && !codec;
     const isIncomplete = missingBoth || (durationTimedOut && missingBoth);
-    
+
     return {
       resolution,
       codec,
       audio,
+      audioTrackCount,
+      audioLanguages,
       hasSubtitles,
       durationSec: Number.isFinite(durationSec) ? durationSec : null,
       probeFailed: isIncomplete,
