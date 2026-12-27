@@ -277,6 +277,12 @@ function getDisplayedItems() {
     return true;
   });
 
+
+  const ownedRawItems =
+  state.activeTab === "owned"
+    ? getOwnedRawItemsForTriage(tabItems, filtered, dupUpgradeMap)
+    : [];
+  
   if (state.activeTab === "owned" && state.settings.groupTv) {
     const groupedMap = new Map();
     const nonGrouped = [];
@@ -336,12 +342,6 @@ function getDisplayedItems() {
             g.sizeBytes = Math.max(Number(g.sizeBytes) || 0, Number(it.sizeBytes) || 0);
           }
 
-          const firstDur = Number.isFinite(Number(it.durationSec))
-            ? Number(it.durationSec)
-            : null;
-          g.durationSec = firstDur;
-          
-          // When merging another episode `it` into existing group `g`:
           const nextDur = Number.isFinite(Number(it.durationSec))
             ? Number(it.durationSec)
             : null;
@@ -479,12 +479,13 @@ function render() {
     dom.filterBadge.textContent = activeCount > 0 ? String(activeCount) : "";
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
-
-  const ownedRawItems = filteredItems.filter((it) => it.status === "owned");
   
   const items = getDisplayedItems();
-  
-  renderTriageSummaryBar(items, isOwned);
+  const displayedItems = getDisplayedItems();
+  const isOwned = state.activeTab === "owned";
+  const ownedRawItems = isOwned ? filterLibraryItems() : [];
+
+  renderTriageSummaryBar(displayedItems
   dom.libraryContainer.innerHTML = "";
   
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
@@ -1844,9 +1845,10 @@ function renderTriageSummaryBar(items, isOwned) {
     }
   }
 
-  const totalRuntimeSec = sumDurationSeconds(items);
+  const runtimeSource = isOwned ? rawOwnedItems : items;
+  const totalRuntimeSec = sumDurationSeconds(runtimeSource);
   const totalRuntimeText = formatDuration(totalRuntimeSec);
-
+  
   if (gapCount === 0 && upgradeCount === 0 && !totalRuntimeText) {
     existing?.remove();
     return;
@@ -1928,14 +1930,91 @@ function formatDuration(durationSec) {
 }
 
 function sumDurationSeconds(items) {
+  const seenKeys = new Set();
   let total = 0;
-  for (const item of items) {
+
+  for (const item of items || []) {
     const sec = Number(item?.durationSec);
-    if (Number.isFinite(sec) && sec > 0) {
-      total += sec;
+    if (!Number.isFinite(sec) || sec <= 0) continue;
+
+    // Prefer primary path/id so re-merged or duplicate records don't double-count
+    const primaryPath = Array.isArray(item?.paths) && item.paths.length
+      ? String(item.paths[0]).trim().toLowerCase()
+      : item?.path
+        ? String(item.path).trim().toLowerCase()
+        : "";
+    const key = primaryPath || (item?.id != null ? `id:${item.id}` : "");
+
+    if (key) {
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+    }
+
+    total += sec;
+  }
+
+  return total;
+}
+
+function filterLibraryItems(items = state.items) {
+  const tabItems = items.filter((it) => it.status === state.activeTab);
+  const dupUpgradeMap = inspectDuplicateAndUpgradeGroups(tabItems);
+  const q = state.searchQuery.trim().toLowerCase();
+
+  return tabItems.filter((it) => {
+    if (state.typeFilter !== "all" && it.type !== state.typeFilter) {
+      return false;
+    }
+
+    if (q) {
+      const hay = `${it.title} ${it.year} ${it.path} ${formatSeasonRange(it.seasons)}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+
+    const key = getMediaMatchKey(it);
+    const info = dupUpgradeMap.get(key) || { isDuplicate: false, hasUpgrade: false };
+
+    if (state.activeTab === "owned") {
+      if (state.onlyNeedsRename && !it.needsRename) return false;
+      if (state.onlyDuplicates && !info.isDuplicate) return false;
+      if (state.onlyProbeFailed && !it.probeFailed) return false;
+      if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
+      if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
+    }
+
+    return true;
+  });
+}
+
+function getOwnedRawItemsForTriage(tabItems, filteredBeforeGrouping, dupUpgradeMap) {
+  if (state.activeTab !== "owned") return [];
+
+  // Optional: match grouped TV shows that passed onlyGaps so episode rows stay aligned
+  const gapShowKeys = new Set();
+  if (state.onlyGaps) {
+    for (const it of filteredBeforeGrouping) {
+      if (it.type === "tv" && analyzeTvGaps(it).hasGaps) {
+        gapShowKeys.add(`tv:${normalizeTitleForKey(it.title)}`);
+      }
     }
   }
-  return total;
+
+  return filteredBeforeGrouping.filter((it) => {
+    if (it.status !== "owned") return false;
+
+    if (state.onlyGaps) {
+      const key = `tv:${normalizeTitleForKey(it.title)}`;
+      const hasGap = analyzeTvGaps(it).hasGaps || gapShowKeys.has(key);
+      if (it.type !== "tv" || !hasGap) return false;
+    }
+
+    if (state.onlyUpgrades) {
+      const info = dupUpgradeMap.get(getMediaMatchKey(it));
+      if (!info?.hasUpgrade) return false;
+    }
+
+    return true;
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
