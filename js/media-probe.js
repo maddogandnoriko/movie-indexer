@@ -97,8 +97,10 @@ export async function probeMediaFile(file) {
         probeReason: "no-video-track"
       };
     }
-
+    
     let durationSec = null;
+    let durationTimedOut = false;
+    
     try {
       if (typeof input.getDurationFromMetadata === "function") {
         durationSec = await input.getDurationFromMetadata();
@@ -108,25 +110,18 @@ export async function probeMediaFile(file) {
           durationSec = await videoTrack.getDurationFromMetadata();
         }
       }
-      if (
-        (!Number.isFinite(durationSec) || durationSec <= 0) &&
-        typeof input.computeDuration === "function"
-      ) {
-        durationSec = await input.computeDuration(undefined, { skipLiveWait: true });
+      if (!Number.isFinite(durationSec) || durationSec <= 0) {
+        const computed = await computeDurationWithTimeout(input, 1500);
+        durationTimedOut = computed.timedOut;
+        if (Number.isFinite(computed.durationSec)) {
+          durationSec = computed.durationSec;
+        }
       }
     } catch {
       // Keep durationSec as null so we don't falsely mark uncomputable containers as zero-length
     }
     
     const fileSize = Number(file.size) || 0;
-    
-    const width = Number(videoTrack.displayWidth || videoTrack.codedWidth || 0);
-    const height = Number(videoTrack.displayHeight || videoTrack.codedHeight || 0);
-    const resolution = normalizeResolutionTier(width, height);
-    const codec = normalizeCodecName(videoTrack.codec || "");
-    const audio = formatAudioBadge(audioTrack);
-    const missingBoth = !resolution && !codec;
-    const isIncomplete = !resolution && !codec;
     const isZeroLength =
       fileSize > 0 &&
       typeof durationSec === "number" &&
@@ -145,7 +140,10 @@ export async function probeMediaFile(file) {
         probeReason: "zero-duration"
       };
     }
-
+    
+    const missingBoth = !resolution && !codec;
+    const isIncomplete = missingBoth || (durationTimedOut && missingBoth);
+    
     return {
       resolution,
       codec,
@@ -154,14 +152,21 @@ export async function probeMediaFile(file) {
       durationSec: Number.isFinite(durationSec) ? durationSec : null,
       probeFailed: isIncomplete,
       probeStatus: isIncomplete ? "incomplete" : "ok",
-      probeReason: isIncomplete
-        ? "missing-both"
-        : !resolution
-          ? "missing-resolution"
-          : !codec
-            ? "missing-codec"
-            : "ok"
+      probeReason: durationTimedOut && missingBoth
+        ? "duration-timeout"
+        : isIncomplete
+          ? "missing-both"
+          : !resolution
+            ? "missing-resolution"
+            : !codec
+              ? "missing-codec"
+              : "ok"
     };
+    
+    
+
+
+
     
   } catch (err) {
     const name = String(err?.name || "");
@@ -283,7 +288,32 @@ function hasMp4SubtitleHandler(bytes) {
   return false;
 }
 
+async function computeDurationWithTimeout(input, timeoutMs = 1500) {
+  if (typeof input?.computeDuration !== "function") {
+    return { durationSec: null, timedOut: false };
+  }
 
+  let timerId = null;
+  try {
+    const result = await Promise.race([
+      input.computeDuration(undefined, { skipLiveWait: true }),
+      new Promise((_, reject) => {
+        timerId = setTimeout(() => reject(new Error("duration-timeout")), timeoutMs);
+      })
+    ]);
+    return {
+      durationSec: Number.isFinite(result) ? result : null,
+      timedOut: false
+    };
+  } catch (err) {
+    if (err?.message === "duration-timeout") {
+      return { durationSec: null, timedOut: true };
+    }
+    return { durationSec: null, timedOut: false };
+  } finally {
+    if (timerId !== null) clearTimeout(timerId);
+  }
+}
 
 
 
