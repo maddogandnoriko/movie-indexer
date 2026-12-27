@@ -419,7 +419,17 @@ export function mergeMediaEntry(items, incoming) {
           sizeMap.set(nk, Math.max(sizeMap.get(nk) || 0, normalizedIncoming.sizeBytes));
         }
       }
+
+      const existingDuration = Number.isFinite(Number(existing?.durationSec))
+        ? Number(existing.durationSec)
+        : null;
+      const incomingDuration = Number.isFinite(Number(incoming?.durationSec))
+        ? Number(incoming.durationSec)
+        : null;
       
+      const mergedDurationSec =
+        incomingDuration !== null ? incomingDuration : existingDuration;
+
       const computedSize =
         sizeMap.size > 0
           ? Array.from(sizeMap.values()).reduce((sum, n) => sum + (Number(n) || 0), 0)
@@ -439,6 +449,7 @@ export function mergeMediaEntry(items, incoming) {
       existingTv.fileSizes = Object.fromEntries(sizeMap);
       existingTv.sizeBytes = computedSize;
       existingTv.seasons = Array.from(mergedSeasons).sort((a, b) => a - b);
+      existingTv.durationSec = mergedDurationSec;
       
       if (hasNewPath) {
         existingTv.episodes = (Number(existingTv.episodes) || 0) + (Number(normalizedIncoming.episodes) || 1);
