@@ -373,7 +373,7 @@ async function inspectAudioTracks(input, primaryAudioTrack) {
   );
 
 
-
+console.log("audio track sample:", tracks[0], typeof tracks[0]?.getLanguageCode);
 console.log(tracks.length > 0 ? tracks.length : null);
 console.log(languages);
 
