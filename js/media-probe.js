@@ -75,12 +75,16 @@ export async function probeMediaFile(file) {
         : Promise.resolve(null),
       detectEmbeddedSubtitles(file)
     ]);
+    
+    const { audioTrackCount, audioLanguages } = await inspectAudioTracks(input, audioTrack);
 
     if (readError) {
       return {
         resolution: "",
         codec: "",
         audio: "",
+        audioTrackCount: null,
+        audioLanguages: [],
         hasSubtitles: false,
         probeFailed: true,
         probeStatus: "unprobed",
@@ -93,6 +97,8 @@ export async function probeMediaFile(file) {
         resolution: "",
         codec: "",
         audio: formatAudioBadge(audioTrack),
+        audioTrackCount,
+        audioLanguages,
         hasSubtitles,
         probeFailed: true,
         probeStatus: "broken",
@@ -106,7 +112,8 @@ export async function probeMediaFile(file) {
     );
     const codec = normalizeCodecName(videoTrack.codec);
     const audio = formatAudioBadge(audioTrack);
-
+    
+    
     let durationSec = null;
     let durationTimedOut = false;
     
