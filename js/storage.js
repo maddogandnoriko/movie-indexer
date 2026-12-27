@@ -76,6 +76,14 @@ export function loadLibraryState(createId = defaultMakeId) {
                 .filter(Boolean)
             )
           );
+
+          const externalSubtitleLangs = Array.from(
+            new Set(
+              (Array.isArray(item?.externalSubtitleLangs) ? item.externalSubtitleLangs : [])
+                .map((l) => String(l || "").trim().toLowerCase())
+                .filter(Boolean)
+            )
+          );
           
           return {
             id: item.id || createId(),
@@ -100,6 +108,8 @@ export function loadLibraryState(createId = defaultMakeId) {
             audioTrackCount,
             audioLanguages,
             durationSec,
+            hasExternalSubtitles: Boolean(item.hasExternalSubtitles || externalSubtitleLangs.length > 0),
+            externalSubtitleLangs,
             hasSubtitles: Boolean(item.hasSubtitles),
             needsRename: Boolean(item.needsRename),
             probeFailed: Boolean(item.probeFailed),
@@ -199,6 +209,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "AudioTracks",
     "AudioLangs",
     "Subtitles",
+    "ExtSubs",
+    "ExtSubLangs,
     "DurationSec"
   ];
   
@@ -223,6 +235,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.audioTrackCount ?? "",
         Array.isArray(item.audioLanguages) ? item.audioLanguages.join("|") : "",
         item.hasSubtitles ? "Yes" : "No",
+        item.hasExternalSubtitles ? "Yes" : "No",
+        externalSubtitleLangs.join("|"),
         item.durationSec ?? ""
       ]
         .map(csvEscape)
