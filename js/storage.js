@@ -305,6 +305,9 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("filesizes") ||
       firstCells.includes("codec") || 
       firstCells.includes("audio") || 
+      firstCells.includes("audiotracks") ||
+      firstCells.includes("audiolangs") ||
+      firstCells.includes("subtitles") ||
       firstCells.includes("subtitles") ||
       firstCells.includes("durationsec") 
     );
@@ -398,6 +401,24 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       const audio =
         colIndex.audio !== undefined ? String(cols[colIndex.audio] ?? "").trim() : "";
 
+      const rawTrackCount =
+        colIndex.audiotracks !== undefined ? Number(cols[colIndex.audiotracks]) : NaN;
+      const audioTrackCount =
+        Number.isFinite(rawTrackCount) && rawTrackCount > 0
+          ? Math.floor(rawTrackCount)
+          : null;
+
+      const rawAudioLangs =
+        colIndex.audiolangs !== undefined ? String(cols[colIndex.audiolangs] ?? "") : "";
+      const audioLanguages = Array.from(
+        new Set(
+          rawAudioLangs
+            .split(/[|;/]+/)
+            .map((l) => l.trim().toLowerCase())
+            .filter(Boolean)
+        )
+      );
+      
       const rawSubtitles =
         colIndex.subtitles !== undefined
           ? String(cols[colIndex.subtitles] ?? "").trim().toLowerCase()
@@ -422,6 +443,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         codec,
         audio, 
         audios: audio ? [audio] : [],
+        audioTrackCount,
+        audioLanguages,
         hasSubtitles,
         probeFailed: false,
         durationSec
