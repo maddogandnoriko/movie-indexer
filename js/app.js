@@ -474,6 +474,8 @@ function render() {
   dom.ownedCount.textContent = String(ownedTotal);
   dom.wishlistCount.textContent = String(wishlistTotal);
 
+
+  const { items: displayedItems, ownedRawItems } = getDisplayedItems();  
   const isOwned = state.activeTab === "owned";
   dom.tabOwned.classList.toggle("active", isOwned);
   dom.tabOwned.setAttribute("aria-selected", String(isOwned));
@@ -492,10 +494,9 @@ function render() {
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
   
-  const items = getDisplayedItems();
-  const displayedItems = getDisplayedItems();
-  const isOwned = state.activeTab === "owned";
-  const ownedRawItems = isOwned ? filterLibraryItems() : [];
+  //const items = getDisplayedItems();
+  //const displayedItems = getDisplayedItems();
+  //const ownedRawItems = isOwned ? filterLibraryItems() : [];
 
   renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
   dom.libraryContainer.innerHTML = "";
