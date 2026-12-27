@@ -352,8 +352,26 @@ function normalizeAudioLang(raw = "") {
   return map[base] || base;
 }
 
+async function readTrackLanguageCode(track) {
+  if (!track) return "";
+
+  if (typeof track.getLanguageCode === "function") {
+    const code = await track.getLanguageCode().catch(() => "");
+    if (code) return String(code);
+  }
+
+  return String(
+    track.languageCode ||
+      track.language ||
+      track.lang ||
+      track.tags?.language ||
+      ""
+  );
+}
+
 async function inspectAudioTracks(input, primaryAudioTrack) {
   let tracks = [];
+
   if (typeof input?.getAudioTracks === "function") {
     tracks = await input.getAudioTracks().catch(() => []);
   } else if (Array.isArray(input?.tracks)) {
@@ -364,26 +382,18 @@ async function inspectAudioTracks(input, primaryAudioTrack) {
     tracks = primaryAudioTrack ? [primaryAudioTrack] : [];
   }
 
-  const languages = Array.from(
-    new Set(
-      tracks
-        .map((t) => normalizeAudioLang(t?.language || t?.lang || t?.tags?.language))
-        .filter(Boolean)
-    )
+  const rawLanguages = await Promise.all(
+    tracks.map((track) => readTrackLanguageCode(track))
   );
 
+  const languages = Array.from(
+    new Set(rawLanguages.map((lang) => normalizeAudioLang(lang)).filter(Boolean))
+  );
 
-
-
-  
-
-  
   return {
     audioTrackCount: tracks.length > 0 ? tracks.length : null,
     audioLanguages: languages
   };
 }
-
-
 
 
