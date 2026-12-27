@@ -909,3 +909,10 @@ html, body {
   color: #fbbf24;
   font-weight: 600;
 }
+
+.badge-meta {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  font-variant-numeric: tabular-nums;
+}
