@@ -52,7 +52,13 @@ export function loadLibraryState(createId = defaultMakeId) {
             item.fileSizes && typeof item.fileSizes === "object" && !Array.isArray(item.fileSizes)
               ? { ...item.fileSizes }
               : {};
-        
+
+          const rawDur = item?.durationSec;
+          const durationSec =
+            rawDur === 0 || (rawDur !== "" && rawDur !== null && rawDur !== undefined && Number.isFinite(Number(rawDur)) && Number(rawDur) >= 0)
+            ? Number(rawDur)
+            : null;
+          
           return {
             id: item.id || createId(),
             status: item.status === "wishlist" ? "wishlist" : "owned",
@@ -73,8 +79,8 @@ export function loadLibraryState(createId = defaultMakeId) {
               : item.audio
                 ? [String(item.audio).trim()]
                 : [],
+            durationSec,
             hasSubtitles: Boolean(item.hasSubtitles),
-            durationSec: Number.isFinite(Number(item.durationSec)) ? Number(item.durationSec) : null,
             needsRename: Boolean(item.needsRename),
             probeFailed: Boolean(item.probeFailed),
             probeStatus: item.probeStatus
