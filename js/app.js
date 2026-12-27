@@ -1990,7 +1990,6 @@ function filterLibraryItems(items = state.items) {
 function getOwnedRawItemsForTriage(filteredBeforeGrouping, dupUpgradeMap) {
   if (state.activeTab !== "owned") return [];
 
-  // Optional: match grouped TV shows that passed onlyGaps so episode rows stay aligned
   const gapShowKeys = new Set();
   if (state.onlyGaps) {
     for (const it of filteredBeforeGrouping) {
