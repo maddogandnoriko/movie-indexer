@@ -532,6 +532,16 @@ export function mergeMediaEntry(items, incoming) {
   );
   const initTrackCount = Number(normalizedIncoming.audioTrackCount) || 0;
   normalizedIncoming.audioTrackCount = initTrackCount > 0 ? initTrackCount : null;
+  // new-item branch
+  normalizedIncoming.hasExternalSubtitles = Boolean(normalizedIncoming.hasExternalSubtitles);
+  normalizedIncoming.externalSubtitleLangs = Array.from(
+  new Set(
+    (Array.isArray(normalizedIncoming.externalSubtitleLangs)
+      ? normalizedIncoming.externalSubtitleLangs
+      : []
+    ).filter(Boolean)
+  )
+  );
   
   list.push(normalizedIncoming);
   return normalizedIncoming;
