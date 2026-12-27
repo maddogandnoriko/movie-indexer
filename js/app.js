@@ -484,7 +484,18 @@ function render() {
   
   renderTriageSummaryBar(items, isOwned);
   dom.libraryContainer.innerHTML = "";
-
+  
+  const totalRuntimeSec = sumDurationSeconds(ownedSummaryItems);
+  const totalRuntimeText = formatDuration(totalRuntimeSec);
+  
+  if (totalRuntimeText) {
+    const runtimeEl = document.createElement("span");
+    runtimeEl.className = "triage-chip triage-runtime";
+    runtimeEl.textContent = `Runtime: ${totalRuntimeText}`;
+    runtimeEl.title = `Total probed runtime across ${ownedSummaryItems.length} entries`;
+    summaryBar.appendChild(runtimeEl);
+  }
+  
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
   const summary = document.createElement("div");
   summary.className = "results-count";
@@ -630,6 +641,15 @@ function render() {
       badges.appendChild(resBadge);
     }
 
+    const runtimeText = formatDuration(item.durationSec);
+    if (runtimeText) {
+      const runtimeBadge = document.createElement("span");
+      runtimeBadge.className = "badge badge-meta";
+      runtimeBadge.textContent = runtimeText;
+      runtimeBadge.title = `Runtime: ${runtimeText}`;
+      badges.appendChild(runtimeBadge);
+    }
+
     const codecBadgesToShow = collectCodecBadges(item);
     for (const codecLabel of codecBadgesToShow) {
       const codecBadge = document.createElement("span");
@@ -768,8 +788,6 @@ function render() {
         }
         listEl.appendChild(li);
       }
-
-      
 
       details.appendChild(listEl);
       card.appendChild(details);
@@ -1891,6 +1909,17 @@ function formatDuration(durationSec) {
   return `${hours}h ${mins}m`;
 }
 
+function sumDurationSeconds(items) {
+  let total = 0;
+  for (const item of items) {
+    const sec = Number(item?.durationSec);
+    if (Number.isFinite(sec) && sec > 0) {
+      total += sec;
+    }
+  }
+  return total;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
@@ -1907,7 +1936,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-   
 
 
 
