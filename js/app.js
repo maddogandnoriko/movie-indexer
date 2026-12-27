@@ -309,6 +309,8 @@ function getDisplayedItems() {
             resolutions: [...initialRes],
             codecs: [...initialCodecs],
             audios: [...initialAudios],
+            audioTrackCount: Number(it.audioTrackCount) > 0 ? Number(it.audioTrackCount) : null,
+            audioLanguages: Array.isArray(it.audioLanguages) ? [...it.audioLanguages] : [],
             hasSubtitles: Boolean(it.hasSubtitles),
           });
         } else {
@@ -360,6 +362,15 @@ function getDisplayedItems() {
           g.codecs = Array.from(cSet);
 
           g.audios = Array.from(new Set([...(g.audios || []), ...initialAudios]));
+          
+          const gCount = Number(g.audioTrackCount) || 0;
+          const itCount = Number(it.audioTrackCount) || 0;
+          const maxCount = Math.max(gCount, itCount);
+          g.audioTrackCount = maxCount > 0 ? maxCount : null;
+          g.audioLanguages = Array.from(
+            new Set([...(g.audioLanguages || []), ...(it.audioLanguages || [])])
+          );
+
           if (it.hasSubtitles) g.hasSubtitles = true;
         }
       } else {
@@ -483,10 +494,6 @@ function render() {
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
   
-  //const items = getDisplayedItems();
-  //const displayedItems = getDisplayedItems();
-  //const ownedRawItems = isOwned ? filterLibraryItems() : [];
-
   renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
   dom.libraryContainer.innerHTML = "";
   
@@ -667,7 +674,25 @@ function render() {
       audioBadge.textContent = audioLabel;
       badges.appendChild(audioBadge);
     }
-    
+
+    const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
+    const audioTracks = Number(item.audioTrackCount) || 0;
+    if (audioTracks > 1 || audioLangs.length > 0) {
+      const trackBadge = document.createElement("span");
+      trackBadge.className = "badge badge-meta";
+      if (audioTracks > 1 && audioLangs.length > 0) {
+        trackBadge.textContent = `${audioTracks} audio · ${audioLangs.join("/")}`;
+      } else if (audioTracks > 1) {
+        trackBadge.textContent = `${audioTracks} audio`;
+      } else {
+        trackBadge.textContent = audioLangs.join("/");
+      }
+      trackBadge.title =
+        `Audio tracks: ${audioTracks || "unknown"}` +
+        (audioLangs.length ? ` (${audioLangs.join(", ")})` : "");
+      badges.appendChild(trackBadge);
+    }
+
     if (item.hasSubtitles) {
       const subBadge = document.createElement("span");
       subBadge.className = "badge badge-sub";
