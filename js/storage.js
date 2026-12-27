@@ -170,7 +170,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "FileSizes",
     "Codec",
     "Audio",
-    "Subtitles"
+    "Subtitles",
+    "DurationSec"
   ];
 
   const rows = [headers.join(",")];
@@ -191,7 +192,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
         JSON.stringify(item.fileSizes || {}),
         item.codec,
         item.audio || "", 
-        item.hasSubtitles ? "Yes" : "No"
+        item.hasSubtitles ? "Yes" : "No",
+        item.durationSec ?? ""
       ]
         .map(csvEscape)
         .join(",")
@@ -273,7 +275,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("filesizes") ||
       firstCells.includes("codec") || 
       firstCells.includes("audio") || 
-      firstCells.includes("subtitles")
+      firstCells.includes("subtitles") ||
+      firstCells.includes("durationSec") 
     );
 
   let hasWishlist = false;
@@ -339,6 +342,9 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
           ? String(cols[colIndex.resolution]).trim()
           : detectResolution(title, path);
 
+      const rawDurationSec = colIndex.durationsec !== undefined ? Number(cols[colIndex.durationsec]) : NaN;
+      const durationSec = Number.isFinite(rawDurationSec) && rawDurationSec >= 0 ? rawDurationSec : null;
+
       const rawSizeBytes =
         colIndex.sizebytes !== undefined ? Number(cols[colIndex.sizebytes]) : 0;
       const sizeBytes =
@@ -388,6 +394,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         audios: audio ? [audio] : [],
         hasSubtitles,
         probeFailed: false,
+        durationSec
       };
 
       if (status === "wishlist") {
@@ -503,6 +510,12 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
 
 
 
+
+// In parseTextOrCsvList:
+const rawDurationSec =
+  colIndex.durationsec !== undefined ? Number(cols[colIndex.durationsec]) : NaN;
+const durationSec = Number.isFinite(rawDurationSec) && rawDurationSec >= 0 ? rawDurationSec : null;
+// Include `durationSec` on `entry`.
 
 
   
