@@ -485,17 +485,6 @@ function render() {
   renderTriageSummaryBar(items, isOwned);
   dom.libraryContainer.innerHTML = "";
   
-  const totalRuntimeSec = sumDurationSeconds(ownedSummaryItems);
-  const totalRuntimeText = formatDuration(totalRuntimeSec);
-  
-  if (totalRuntimeText) {
-    const runtimeEl = document.createElement("span");
-    runtimeEl.className = "triage-chip triage-runtime";
-    runtimeEl.textContent = `Runtime: ${totalRuntimeText}`;
-    runtimeEl.title = `Total probed runtime across ${ownedSummaryItems.length} entries`;
-    summaryBar.appendChild(runtimeEl);
-  }
-  
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
   const summary = document.createElement("div");
   summary.className = "results-count";
@@ -1888,6 +1877,17 @@ function renderTriageSummaryBar(items, isOwned) {
     }
     bar.appendChild(el);
   });
+
+  const totalRuntimeSec = sumDurationSeconds(items);
+  const totalRuntimeText = formatDuration(totalRuntimeSec);
+
+  if (totalRuntimeText) {
+    const runtimeChip = document.createElement("span");
+    runtimeChip.className = "triage-chip triage-runtime";
+    runtimeChip.textContent = `Runtime: ${totalRuntimeText}`;
+    runtimeChip.title = `Total probed runtime across ${items.length} entries`;
+    bar.appendChild(runtimeChip);
+  }
 
   if (!existing) {
     dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
