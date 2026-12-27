@@ -2092,7 +2092,35 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+function attachSidecarSubtitles(entries, sidecarsByDir) {
+  for (const { entry, relPath } of entries) {
+    const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase();
+    const slashIdx = norm.lastIndexOf("/");
+    const dir = slashIdx >= 0 ? norm.slice(0, slashIdx) : "";
+    const base = slashIdx >= 0 ? norm.slice(slashIdx + 1) : norm;
+    const stem = stripExtension(base).trim();
 
+    const dirMap = sidecarsByDir.get(dir);
+    if (!dirMap) continue;
+
+    const matchedLangs = new Set();
+    let matchedAny = false;
+
+    for (const [subStem, langs] of dirMap.entries()) {
+      if (subStem === stem || subStem.startsWith(`${stem}.`) || subStem.startsWith(`${stem}-`)) {
+        matchedAny = true;
+        for (const l of langs) matchedLangs.add(l);
+      }
+    }
+
+    if (matchedAny) {
+      entry.hasExternalSubtitles = true;
+      entry.externalSubtitleLangs = Array.from(
+        new Set([...(entry.externalSubtitleLangs || []), ...matchedLangs])
+      );
+    }
+  }
+}
 
 
 
