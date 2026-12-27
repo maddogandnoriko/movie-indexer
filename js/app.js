@@ -1275,8 +1275,12 @@ async function walkDirectoryHandle(
   dirHandle,
   prefix = "",
   stats = { scanned: 0, added: 0, merged: 0, lastUiAt: 0 },
-  signal = null
+  signal = null,
+  sidecarsByDir = new Map()
 ) {
+  const pendingVideos = [];
+  const subDirs = [];
+
   for await (const [name, handle] of dirHandle.entries()) {
     if (signal?.aborted) return stats;
     if (!name || name.startsWith(".")) continue;
@@ -1284,31 +1288,33 @@ async function walkDirectoryHandle(
     const relPath = prefix ? `${prefix}/${name}` : name;
 
     if (handle.kind === "file") {
-      if (VIDEO_EXT_RE.test(lowerName)) {
+      if (SUBTITLE_EXT_RE.test(lowerName)) {
+        recordSidecarSubtitle(sidecarsByDir, prefix, name);
+        continue;
+      }
 
+      if (VIDEO_EXT_RE.test(lowerName)) {
         const entry = parseMediaEntry(name, relPath, 0, makeId());
 
         try {
           const fileData = await handle.getFile();
           if (signal?.aborted) return stats;
-    
+
           entry.sizeBytes = Number(fileData.size) > 0 ? Number(fileData.size) : 0;
-    
+
           const probe = await probeMediaFile(fileData);
-          
+
           if (probe.resolution) entry.resolution = probe.resolution;
           entry.codec = probe.codec || detectCodec(name, relPath);
           entry.probeFailed = probe.probeFailed;
           entry.probeStatus = probe.probeStatus;
           entry.probeReason = probe.probeReason;
-          entry.durationSec = probe.durationSec ?? entry.durationSec ?? null; 
+          entry.durationSec = probe.durationSec ?? entry.durationSec ?? null;
           entry.audio = probe.audio || entry.audio || "";
-          
           entry.audioTrackCount = probe.audioTrackCount ?? entry.audioTrackCount ?? null;
           entry.audioLanguages = Array.isArray(probe.audioLanguages) && probe.audioLanguages.length
             ? Array.from(new Set([...(entry.audioLanguages || []), ...probe.audioLanguages]))
             : (entry.audioLanguages || []);
-                    
           entry.hasSubtitles = Boolean(probe.hasSubtitles || entry.hasSubtitles);
         } catch (err) {
           if (signal?.aborted) return stats;
@@ -1317,37 +1323,47 @@ async function walkDirectoryHandle(
           entry.probeStatus = "unprobed";
           entry.probeReason = err?.name || "getfile-error";
         }
-        
-        const key = normalizeTitleForKey(entry.title);
-        const existed =
-          entry.type === "tv" &&
-          entry.status === "owned" &&
-          state.items.some(
-            (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
-          );
 
-        mergeMediaEntry(state.items, entry);
-        stats.scanned += 1;
-        if (existed) {
-          stats.merged += 1;
-        } else {
-          stats.added += 1;
-        }
-
-        const now = performance.now();
-        if (stats.scanned === 1 || stats.scanned % 25 === 0 || now - stats.lastUiAt > 120) {
-          stats.lastUiAt = now;
-          setScanStatus(
-            `Scanning: ${stats.scanned} videos (${stats.added} new, ${stats.merged} merged) — ${relPath}`,
-            "active"
-          );
-        }
+        pendingVideos.push({ entry, relPath });
       }
     } else if (handle.kind === "directory") {
       if (SKIP_DIR_NAMES.has(lowerName)) continue;
-      await walkDirectoryHandle(handle, relPath, stats, signal);
+      subDirs.push({ name, handle, relPath });
     }
   }
+
+  // Recurse into subdirectories first so sibling/nested sidecars are indexed before merging
+  for (const sub of subDirs) {
+    if (signal?.aborted) return stats;
+    await walkDirectoryHandle(sub.handle, sub.relPath, stats, signal, sidecarsByDir);
+  }
+
+  attachSidecarSubtitles(pendingVideos, sidecarsByDir);
+
+  for (const { entry, relPath } of pendingVideos) {
+    const key = normalizeTitleForKey(entry.title);
+    const existed =
+      entry.type === "tv" &&
+      entry.status === "owned" &&
+      state.items.some(
+        (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+      );
+
+    mergeMediaEntry(state.items, entry);
+    stats.scanned += 1;
+    if (existed) stats.merged += 1;
+    else stats.added += 1;
+
+    const now = performance.now();
+    if (stats.scanned === 1 || stats.scanned % 25 === 0 || now - stats.lastUiAt > 120) {
+      stats.lastUiAt = now;
+      setScanStatus(
+        `Scanning: ${stats.scanned} videos (${stats.added} new, ${stats.merged} merged) — ${relPath}`,
+        "active"
+      );
+    }
+  }
+
   return stats;
 }
 
@@ -1437,12 +1453,37 @@ async function processFileList(files, { reportProgress = false, signal = null } 
             (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
           );
 
-        mergeMediaEntry(state.items, parsed);
-        sawOwned = true;
-        scannedVideos += 1;
-        if (existed) mergedCount += 1;
-        else addedCount += 1;
-      }
+        const sidecarsByDir = new Map();
+        const pendingVideos = [];
+      
+        for (const file of files) {
+          const rel = file.webkitRelativePath || file.name;
+          if (isSkippedRelativePath(rel)) continue;
+          if (SUBTITLE_EXT_RE.test(file.name)) {
+            const norm = String(rel).replace(/\\/g, "/");
+            const slashIdx = norm.lastIndexOf("/");
+            const dirKey = slashIdx >= 0 ? norm.slice(0, slashIdx) : "";
+            const baseName = slashIdx >= 0 ? norm.slice(slashIdx + 1) : norm;
+            recordSidecarSubtitle(sidecarsByDir, dirKey, baseName);
+          }
+        }
+
+        attachSidecarSubtitles(pendingVideos, sidecarsByDir);
+        for (const { entry } of pendingVideos) {
+          const key = normalizeTitleForKey(entry.title);
+          const existed =
+            entry.type === "tv" &&
+            entry.status === "owned" &&
+            state.items.some(
+              (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
+            );
+      
+          mergeMediaEntry(state.items, entry);
+          sawOwned = true;
+          scannedVideos += 1;
+          if (existed) mergedCount += 1;
+          else addedCount += 1;
+        }
 
       const now = performance.now();
       if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)) {
@@ -2128,7 +2169,26 @@ function attachSidecarSubtitles(entries, sidecarsByDir) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function recordSidecarSubtitle(sidecarsByDir, dirKey, fileName) {
+  const { stem, lang } = getSubtitleStemAndLang(fileName);
+  if (!stem) return;
+
+  const normalizedDir = String(dirKey || "").replace(/\\/g, "/").toLowerCase();
+  let dirMap = sidecarsByDir.get(normalizedDir);
+  if (!dirMap) {
+    dirMap = new Map();
+    sidecarsByDir.set(normalizedDir, dirMap);
+  }
+
+  let langSet = dirMap.get(stem);
+  if (!langSet) {
+    langSet = new Set();
+    dirMap.set(stem, langSet);
+  }
+  if (lang) langSet.add(lang);
+}
+
+  document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
   bindEvents();
@@ -2142,7 +2202,6 @@ document.addEventListener("DOMContentLoaded", () => {
     registerServiceWorker();
   });
 });
-
 
 
 
