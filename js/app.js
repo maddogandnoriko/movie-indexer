@@ -1876,6 +1876,20 @@ function renderTriageSummaryBar(items, isOwned) {
   }
 }
 
+function formatDuration(durationSec) {
+  const sec = Number(durationSec);
+  if (!Number.isFinite(sec) || sec <= 0) return "";
+
+  const totalMinutes = Math.round(sec / 60);
+  if (totalMinutes < 1) return "<1m";
+
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
@@ -1894,25 +1908,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
    
-
-// When creating the grouped show object `g`:
-const firstDur = Number.isFinite(Number(it.durationSec))
-  ? Number(it.durationSec)
-  : null;
-g.durationSec = firstDur;
-
-// When merging another episode `it` into existing group `g`:
-const nextDur = Number.isFinite(Number(it.durationSec))
-  ? Number(it.durationSec)
-  : null;
-
-if (nextDur === 0) {
-  // Always surface a broken zero-duration episode on the grouped card
-  g.durationSec = 0;
-} else if (g.durationSec === null && nextDur !== null) {
-  g.durationSec = nextDur;
-}
-
 
 
 
