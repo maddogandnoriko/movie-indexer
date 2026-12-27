@@ -433,19 +433,7 @@ function getDisplayedItems() {
   }
 
   decorated.sort((a, b) => sortKeyTitle(a.title).localeCompare(sortKeyTitle(b.title)));
-  //return decorated;
-  // Right after `filtered` is built (before `if (state.activeTab === "owned" && state.settings.groupTv)`):
-  const ownedRawItems =
-    state.activeTab === "owned"
-      ? getOwnedRawItemsForTriage(filtered, dupUpgradeMap)
-      : [];
-
-  if (state.activeTab === "owned" && state.settings.groupTv) {
-    // ...existing groupedMap / nonGrouped TV grouping...
-  }
-
-  // ...existing ownedKeys / wishlistCounts / decorated / onlyGaps / onlyUpgrades / sort...
-
+ 
   return { items: decorated, ownedRawItems };
 }
 
@@ -477,6 +465,7 @@ function render() {
 
   const { items: displayedItems, ownedRawItems } = getDisplayedItems();  
   const isOwned = state.activeTab === "owned";
+  
   dom.tabOwned.classList.toggle("active", isOwned);
   dom.tabOwned.setAttribute("aria-selected", String(isOwned));
   dom.tabWishlist.classList.toggle("active", !isOwned);
