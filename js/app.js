@@ -335,7 +335,24 @@ function getDisplayedItems() {
           } else if (!hadMap) {
             g.sizeBytes = Math.max(Number(g.sizeBytes) || 0, Number(it.sizeBytes) || 0);
           }
-            
+
+          const firstDur = Number.isFinite(Number(it.durationSec))
+            ? Number(it.durationSec)
+            : null;
+          g.durationSec = firstDur;
+          
+          // When merging another episode `it` into existing group `g`:
+          const nextDur = Number.isFinite(Number(it.durationSec))
+            ? Number(it.durationSec)
+            : null;
+          
+          if (nextDur === 0) {
+            // Always surface a broken zero-duration episode on the grouped card
+            g.durationSec = 0;
+          } else if (g.durationSec === null && nextDur !== null) {
+            g.durationSec = nextDur;
+          }
+
           const rSet = new Set([...(g.resolutions || []), ...initialRes]);
           g.resolutions = Array.from(rSet);
           if (!g.year && it.year) g.year = it.year;
@@ -1878,7 +1895,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
    
 
+// When creating the grouped show object `g`:
+const firstDur = Number.isFinite(Number(it.durationSec))
+  ? Number(it.durationSec)
+  : null;
+g.durationSec = firstDur;
 
+// When merging another episode `it` into existing group `g`:
+const nextDur = Number.isFinite(Number(it.durationSec))
+  ? Number(it.durationSec)
+  : null;
+
+if (nextDur === 0) {
+  // Always surface a broken zero-duration episode on the grouped card
+  g.durationSec = 0;
+} else if (g.durationSec === null && nextDur !== null) {
+  g.durationSec = nextDur;
+}
 
 
 
