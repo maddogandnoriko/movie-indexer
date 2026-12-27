@@ -682,11 +682,6 @@ function render() {
     card.appendChild(top);
 
     const formattedSize = formatFileSize(item.sizeBytes);
-
-
-
-
-//renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
     
     if (!state.settings.simpleView && formattedSize) {
       const metaLine = document.createElement("div");
@@ -1903,20 +1898,17 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
     bar.appendChild(el);
   });
 
+  const header = document.getElementById("appHeader");
+  const anchorParent = header?.parentNode || dom.libraryContainer.parentNode;
+
   if (!existing) {
-    dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
-  }
+    if (header && header.nextSibling) {
+      anchorParent.insertBefore(bar, header.nextSibling);
+    } else {
+      dom.libraryContainer.parentNode.insertBefore(bar, dom.libraryContainer);
+    }
+  }                                                                
 }
-
-
-
-
-
-
-
-
-
-
 
 function formatDuration(durationSec) {
   const sec = Number(durationSec);
