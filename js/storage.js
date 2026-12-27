@@ -196,10 +196,12 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "FileSizes",
     "Codec",
     "Audio",
+    "AudioTracks",
+    "AudioLangs",
     "Subtitles",
     "DurationSec"
   ];
-
+  
   const rows = [headers.join(",")];
 
   for (const item of list) {
@@ -218,6 +220,8 @@ export function exportLibraryCsv(items, badgeEl = null) {
         JSON.stringify(item.fileSizes || {}),
         item.codec,
         item.audio || "", 
+        item.audioTrackCount ?? "",
+        Array.isArray(item.audioLanguages) ? item.audioLanguages.join("|") : "",
         item.hasSubtitles ? "Yes" : "No",
         item.durationSec ?? ""
       ]
