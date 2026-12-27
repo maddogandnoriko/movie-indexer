@@ -97,6 +97,10 @@ export async function probeMediaFile(file) {
         probeReason: "no-video-track"
       };
     }
+
+    normalizeResolutionTier(videoTrack.displayWidth ?? videoTrack.codedWidth, videoTrack.displayHeight ?? videoTrack.codedHeight);
+    normalizeCodecName(videoTrack.codec);
+    formatAudioBadge(audioTrack);
     
     let durationSec = null;
     let durationTimedOut = false;
