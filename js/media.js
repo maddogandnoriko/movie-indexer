@@ -379,6 +379,7 @@ export function mergeMediaEntry(items, incoming) {
         : existingTv.audio
           ? [existingTv.audio]
           : [];
+      
       const mergedAudios = Array.from(new Set([...existingAudios, incomingAudio].filter(Boolean)));
       existingTv.audios = mergedAudios;
       if (!existingTv.audio && mergedAudios.length > 0) {
@@ -420,11 +421,11 @@ export function mergeMediaEntry(items, incoming) {
         }
       }
 
-      const existingDuration = Number.isFinite(Number(existing?.durationSec))
-        ? Number(existing.durationSec)
+      const existingDuration = Number.isFinite(Number(existingTv?.durationSec))
+        ? Number(existingTv.durationSec)
         : null;
-      const incomingDuration = Number.isFinite(Number(incoming?.durationSec))
-        ? Number(incoming.durationSec)
+      const incomingDuration = Number.isFinite(Number(normalizedIncoming?.durationSec))
+        ? Number(normalizedIncoming.durationSec)
         : null;
       
       const mergedDurationSec =
