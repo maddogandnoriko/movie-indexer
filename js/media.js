@@ -734,7 +734,29 @@ export function detectCodec(title = "", path = "") {
   return "";
 }
 
+export const SUBTITLE_EXT_RE = /\.(srt|vtt|ass|ssa|sub)$/i;
 
+export function getSubtitleStemAndLang(fileName = "") {
+  const clean = String(fileName || "").replace(SUBTITLE_EXT_RE, "");
+  const langMatch = clean.match(/^(.*?)[._-]([a-z]{2,3}(?:-[a-z0-9]{2,4})?)(?:[._-](?:sdh|cc|forced))?$/i);
+  if (langMatch) {
+    const rawLang = langMatch[2].toLowerCase();
+    const stem = langMatch[1].trim().toLowerCase();
+    if (stem) {
+      return { stem, lang: rawLang };
+    }
+  }
+  return { stem: clean.trim().toLowerCase(), lang: "" };
+}
+
+export function getMediaStemKey(relPath = "") {
+  const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase();
+  const slashIdx = norm.lastIndexOf("/");
+  const dir = slashIdx >= 0 ? norm.slice(0, slashIdx) : "";
+  const base = slashIdx >= 0 ? norm.slice(slashIdx + 1) : norm;
+  const stem = stripExtension(base).trim();
+  return `${dir}::${stem}`;
+}
 
 
 
