@@ -440,6 +440,28 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
           : "";
       const hasSubtitles =
         rawSubtitles === "yes" || rawSubtitles === "true" || rawSubtitles === "1";
+
+const rawExtSubLangs =
+        colIndex.extsublangs !== undefined ? String(cols[colIndex.extsublangs] ?? "") : "";
+      const externalSubtitleLangs = Array.from(
+        new Set(
+          rawExtSubLangs
+            .split(/[|;/]+/)
+            .map((l) => l.trim().toLowerCase())
+            .filter(Boolean)
+        )
+      );
+
+      const rawExtSubs =
+        colIndex.extsubs !== undefined
+          ? String(cols[colIndex.extsubs] ?? "").trim().toLowerCase()
+          : "";
+      const hasExternalSubtitles =
+        rawExtSubs === "yes" ||
+        rawExtSubs === "true" ||
+        rawExtSubs === "1" ||
+        externalSubtitleLangs.length > 0;
+
       
       const entry = {
         id: createId(),
@@ -461,7 +483,8 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         audioTrackCount,
         audioLanguages,
         hasSubtitles,
-
+        hasExternalSubtitles,
+        externalSubtitleLangs,
         probeFailed: false,
         durationSec
       };
