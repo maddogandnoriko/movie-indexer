@@ -679,7 +679,7 @@ function render() {
     const audioTracks = Number(item.audioTrackCount) || 0;
     if (audioTracks > 0 || audioLangs.length > 1) {
       const trackBadge = document.createElement("span");
-      trackBadge.className = "badge badge-meta";
+      trackBadge.className = "badge badge-audio-lang"      
       if (audioTracks > 1 && audioLangs.length > 0) {
         trackBadge.textContent = `${audioTracks} audio · ${audioLangs.join("/")}`;
       } else if (audioTracks > 1) {
