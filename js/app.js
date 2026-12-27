@@ -1903,7 +1903,7 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
   const desiredNext = header?.nextSibling || dom.libraryContainer;
   if (bar.parentNode !== desiredParent || bar.nextSibling !== desiredNext) {
     desiredParent.insertBefore(bar, desiredNext);
-  }}                                                                
+  }                                                               
 }
 
 function formatDuration(durationSec) {
