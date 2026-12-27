@@ -372,28 +372,8 @@ async function inspectAudioTracks(input, primaryAudioTrack) {
     )
   );
 
-/*
-console.log("input:", input);
-console.log("primary audio track:", primaryAudioTrack);
-console.log("audio track sample:", tracks[0], typeof tracks[0]?.getLanguageCode);
-console.log(tracks.length > 0 ? tracks.length : null);
-console.log(languages);
-*/
 
 
-
-  const audioTracks = await input.getAudioTracks();
-
-for (const track of audioTracks) {
-    const language = await track.getLanguageCode();
-    const name = await track.getName();
-
-    console.log({
-        track: track.number,
-        language,
-        name
-    });
-}
 
   
 
