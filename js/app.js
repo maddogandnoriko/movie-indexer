@@ -21,7 +21,8 @@ import {
   findWishlistMatches,
   detectCodec,
   SUBTITLE_EXT_RE, 
-  getSubtitleStemAndLang
+  getSubtitleStemAndLang,
+  formatBitrate
 } from "./media.js";
 
 import {
@@ -740,15 +741,17 @@ function render() {
     card.appendChild(top);
 
     const formattedSize = formatFileSize(item.sizeBytes);
-    
+    const bitrateText = item.type === "movie" ? formatBitrate(item.sizeBytes, item.durationSec) : "";
+
     if (!state.settings.simpleView && formattedSize) {
       const metaLine = document.createElement("div");
       metaLine.className = "card-meta";
       const fileCount = collectNormalizedPaths(item).length;
-      metaLine.textContent =
+      const sizePart =
         item.type === "tv" && fileCount > 1
           ? `Size: ${formattedSize} (${fileCount} files)`
           : `Size: ${formattedSize}`;
+      metaLine.textContent = bitrateText ? `${sizePart} · ~${bitrateText}` : sizePart;
       card.appendChild(metaLine);
     }
     
