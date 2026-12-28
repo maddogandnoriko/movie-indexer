@@ -939,7 +939,7 @@ html, body {
 }
 
 
-  @media (max-width: 640px) {
+@media (max-width: 640px) {
   #appHeader {
     padding: 8px 10px 6px;
     gap: 6px;
