@@ -744,6 +744,75 @@ export function extractSeasonEpisodePairs(item) {
   return bySeason;
 }
 
+export function computeBitrateMbps(sizeBytes, durationSec) {
+  const bytes = Number(sizeBytes);
+  const sec = Number(durationSec);
+  if (!Number.isFinite(bytes) || bytes <= 0 || !Number.isFinite(sec) || sec <= 0) {
+    return null;
+  }
+  const mbps = (bytes * 8) / sec / 1e6;
+  return Number.isFinite(mbps) && mbps > 0 ? mbps : null;
+}
+
+export function formatBitrate(sizeBytes, durationSec) {
+  const mbps = computeBitrateMbps(sizeBytes, durationSec);
+  if (mbps === null) return "";
+  return mbps < 1 ? `${(mbps * 1000).toFixed(0)} kbps` : `${mbps.toFixed(1)} Mbps`;
+}
+
+const episodeIndexCache = new WeakMap();
+
+function getEpisodeSignature(item) {
+  const paths = Array.isArray(item?.paths) ? item.paths : [];
+  const lastPath = paths.length ? paths[paths.length - 1] : "";
+  const sizeKeys = item?.fileSizes && typeof item.fileSizes === "object"
+    ? Object.keys(item.fileSizes).length
+    : 0;
+  return `${paths.length}|${lastPath}|${item?.path || ""}|${sizeKeys}`;
+}
+
+export function getEpisodeIndex(item) {
+  if (!item || typeof item !== "object") return new Map();
+
+  const sig = getEpisodeSignature(item);
+  const cached = episodeIndexCache.get(item);
+  if (cached && cached.sig === sig) {
+    return cached.bySeason;
+  }
+
+  const sources = [];
+  if (Array.isArray(item.paths)) sources.push(...item.paths);
+  if (item.path) sources.push(item.path);
+  if (item.fileSizes && typeof item.fileSizes === "object") {
+    sources.push(...Object.keys(item.fileSizes));
+  }
+
+  const bySeason = new Map();
+  const seen = new Set();
+
+  for (const raw of sources) {
+    const str = String(raw || "");
+    if (!str) continue;
+
+    for (const m of str.matchAll(/\bS(\d{1,2})[._ -]?E(\d{1,2})\b|\b(\d{1,2})x(\d{1,2})\b/gi)) {
+      const season = Number(m[1] || m[3]);
+      const episode = Number(m[2] || m[4]);
+      if (!Number.isInteger(season) || !Number.isInteger(episode) || season <= 0 || episode <= 0) {
+        continue;
+      }
+      const key = `${season}:${episode}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      if (!bySeason.has(season)) bySeason.set(season, new Set());
+      bySeason.get(season).add(episode);
+    }
+  }
+
+  episodeIndexCache.set(item, { sig, bySeason });
+  return bySeason;
+}
+
 function formatEpisodeCode(n) {
   return `E${String(n).padStart(2, "0")}`;
 }
@@ -754,6 +823,7 @@ export function analyzeTvGaps(item, options = {}) {
   if (!item || item.type !== "tv") {
     return {
       hasGaps: false,
+      hasEpisodeGaps: false,
       missingSeasons: [],
       missingSeasonLabel: "",
       missingEpisodesBySeason: [],
@@ -772,21 +842,17 @@ export function analyzeTvGaps(item, options = {}) {
 
   const missingSeasons = [];
   if (checkLeadingSeasons && seasons.length > 0 && seasons[0] > 1) {
-    for (let s = 1; s < seasons[0]; s++) {
-      missingSeasons.push(s);
-    }
+    for (let s = 1; s < seasons[0]; s++) missingSeasons.push(s);
   }
   for (let i = 0; i < seasons.length - 1; i++) {
     const curr = seasons[i];
     const next = seasons[i + 1];
     if (next - curr > 1) {
-      for (let s = curr + 1; s < next; s++) {
-        missingSeasons.push(s);
-      }
+      for (let s = curr + 1; s < next; s++) missingSeasons.push(s);
     }
   }
 
-  const seasonEpMap = extractSeasonEpisodePairs(item);
+  const seasonEpMap = getEpisodeIndex(item);
   const missingEpisodesBySeason = [];
 
   for (const [season, epSet] of Array.from(seasonEpMap.entries()).sort((a, b) => a[0] - b[0])) {
@@ -811,10 +877,7 @@ export function analyzeTvGaps(item, options = {}) {
   const missingSeasonLabel = missingSeasons.length
     ? `Missing ${formatSeasonRange(missingSeasons)}`
     : "";
-
-  const episodeGapSummary = missingEpisodesBySeason.length
-    ? missingEpisodesBySeason.map((g) => g.label).join(" · ")
-    : "";
+  const episodeGapSummary = missingEpisodesBySeason.map((g) => g.label).join(" · ");
 
   let episodeWarning = "";
   if (seasons.length > 1 && episodes === 0) {
@@ -833,13 +896,11 @@ export function analyzeTvGaps(item, options = {}) {
   if (hasEpisodeGaps) {
     const first = missingEpisodesBySeason[0];
     const preview = first.missing.slice(0, 3).map(formatEpisodeCode).join(", ");
-    const extraCount = first.missing.length > 3 ? ` +${first.missing.length - 3}` : "";
+    const extra = first.missing.length > 3 ? ` +${first.missing.length - 3}` : "";
     const moreSeasons = missingEpisodesBySeason.length > 1 ? ` (+${missingEpisodesBySeason.length - 1}s)` : "";
-    badgeParts.push(`S${first.season} Missing ${preview}${extraCount}${moreSeasons}`);
+    badgeParts.push(`S${first.season} Missing ${preview}${extra}${moreSeasons}`);
   }
-  if (!badgeParts.length && episodeWarning) {
-    badgeParts.push(episodeWarning);
-  }
+  if (!badgeParts.length && episodeWarning) badgeParts.push(episodeWarning);
 
   return {
     hasGaps,
@@ -852,5 +913,3 @@ export function analyzeTvGaps(item, options = {}) {
     badgeText: badgeParts.join(" · ")
   };
 }
-
-
