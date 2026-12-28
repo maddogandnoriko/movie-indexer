@@ -1339,6 +1339,23 @@ async function walkDirectoryHandle(
 
           const probe = await probeMediaFile(fileData);
 
+
+
+
+
+          const probe = await probeMediaFile(fileData);
+
+if (probe.probeFailed) {
+  console.warn(
+    `[probe:${probe.probeStatus || "failed"}] ${relPath} — ${probe.probeReason || "unknown reason"}`
+  );
+}
+
+
+
+
+
+          
           if (probe.resolution) entry.resolution = probe.resolution;
           entry.codec = probe.codec || detectCodec(name, relPath);
           entry.probeFailed = probe.probeFailed;
@@ -1486,6 +1503,24 @@ async function processFileList(files, { reportProgress = false, signal = null } 
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
         const probe = await probeMediaFile(file);
 
+
+
+
+
+
+        const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
+const probe = await probeMediaFile(file);
+
+if (probe.probeFailed) {
+  console.warn(
+    `[probe:${probe.probeStatus || "failed"}] ${rel} — ${probe.probeReason || "unknown reason"}`
+  );
+}
+
+
+
+
+        
         if (probe.resolution) parsed.resolution = probe.resolution;
         parsed.codec = probe.codec || detectCodec(file.name, rel);
         parsed.probeFailed = probe.probeFailed;
