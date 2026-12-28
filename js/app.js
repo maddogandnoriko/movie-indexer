@@ -691,10 +691,7 @@ function render() {
       badges.appendChild(mixedBadge);
     }
 
-
-
-
-const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
+    const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
     const primaryLang = audioLangs[0] || "";
     const audioLabels = collectAudioBadges(item);
 
@@ -726,10 +723,6 @@ const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : []
         (audioLangs.length ? ` (${audioLangs.join(", ")})` : "");
       badges.appendChild(trackBadge);
     }
-
-
-
-    
 
     if (item.hasSubtitles) {
       const subBadge = document.createElement("span");
