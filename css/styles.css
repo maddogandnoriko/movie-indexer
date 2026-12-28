@@ -12,6 +12,72 @@
   --radius: 10px;
 }
 
+
+@media (max-width: 640px) {
+  #appHeader {
+    padding: 8px 10px 6px;
+    gap: 6px;
+  }
+
+  /* Title + ? / Settings row */
+  .header-top {
+    gap: 6px;
+  }
+
+  .header-top h1 {
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Owned / Wishlist tabs + All / Movies / TV pills */
+  .tab-bar,
+  #typeFilterBar {
+    gap: 4px;
+  }
+
+  .tab-btn,
+  [data-type-filter] {
+    padding: 5px 8px;
+    font-size: 0.8rem;
+  }
+
+  /* Search + Filter icon on one tight row */
+  .search-row {
+    gap: 6px;
+  }
+
+  #searchInput {
+    padding: 7px 10px;
+    font-size: 0.875rem;
+  }
+
+  /* Keep primary actions side-by-side; hide Undo Delete unless needed */
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .action-row .btn {
+    flex: 1 1 auto;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  /* Compact runtime / triage strip */
+  #triageSummaryBar {
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    gap: 6px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -937,7 +1003,6 @@ html, body {
   border: 1px solid rgba(234, 179, 8, 0.38);
   font-variant-numeric: tabular-nums;
 }
-
 
 
 
