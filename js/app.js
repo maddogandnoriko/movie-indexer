@@ -515,10 +515,15 @@ function render() {
   }
   
   renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
-  dom.libraryContainer.innerHTML = "";
+  dom.libraryContainer.innerHTML = "";  
   
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
-  const summary = document.createElement("div");
+  renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems, {
+    shown: displayedItems.length,
+    total: tabTotal
+  });
+  dom.libraryContainer.innerHTML = "";  
+  
   summary.className = "results-count";
   summary.textContent =
     displayedItems.length === tabTotal
@@ -1339,22 +1344,6 @@ async function walkDirectoryHandle(
 
           const probe = await probeMediaFile(fileData);
 
-
-
-
-
-
-if (probe.probeFailed) {
-  console.warn(
-    `[probe:${probe.probeStatus || "failed"}] ${relPath} — ${probe.probeReason || "unknown reason"}`
-  );
-}
-
-
-
-
-
-          
           if (probe.resolution) entry.resolution = probe.resolution;
           entry.codec = probe.codec || detectCodec(name, relPath);
           entry.probeFailed = probe.probeFailed;
@@ -1988,8 +1977,14 @@ function toggleQuickFilter(key) {
   render();
 }
 
-function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const existing = document.getElementById("triageSummaryBar");
-  if (!isOwned || !dom.libraryContainer?.parentNode) {
+function renderTriageSummaryBar(
+  items,
+  isOwned,
+  rawOwnedItems = items,
+  counts = { shown: items.length, total: items.length }
+) {
+  const existing = document.getElementById("triageSummaryBar");
+  if (!dom.libraryContainer?.parentNode) {
     existing?.remove();
     return;
   }
@@ -1997,31 +1992,44 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
   let gapCount = 0;
   let upgradeCount = 0;
 
-  for (const item of items) {
-    if (item.type === "tv" && analyzeTvGaps(item).hasGaps) {
-      gapCount += 1;
-    }
-    if (item.hasUpgrade || (typeof getMixedResolutions === "function" && getMixedResolutions(item).length >= 2)) {
-      upgradeCount += 1;
+  if (isOwned) {
+    for (const item of items) {
+      if (item.type === "tv" && analyzeTvGaps(item).hasGaps) {
+        gapCount += 1;
+      }
+      if (
+        item.hasUpgrade ||
+        (typeof getMixedResolutions === "function" && getMixedResolutions(item).length >= 2)
+      ) {
+        upgradeCount += 1;
+      }
     }
   }
 
   const runtimeSource = isOwned ? rawOwnedItems : items;
-  const totalRuntimeSec = sumDurationSeconds(runtimeSource);
+  const totalRuntimeSec = isOwned ? sumDurationSeconds(runtimeSource) : 0;
   const totalRuntimeText = formatDuration(totalRuntimeSec);
-  
-  if (gapCount === 0 && upgradeCount === 0 && !totalRuntimeText) {
-    existing?.remove();
-    return;
-  }
-  
+
+  const shown = Number(counts?.shown) || 0;
+  const total = Number(counts?.total) || 0;
+  const countText =
+    shown === total
+      ? `Showing ${shown} ${shown === 1 ? "title" : "titles"}`
+      : `Showing ${shown} of ${total} ${total === 1 ? "title" : "titles"}`;
+
   const bar = existing || document.createElement("div");
   bar.id = "triageSummaryBar";
   bar.className = "triage-summary-bar";
   bar.replaceChildren();
 
   const parts = [];
-  if (gapCount > 0) {
+
+  const countChip = document.createElement("span");
+  countChip.className = "triage-chip triage-count";
+  countChip.textContent = countText;
+  parts.push(countChip);
+
+  if (isOwned && gapCount > 0) {
     const gapBtn = document.createElement("button");
     gapBtn.type = "button";
     gapBtn.className = `triage-chip${state.onlyGaps ? " is-active" : ""}`;
@@ -2031,7 +2039,7 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
     parts.push(gapBtn);
   }
 
-  if (upgradeCount > 0) {
+  if (isOwned && upgradeCount > 0) {
     const upgBtn = document.createElement("button");
     upgBtn.type = "button";
     upgBtn.className = `triage-chip${state.onlyUpgrades ? " is-active" : ""}`;
@@ -2041,7 +2049,7 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
     parts.push(upgBtn);
   }
 
-  if (totalRuntimeText) {
+  if (isOwned && totalRuntimeText) {
     const { probedCount, unprobedCount, totalUnique } = summarizeRuntimeCoverage(runtimeSource);
     const runtimeChip = document.createElement("span");
     runtimeChip.className = "triage-chip triage-runtime";
@@ -2062,7 +2070,8 @@ function renderTriageSummaryBar(items, isOwned, rawOwnedItems = items) {  const 
     }
     bar.appendChild(el);
   });
-                                                                          const header = document.getElementById("appHeader");
+
+  const header = document.getElementById("appHeader");
   const undoBar = document.getElementById("undoBar");
   const desiredParent = header || dom.libraryContainer.parentNode;
   const desiredNext = header ? (undoBar ? undoBar.nextSibling : null) : dom.libraryContainer;
