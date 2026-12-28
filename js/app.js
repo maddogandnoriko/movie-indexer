@@ -1394,8 +1394,28 @@ async function processFileList(files, { reportProgress = false, signal = null } 
   let showedImportLoading = false;
   const stats = { scanned: 0, added: 0, merged: 0, skipped: 0, canceled: false };
 
+  const sidecarsByDir = new Map();
+  const pendingVideos = [];
+
+  // Pass 1: index sidecar subtitles by directory (matching walkDirectoryHandle)
+  for (const file of files) {
+    if (signal?.aborted) {
+      stats.canceled = true;
+      break;
+    }
+    const rel = file.webkitRelativePath || file.name;
+    if (isSkippedRelativePath(rel)) continue;
+    if (SUBTITLE_EXT_RE.test(file.name)) {
+      const norm = String(rel).replace(/\\/g, "/");
+      const slashIdx = norm.lastIndexOf("/");
+      const dirKey = slashIdx >= 0 ? norm.slice(0, slashIdx) : "";
+      const baseName = slashIdx >= 0 ? norm.slice(slashIdx + 1) : norm;
+      recordSidecarSubtitle(sidecarsByDir, dirKey, baseName);
+    }
+  }
+
   const hasListFile = !reportProgress && files.some((f) => /\.(?:txt|csv)$/i.test(f.name));
-  if (hasListFile) {
+  if (hasListFile && !stats.canceled) {
     setLibraryLoading(true, "Importing lists…");
     showedImportLoading = true;
     await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -1431,54 +1451,56 @@ async function processFileList(files, { reportProgress = false, signal = null } 
       } else if (VIDEO_EXT_RE.test(lower) || file.type.startsWith("video/")) {
         const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
         const probe = await probeMediaFile(file);
-        
+
         if (probe.resolution) parsed.resolution = probe.resolution;
         parsed.codec = probe.codec || detectCodec(file.name, rel);
         parsed.probeFailed = probe.probeFailed;
-        parsed.probeStatus = probe.probeStatus; 
+        parsed.probeStatus = probe.probeStatus;
         parsed.probeReason = probe.probeReason;
         parsed.audio = probe.audio || parsed.audio || "";
-      
         parsed.audioTrackCount = probe.audioTrackCount ?? parsed.audioTrackCount ?? null;
-        parsed.audioLanguages = Array.isArray(probe.audioLanguages) && probe.audioLanguages.length
-          ? Array.from(new Set([...(parsed.audioLanguages || []), ...probe.audioLanguages]))
-          : (parsed.audioLanguages || []);
-
+        parsed.audioLanguages =
+          Array.isArray(probe.audioLanguages) && probe.audioLanguages.length
+            ? Array.from(new Set([...(parsed.audioLanguages || []), ...probe.audioLanguages]))
+            : parsed.audioLanguages || [];
         parsed.hasSubtitles = Boolean(probe.hasSubtitles || parsed.hasSubtitles);
-        parsed.durationSec = probe.durationSec ?? parsed.durationSec ?? null; 
-        
-        const key = normalizeTitleForKey(parsed.title);
-        const existed =
-          parsed.type === "tv" &&
-          parsed.status === "owned" &&
-          state.items.some(
-            (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
-          );
+        parsed.durationSec = probe.durationSec ?? parsed.durationSec ?? null;
 
-        attachSidecarSubtitles(pendingVideos, sidecarsByDir);
-        for (const { entry } of pendingVideos) {
-          const key = normalizeTitleForKey(entry.title);
-          const existed =
-            entry.type === "tv" &&
-            entry.status === "owned" &&
-            state.items.some(
-              (it) => it.status === "owned" && it.type === "tv" && normalizeTitleForKey(it.title) === key
-            );
-      
-          mergeMediaEntry(state.items, entry);
-          sawOwned = true;
-          scannedVideos += 1;
-          if (existed) mergedCount += 1;
-          else addedCount += 1;
-        }
+        pendingVideos.push({ entry: parsed, relPath: rel });
+      }
 
       const now = performance.now();
-      if (reportProgress && (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)) {
+      if (
+        reportProgress &&
+        (i === 0 || i % 25 === 0 || i === files.length - 1 || now - lastUiAt > 120)
+      ) {
         lastUiAt = now;
         setScanStatus(
-          `Scanning folder: ${i + 1}/${files.length} files (${scannedVideos} videos, ${addedCount} new)`,
+          `Scanning folder: ${i + 1}/${files.length} files (${pendingVideos.length} videos, ${addedCount} new)`,
           "active"
         );
+      }
+    }
+
+    if (!stats.canceled && pendingVideos.length > 0) {
+      attachSidecarSubtitles(pendingVideos, sidecarsByDir);
+      for (const { entry } of pendingVideos) {
+        const key = normalizeTitleForKey(entry.title);
+        const existed =
+          entry.type === "tv" &&
+          entry.status === "owned" &&
+          state.items.some(
+            (it) =>
+              it.status === "owned" &&
+              it.type === "tv" &&
+              normalizeTitleForKey(it.title) === key
+          );
+
+        mergeMediaEntry(state.items, entry);
+        sawOwned = true;
+        scannedVideos += 1;
+        if (existed) mergedCount += 1;
+        else addedCount += 1;
       }
     }
 
