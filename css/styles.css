@@ -864,7 +864,7 @@ html, body {
   font-weight: 600;
 }
 
-.triage-summary-bar {
+/*.triage-summary-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -874,6 +874,13 @@ html, body {
   box-sizing: border-box;
   background: rgba(15, 23, 42, 0.92);
   border-top: 1px solid rgba(148, 163, 184, 0.18);
+}*/
+
+.triage-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .triage-sep {
