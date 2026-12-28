@@ -547,69 +547,6 @@ export function mergeMediaEntry(items, incoming) {
   return normalizedIncoming;
 }
 
-export function analyzeTvGaps(item, options = {}) {
-  const { checkLeadingSeasons = true } = options;
-
-  if (!item || item.type !== "tv") {
-    return {
-      hasGaps: false,
-      missingSeasons: [],
-      missingSeasonLabel: "",
-      episodeWarning: "",
-      badgeText: ""
-    };
-  }
-
-  const seasons = Array.isArray(item.seasons)
-    ? Array.from(new Set(item.seasons.map(Number).filter((n) => Number.isInteger(n) && n > 0))).sort(
-        (a, b) => a - b
-      )
-    : [];
-  const episodes = Number(item.episodes) > 0 ? Math.floor(Number(item.episodes)) : 0;
-
-  const missingSeasons = [];
-
-  if (checkLeadingSeasons && seasons.length > 0 && seasons[0] > 1) {
-    for (let s = 1; s < seasons[0]; s++) {
-      missingSeasons.push(s);
-    }
-  }
-
-  for (let i = 0; i < seasons.length - 1; i++) {
-    const curr = seasons[i];
-    const next = seasons[i + 1];
-    if (next - curr > 1) {
-      for (let s = curr + 1; s < next; s++) {
-        missingSeasons.push(s);
-      }
-    }
-  }
-
-  const missingSeasonLabel = missingSeasons.length
-    ? `Missing ${formatSeasonRange(missingSeasons)}`
-    : "";
-
-  let episodeWarning = "";
-  if (seasons.length > 1 && episodes === 0) {
-    episodeWarning = "Episode count missing";
-  } else if (seasons.length >= 2 && episodes > 0 && episodes < seasons.length) {
-    episodeWarning = "Low episode count";
-  } else if (seasons.length === 0 && episodes > 0 && !item.needsRename) {
-    episodeWarning = "Seasons unassigned";
-  }
-
-  const hasGaps = missingSeasons.length > 0 || Boolean(episodeWarning);
-  const badgeText = missingSeasonLabel || episodeWarning || "";
-
-  return {
-    hasGaps,
-    missingSeasons,
-    missingSeasonLabel,
-    episodeWarning,
-    badgeText
-  };
-}
-
 export function getMediaMatchKey(item) {
   if (!item || !item.title) return "";
   const baseKey = normalizeTitleForKey(item.title);
@@ -777,5 +714,154 @@ export function getMediaStemKey(relPath = "") {
 
 
 
+
+
+
+
+
+
+
+
+export function extractSeasonEpisodePairs(item) {
+  const sources = [];
+  if (Array.isArray(item?.paths)) sources.push(...item.paths);
+  if (item?.path) sources.push(item.path);
+  if (item?.fileSizes && typeof item.fileSizes === "object") {
+    sources.push(...Object.keys(item.fileSizes));
+  }
+
+  const bySeason = new Map();
+  const seen = new Set();
+
+  for (const raw of sources) {
+    const str = String(raw || "");
+    if (!str) continue;
+
+    for (const m of str.matchAll(/\bS(\d{1,2})[._ -]?E(\d{1,2})\b|\b(\d{1,2})x(\d{1,2})\b/gi)) {
+      const season = Number(m[1] || m[3]);
+      const episode = Number(m[2] || m[4]);
+      if (!Number.isInteger(season) || !Number.isInteger(episode) || season <= 0 || episode <= 0) {
+        continue;
+      }
+      const key = `${season}:${episode}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      if (!bySeason.has(season)) bySeason.set(season, new Set());
+      bySeason.get(season).add(episode);
+    }
+  }
+
+  return bySeason;
+}
+
+function formatEpisodeCode(n) {
+  return `E${String(n).padStart(2, "0")}`;
+}
+
+export function analyzeTvGaps(item, options = {}) {
+  const { checkLeadingSeasons = true } = options;
+
+  if (!item || item.type !== "tv") {
+    return {
+      hasGaps: false,
+      missingSeasons: [],
+      missingSeasonLabel: "",
+      missingEpisodesBySeason: [],
+      episodeGapSummary: "",
+      episodeWarning: "",
+      badgeText: ""
+    };
+  }
+
+  const seasons = Array.isArray(item.seasons)
+    ? Array.from(new Set(item.seasons.map(Number).filter((n) => Number.isInteger(n) && n > 0))).sort(
+        (a, b) => a - b
+      )
+    : [];
+  const episodes = Number(item.episodes) > 0 ? Math.floor(Number(item.episodes)) : 0;
+
+  const missingSeasons = [];
+  if (checkLeadingSeasons && seasons.length > 0 && seasons[0] > 1) {
+    for (let s = 1; s < seasons[0]; s++) {
+      missingSeasons.push(s);
+    }
+  }
+  for (let i = 0; i < seasons.length - 1; i++) {
+    const curr = seasons[i];
+    const next = seasons[i + 1];
+    if (next - curr > 1) {
+      for (let s = curr + 1; s < next; s++) {
+        missingSeasons.push(s);
+      }
+    }
+  }
+
+  const seasonEpMap = extractSeasonEpisodePairs(item);
+  const missingEpisodesBySeason = [];
+
+  for (const [season, epSet] of Array.from(seasonEpMap.entries()).sort((a, b) => a[0] - b[0])) {
+    const nums = Array.from(epSet).sort((a, b) => a - b);
+    if (nums.length < 2) continue;
+
+    const maxEp = nums[nums.length - 1];
+    const missing = [];
+    for (let e = 1; e <= maxEp; e++) {
+      if (!epSet.has(e)) missing.push(e);
+    }
+
+    if (missing.length > 0) {
+      missingEpisodesBySeason.push({
+        season,
+        missing,
+        label: `S${season}: Missing ${missing.map(formatEpisodeCode).join(", ")}`
+      });
+    }
+  }
+
+  const missingSeasonLabel = missingSeasons.length
+    ? `Missing ${formatSeasonRange(missingSeasons)}`
+    : "";
+
+  const episodeGapSummary = missingEpisodesBySeason.length
+    ? missingEpisodesBySeason.map((g) => g.label).join(" · ")
+    : "";
+
+  let episodeWarning = "";
+  if (seasons.length > 1 && episodes === 0) {
+    episodeWarning = "Episode count missing";
+  } else if (seasons.length >= 2 && episodes > 0 && episodes < seasons.length) {
+    episodeWarning = "Low episode count";
+  } else if (seasons.length === 0 && episodes > 0 && !item.needsRename) {
+    episodeWarning = "Seasons unassigned";
+  }
+
+  const hasEpisodeGaps = missingEpisodesBySeason.length > 0;
+  const hasGaps = missingSeasons.length > 0 || hasEpisodeGaps || Boolean(episodeWarning);
+
+  const badgeParts = [];
+  if (missingSeasonLabel) badgeParts.push(missingSeasonLabel);
+  if (hasEpisodeGaps) {
+    const first = missingEpisodesBySeason[0];
+    const preview = first.missing.slice(0, 3).map(formatEpisodeCode).join(", ");
+    const extraCount = first.missing.length > 3 ? ` +${first.missing.length - 3}` : "";
+    const moreSeasons = missingEpisodesBySeason.length > 1 ? ` (+${missingEpisodesBySeason.length - 1}s)` : "";
+    badgeParts.push(`S${first.season} Missing ${preview}${extraCount}${moreSeasons}`);
+  }
+  if (!badgeParts.length && episodeWarning) {
+    badgeParts.push(episodeWarning);
+  }
+
+  return {
+    hasGaps,
+    hasEpisodeGaps,
+    missingSeasons,
+    missingSeasonLabel,
+    missingEpisodesBySeason,
+    episodeGapSummary,
+    episodeWarning,
+    badgeText: badgeParts.join(" · ")
+  };
+}
 
 
