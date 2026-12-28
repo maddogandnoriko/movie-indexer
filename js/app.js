@@ -1508,9 +1508,7 @@ async function processFileList(files, { reportProgress = false, signal = null } 
 
 
 
-        const parsed = parseMediaEntry(file.name, rel, file.size, makeId());
-const probe = await probeMediaFile(file);
-
+        
 if (probe.probeFailed) {
   console.warn(
     `[probe:${probe.probeStatus || "failed"}] ${rel} — ${probe.probeReason || "unknown reason"}`
