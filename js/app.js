@@ -70,7 +70,7 @@ function cacheDom() {
     "filterGaps",
     "filterDetailsState",
     "filterCodec",
-    "libraryStorageSummary',
+    "libraryStorageSummary",
     "filterUpgrades",
     "filterProbeFailed",
     "filterProbeStatus",
@@ -126,8 +126,6 @@ function cacheDom() {
     "dismissSwToastBtn",
     "editCodec",
     "editAudio"
-
-  
   ];
 
   for (const id of ids) {
