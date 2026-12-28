@@ -143,8 +143,6 @@ export async function probeMediaFile(file) {
       typeof durationSec === "number" &&
       Number.isFinite(durationSec) &&
       durationSec <= 0;
-    
-    
 
     if (isZeroLength) {
       return {
