@@ -524,13 +524,13 @@ function render() {
   });
   dom.libraryContainer.innerHTML = "";  
   
-  summary.className = "results-count";
+  /* summary.className = "results-count";
   summary.textContent =
     displayedItems.length === tabTotal
       ? `Showing ${displayedItems.length} ${displayedItems.length === 1 ? "title" : "titles"}`
       : `Showing ${displayedItems.length} of ${tabTotal} ${tabTotal === 1 ? "title" : "titles"}`;
   dom.libraryContainer.appendChild(summary);
-
+*/
   if (!displayedItems.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
