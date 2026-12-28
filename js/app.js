@@ -577,6 +577,9 @@ function render() {
         const gapBadge = document.createElement("span");
         gapBadge.className = "badge badge-warn";
         gapBadge.textContent = gapInfo.badgeText;
+        if (gapInfo.episodeGapSummary) {
+          gapBadge.title = gapInfo.episodeGapSummary;
+        }
         badges.appendChild(gapBadge);
       }
     }
@@ -810,6 +813,13 @@ function render() {
       const summary = document.createElement("summary");
       summary.textContent = `Files (${filePaths.length})`;
       details.appendChild(summary);
+
+      if (gapInfo?.hasEpisodeGaps) {
+        const gapNote = document.createElement("div");
+        gapNote.className = "file-gap-note";
+        gapNote.textContent = `Episode gaps: ${gapInfo.episodeGapSummary}`;
+        details.appendChild(gapNote);
+      }
 
       const listEl = document.createElement("ul");
       listEl.className = "file-breakdown-list";
