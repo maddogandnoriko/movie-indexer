@@ -334,20 +334,21 @@ async function computeDurationWithTimeout(input, timeoutMs = 1500) {
 function normalizeAudioLang(raw = "") {
   const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
   if (!s || s === "und" || s === "unknown") return "";
-  const map = {
-    eng: "en", english: "en",
-    jpn: "ja", japanese: "ja",
-    spa: "es", spanish: "es",
-    fre: "fr", fra: "fr", french: "fr",
-    ger: "de", deu: "de", german: "de",
-    ita: "it", italian: "it",
-    por: "pt", portuguese: "pt",
-    rus: "ru", russian: "ru",
-    kor: "ko", korean: "ko",
-    chi: "zh", zho: "zh", chinese: "zh"
+  const AUDIO_LANG_MAP = {
+    eng: "en", english: "en", en: "en",
+    jpn: "ja", japanese: "ja", ja: "ja",
+    spa: "es", spanish: "es", es: "es",
+    fre: "fr", fra: "fr", french: "fr", fr: "fr",
+    ger: "de", deu: "de", german: "de", de: "de",
+    ita: "it", italian: "it", it: "it",
+    por: "pt", portuguese: "pt", pt: "pt",
+    rus: "ru", russian: "ru", ru: "ru",
+    kor: "ko", korean: "ko", ko: "ko",
+    chi: "zh", zho: "zh", chinese: "zh", zh: "zh",
+    hin: "hi", hindi: "hi", hi: "hi"
   };
   const base = s.split("-")[0];
-  return map[base] || base;
+  return AUDIO_LANG_MAP[base] || base;
 }
 
 async function readTrackLanguageCode(track) {
