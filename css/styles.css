@@ -938,6 +938,13 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+.settings-summary {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text-muted, #94a3b8);
+  letter-spacing: 0.01em;
+}
 
 @media (max-width: 640px) {
   /* Card title full-width fix */
