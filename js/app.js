@@ -40,6 +40,7 @@ let state = {
   activeTab: "owned", // "owned" | "wishlist"
   typeFilter: "all",  // "all" | "movie" | "tv"
   detailsFilter: "all", // "all" | "complete" | "missing"
+  codecFilter: "all", // "all" | "HEVC" | "AV1" | "x264"
   searchQuery: "",
   onlyNeedsRename: false,
   onlyDuplicates: false,
@@ -68,6 +69,8 @@ function cacheDom() {
     "filterDuplicates",
     "filterGaps",
     "filterDetailsState",
+    "filterCodec",
+    "libraryStorageSummary',
     "filterUpgrades",
     "filterProbeFailed",
     "filterProbeStatus",
@@ -123,6 +126,8 @@ function cacheDom() {
     "dismissSwToastBtn",
     "editCodec",
     "editAudio"
+
+  
   ];
 
   for (const id of ids) {
@@ -274,8 +279,12 @@ function getDisplayedItems() {
       if (state.onlyProbeFailed && !it.probeFailed) return false;
       if (state.detailsFilter === "complete" && !hasCompleteDetails(it)) return false;
       if (state.detailsFilter === "missing" && hasCompleteDetails(it)) return false;
+      if (state.codecFilter && state.codecFilter !== "all") {
+        const codecs = collectCodecBadges(it).map((c) => c.toUpperCase());
+        if (!codecs.includes(state.codecFilter.toUpperCase())) return false;
+      }
     }
-
+  
     return true;
   });
 
@@ -966,6 +975,8 @@ function openSettingsModal() {
   }
   updateBackupBadge(dom.backupStatusBadge, state.items.length);
   loadAppVersion();
+  renderLibraryStorageSummary();
+  
   dom.settingsModal.classList.remove("hidden");
 }
 
@@ -1126,6 +1137,13 @@ function bindEvents() {
     });
   }
 
+  if (dom.filterCodec) {
+    dom.filterCodec.addEventListener("change", (e) => {
+      state.codecFilter = e.target.value || "all";
+      render();
+    });
+  }
+  
   if (dom.dismissScanStatusBtn) {
     dom.dismissScanStatusBtn.addEventListener("click", () => {
       if (scanStatusTimer) {
@@ -1232,14 +1250,10 @@ function clearFilters() {
   state.onlyUpgrades = false;
   state.onlyProbeFailed = false;
   state.detailsFilter = "all";
+  state.codecFilter = "all";
 
   if (dom.searchInput) dom.searchInput.value = "";
-  if (dom.filterNeedsRename) dom.filterNeedsRename.checked = false;
-  if (dom.filterDuplicates) dom.filterDuplicates.checked = false;
-  if (dom.filterGaps) dom.filterGaps.checked = false;
-  if (dom.filterUpgrades) dom.filterUpgrades.checked = false;
-  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = false;
-  if (dom.filterDetailsState) dom.filterDetailsState.value = "all";
+  syncFilterInputsFromState();
 
   if (dom.typeFilterBar) {
     dom.typeFilterBar.querySelectorAll("[data-type-filter]").forEach((pill) => {
@@ -1379,6 +1393,7 @@ function getActiveFilterCount() {
   if (state.onlyUpgrades) count += 1;
   if (state.onlyProbeFailed) count += 1;
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
+  if (state.codecFilter && state.codecFilter !== "all") count += 1;
   return count;
 }
 
@@ -1783,14 +1798,9 @@ function collectCodecBadges(item) {
   return Array.from(new Set(list.filter(Boolean)));
 }
 
-  function openFiltersModal() {
+function openFiltersModal() {
   if (!dom.filterModal) return;
-  if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
-  if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
-  if (dom.filterGaps) dom.filterGaps.checked = Boolean(state.onlyGaps);
-  if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
-  if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
-  if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
+  syncFilterInputsFromState();
   dom.filterModal.classList.remove("hidden");
 }
 
@@ -1918,6 +1928,7 @@ function syncFilterInputsFromState() {
   if (dom.filterUpgrades) dom.filterUpgrades.checked = Boolean(state.onlyUpgrades);
   if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
+  if (dom.filterCodec) dom.filterCodec.value = state.codecFilter || "all";
 }
 
 function toggleQuickFilter(key) {
@@ -2162,7 +2173,47 @@ function recordSidecarSubtitle(sidecarsByDir, dirKey, fileName) {
   if (lang) langSet.add(lang);
 }
 
-  document.addEventListener("DOMContentLoaded", () => {
+function renderLibraryStorageSummary() {
+  if (!dom.libraryStorageSummary) return;
+
+  const owned = state.items.filter((it) => it.status === "owned");
+  const movieCount = owned.filter((it) => it.type === "movie").length;
+  const tvCount = owned.filter((it) => it.type === "tv").length;
+
+  const seenPaths = new Set();
+  let totalBytes = 0;
+
+  for (const it of owned) {
+    const fileSizes = it?.fileSizes && typeof it.fileSizes === "object" ? it.fileSizes : null;
+    const sizeEntries = fileSizes ? Object.entries(fileSizes) : [];
+
+    if (sizeEntries.length > 0) {
+      for (const [rawPath, rawBytes] of sizeEntries) {
+        const key = normalizePathKey(rawPath);
+        const bytes = Math.max(0, Number(rawBytes) || 0);
+        if (key && seenPaths.has(key)) continue;
+        if (key) seenPaths.add(key);
+        totalBytes += bytes;
+      }
+    } else {
+      const primaryPath = Array.isArray(it?.paths) && it.paths.length
+        ? normalizePathKey(it.paths[0])
+        : it?.path
+          ? normalizePathKey(it.path)
+          : "";
+      if (primaryPath && seenPaths.has(primaryPath)) continue;
+      if (primaryPath) seenPaths.add(primaryPath);
+      totalBytes += Math.max(0, Number(it?.sizeBytes) || 0);
+    }
+  }
+
+  const sizeText = formatFileSize(totalBytes) || "0 B";
+  dom.libraryStorageSummary.textContent =
+    `Total: ${movieCount} ${movieCount === 1 ? "movie" : "movies"} · ` +
+    `${tvCount} ${tvCount === 1 ? "show" : "shows"} · ${sizeText}`;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
   bindEvents();
@@ -2181,4 +2232,21 @@ function recordSidecarSubtitle(sidecarsByDir, dirKey, fileName) {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
    
