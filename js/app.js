@@ -691,27 +691,39 @@ function render() {
       badges.appendChild(mixedBadge);
     }
 
-    for (const audioLabel of collectAudioBadges(item)) {
-      const audioBadge = document.createElement("span");
-      audioBadge.className = "badge badge-audio";
-      audioBadge.textContent = audioLabel;
-      badges.appendChild(audioBadge);
-    }
-
-    const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
+const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
     const primaryLang = audioLangs[0] || "";
+    const audioLabels = collectAudioBadges(item);
 
-    for (const audioLabel of collectAudioBadges(item)) {
+    for (const audioLabel of audioLabels) {
       const audioBadge = document.createElement("span");
       audioBadge.className = "badge badge-audio";
-      const lowerAudio = String(audioLabel).toLowerCase();
-      const hasLangSuffix = /:\s*[a-z]{2,3}\b/i.test(audioLabel);
+      const trimmed = String(audioLabel || "").trim();
+      const hasLangSuffix = /:\s*[a-z]{2,3}\b/i.test(trimmed);
 
       audioBadge.textContent =
-        primaryLang && !hasLangSuffix ? `${lowerAudio}: ${primaryLang}` : audioLabel;
+        primaryLang && !hasLangSuffix ? `${trimmed}: ${primaryLang}` : trimmed;
       badges.appendChild(audioBadge);
     }
 
+    const audioTracks = Number(item.audioTrackCount) || 0;
+    const extraLangs = audioLangs.slice(1);
+    if (audioTracks > 1 || extraLangs.length > 0) {
+      const trackBadge = document.createElement("span");
+      trackBadge.className = "badge badge-audio-lang";
+      if (audioTracks > 1 && audioLangs.length > 0) {
+        trackBadge.textContent = `${audioTracks} audio · ${audioLangs.join("/")}`;
+      } else if (audioTracks > 1) {
+        trackBadge.textContent = `${audioTracks} audio`;
+      } else {
+        trackBadge.textContent = extraLangs.join("/");
+      }
+      trackBadge.title =
+        `Audio tracks: ${audioTracks || "unknown"}` +
+        (audioLangs.length ? ` (${audioLangs.join(", ")})` : "");
+      badges.appendChild(trackBadge);
+    }
+    
     const audioTracks = Number(item.audioTrackCount) || 0;
     if (audioTracks > 1 || audioLangs.length > 0) {
       const trackBadge = document.createElement("span");
