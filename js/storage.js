@@ -236,7 +236,9 @@ export function exportLibraryCsv(items, badgeEl = null) {
         Array.isArray(item.audioLanguages) ? item.audioLanguages.join("|") : "",
         item.hasSubtitles ? "Yes" : "No",
         item.hasExternalSubtitles ? "Yes" : "No",
-        item.externalSubtitleLangs,
+        item.hasSubtitles ? "Yes" : "No",
+        item.hasExternalSubtitles ? "Yes" : "No",
+          Array.isArray(item.externalSubtitleLangs) ? item.externalSubtitleLangs.join("|") : "",
         item.durationSec ?? ""
       ]
         .map(csvEscape)
