@@ -1343,7 +1343,6 @@ async function walkDirectoryHandle(
 
 
 
-          const probe = await probeMediaFile(fileData);
 
 if (probe.probeFailed) {
   console.warn(
