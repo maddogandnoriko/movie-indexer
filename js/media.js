@@ -711,17 +711,6 @@ export function getMediaStemKey(relPath = "") {
   return `${dir}::${stem}`;
 }
 
-
-
-
-
-
-
-
-
-
-
-
 export function extractSeasonEpisodePairs(item) {
   const sources = [];
   if (Array.isArray(item?.paths)) sources.push(...item.paths);
