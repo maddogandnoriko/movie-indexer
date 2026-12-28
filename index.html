@@ -196,7 +196,7 @@
           <span>Remove file extensions</span>
           <input id="settingStripExt" type="checkbox" />
         </label>
-        
+
         <button id="resetViewPrefsBtn" type="button" class="btn btn-secondary">Reset All View Preferences</button>
  
         <div class="backup-box">
@@ -213,7 +213,9 @@
           <button id="saveSettingsBtn" type="button" class="btn btn-primary">Done</button>
         </div>
         
+
       </div>
+      <p id="libraryStorageSummary" class="settings-summary"></p>
     </div>
   </div>
 
@@ -266,6 +268,15 @@
             <option value="all">All Details</option>
             <option value="complete">Complete (Res + Size)</option>
             <option value="missing">Missing Details</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Codec</span>
+          <select id="filterCodec">
+            <option value="all">All codecs</option>
+            <option value="HEVC">HEVC</option>
+            <option value="AV1">AV1</option>
+            <option value="x264">x264</option>
           </select>
         </label>
       </div>
