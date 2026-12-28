@@ -699,6 +699,19 @@ function render() {
     }
 
     const audioLangs = Array.isArray(item.audioLanguages) ? item.audioLanguages : [];
+    const primaryLang = audioLangs[0] || "";
+
+    for (const audioLabel of collectAudioBadges(item)) {
+      const audioBadge = document.createElement("span");
+      audioBadge.className = "badge badge-audio";
+      const lowerAudio = String(audioLabel).toLowerCase();
+      const hasLangSuffix = /:\s*[a-z]{2,3}\b/i.test(audioLabel);
+
+      audioBadge.textContent =
+        primaryLang && !hasLangSuffix ? `${lowerAudio}: ${primaryLang}` : audioLabel;
+      badges.appendChild(audioBadge);
+    }
+
     const audioTracks = Number(item.audioTrackCount) || 0;
     if (audioTracks > 1 || audioLangs.length > 0) {
       const trackBadge = document.createElement("span");
