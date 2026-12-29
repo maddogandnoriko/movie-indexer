@@ -1154,15 +1154,8 @@ function bindEvents() {
   }
 
   if (dom.cancelScanBtn) {
-    dom.cancelScanBtn.addEventListener("click", () => {
-      if (activeScanController && !activeScanController.signal.aborted) {
-        activeScanController.abort();
-      }
-    });
+    dom.cancelScanBtn.addEventListener("click", scanner.cancelActiveScan);
   }
-
-  dom.cancelScanBtn.addEventListener("click", scanner.cancelActiveScan());
-
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
   dom.scanFolderBtn.addEventListener("click", scanner.handleScanFolder());
