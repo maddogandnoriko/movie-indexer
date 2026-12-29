@@ -5,9 +5,9 @@ export function createUiChrome({ state, dom, render }) {
   let scanStatusTimer = null;
 
   function syncLayoutOffsets() {
-    const header = document.getElementById("appHeader");
+    //const header = document.getElementById("appHeader");
     if (!header) return;
-    const headerHeight = header.getBoundingClientRect().height;
+    const headerHeight = dom.header.getBoundingClientRect().height;
     if (dom.azBar) {
       dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
       dom.azBar.style.maxHeight = `calc(100dvh - ${Math.round(headerHeight + 18)}px)`;
