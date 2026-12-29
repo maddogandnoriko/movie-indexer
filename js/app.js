@@ -1810,9 +1810,9 @@ function initScanner() {
 
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
+  initScanner();
   renderAzBar();
   bindEvents();
-  initScanner();
   setLibraryLoading(true, "Loading library…");
 
   requestAnimationFrame(() => {
