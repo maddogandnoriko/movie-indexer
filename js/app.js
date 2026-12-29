@@ -263,70 +263,7 @@ function renderAzBar() {
   }
 }
 
-function openSettingsModal() {
-  dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
-  dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
-  dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
-  dom.settingStripExt.checked = Boolean(state.settings.stripExt);
-  if (dom.appVersionLabel && !dom.appVersionLabel.textContent.trim()) {
-    dom.appVersionLabel.textContent = "Version ...";
-  }
-  updateBackupBadge(dom.backupStatusBadge, state.items.length);
-  loadAppVersion();
-  renderLibraryStorageSummary();
-  
-  dom.settingsModal.classList.remove("hidden");
-}
-
-function closeSettingsModal() {
-  dom.settingsModal.classList.add("hidden");
-}
-
-function saveSettingsModal() {
-  state.settings = {
-    showDelete: Boolean(dom.settingShowDelete.checked),
-    simpleView: Boolean(dom.settingSimpleView.checked),
-    groupTv: Boolean(dom.settingGroupTv.checked),
-    stripExt: Boolean(dom.settingStripExt.checked)
-  };
-  saveLibraryState(state.items, state.settings);
-  closeSettingsModal();
-  render();
-}
-
 let scanStatusTimer = null;
-
-function setScanStatus(message, mode = "active", autoHideMs = 0) {
-  if (!dom.scanStatusBar || !dom.scanStatusText) return;
-  if (scanStatusTimer) {
-    clearTimeout(scanStatusTimer);
-    scanStatusTimer = null;
-  }
-
-  dom.scanStatusText.textContent = message;
-  dom.scanStatusBar.classList.remove("hidden", "is-done", "is-error");
-  if (mode === "done") dom.scanStatusBar.classList.add("is-done");
-  if (mode === "error") dom.scanStatusBar.classList.add("is-error");
-
-  syncLayoutOffsets();
-
-  if (autoHideMs > 0) {
-    scanStatusTimer = setTimeout(() => {
-      dom.scanStatusBar.classList.add("hidden");
-      syncLayoutOffsets();
-    }, autoHideMs);
-  }
-}
-
-function setScanningUi(isScanning) {
-  if (dom.scanFolderBtn) {
-    dom.scanFolderBtn.disabled = isScanning;
-    dom.scanFolderBtn.textContent = isScanning ? "Scanning..." : "Scan Folder";
-  }
-  if (dom.cancelScanBtn) {
-    dom.cancelScanBtn.classList.toggle("hidden", !isScanning);
-  }
-}
 
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => editModal?.openEditModal(null));
@@ -561,17 +498,6 @@ function clearFilters() {
   render();
 }
 
-function syncLayoutOffsets() {
-  const header = document.getElementById("appHeader");
-  if (!header) return;
-  const headerHeight = header.getBoundingClientRect().height;
-  if (dom.azBar) {
-    dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
-    dom.azBar.style.maxHeight = `calc(100dvh - ${Math.round(headerHeight + 18)}px)`;
-  }
-  document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
-}
-
 function clearCurrentTabList() {
   const label = state.activeTab === "wishlist" ? "Wishlist" : "Owned Library";
   const confirmed = window.confirm(`Clear all items in ${label}? Export a .CSV first if you want a backup.`);
@@ -595,20 +521,6 @@ function getActiveFilterCount() {
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
   if (state.codecFilter && state.codecFilter !== "all") count += 1;
   return count;
-}
-
-async function loadAppVersion() {
-  try {
-    const res = await fetch("./version.json", { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    const version = String(data?.version || "").trim();
-    if (version && dom.appVersionLabel) {
-      dom.appVersionLabel.textContent = `Version ${version}`;
-    }
-  } catch (err) {
-    console.warn("Could not read version.json:", err);
-  }
 }
 
 function hasCompleteDetails(item) {
@@ -635,81 +547,6 @@ function closeHelpModal() {
   dom.helpModal?.classList.add("hidden");
 }
 
-function resetViewPreferences() {
-  state.settings = { ...DEFAULT_SETTINGS };
-  if (dom.settingShowDelete) dom.settingShowDelete.checked = Boolean(state.settings.showDelete);
-  if (dom.settingSimpleView) dom.settingSimpleView.checked = Boolean(state.settings.simpleView);
-  if (dom.settingGroupTv) dom.settingGroupTv.checked = Boolean(state.settings.groupTv);
-  if (dom.settingStripExt) dom.settingStripExt.checked = Boolean(state.settings.stripExt);
-  saveLibraryState(state.items, state.settings);
-  render();
-}
-
-function showSwUpdateToast(registration) {
-  const waiting = registration?.waiting;
-  if (!waiting || !dom.swUpdateToast) return;
-
-  dom.swUpdateToast.classList.remove("hidden");
-
-  dom.reloadSwBtn?.addEventListener(
-    "click",
-    () => {
-      dom.reloadSwBtn.disabled = true;
-      waiting.postMessage({ type: "SKIP_WAITING" });
-    },
-    { once: true }
-  );
-
-  dom.dismissSwToastBtn?.addEventListener(
-    "click",
-    () => dom.swUpdateToast.classList.add("hidden"),
-    { once: true }
-  );
-}
-
-function registerServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
-
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (refreshing) return;
-    refreshing = true;
-    window.location.reload();
-  });
-
-  window.addEventListener("load", async () => {
-    try {
-      const reg = await navigator.serviceWorker.register("./service-worker.js");
-      if (reg.waiting) {
-        showSwUpdateToast(reg);
-      }
-      reg.addEventListener("updatefound", () => {
-        const installing = reg.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) {
-            showSwUpdateToast(reg);
-          }
-        });
-      });
-    } catch (err) {
-      console.error("Service worker registration failed:", err);
-    }
-  });
-}
-
-function setLibraryLoading(isLoading, message = "Loading library…") {
-  if (!dom.libraryContainer) return;
-  if (!isLoading) return;
-
-  dom.libraryContainer.innerHTML = `
-    <div class="loading-state" role="status">
-      <span class="loading-spinner" aria-hidden="true"></span>
-      <span>${message}</span>
-    </div>
-  `;
-}
-
 function syncFilterInputsFromState() {
   if (dom.filterNeedsRename) dom.filterNeedsRename.checked = Boolean(state.onlyNeedsRename);
   if (dom.filterDuplicates) dom.filterDuplicates.checked = Boolean(state.onlyDuplicates);
@@ -724,46 +561,6 @@ function toggleQuickFilter(key) {
   state[key] = !state[key];
   syncFilterInputsFromState();
   render();
-}
-
-function renderLibraryStorageSummary() {
-  if (!dom.libraryStorageSummary) return;
-
-  const owned = state.items.filter((it) => it.status === "owned");
-  const movieCount = owned.filter((it) => it.type === "movie").length;
-  const tvCount = owned.filter((it) => it.type === "tv").length;
-
-  const seenPaths = new Set();
-  let totalBytes = 0;
-
-  for (const it of owned) {
-    const fileSizes = it?.fileSizes && typeof it.fileSizes === "object" ? it.fileSizes : null;
-    const sizeEntries = fileSizes ? Object.entries(fileSizes) : [];
-
-    if (sizeEntries.length > 0) {
-      for (const [rawPath, rawBytes] of sizeEntries) {
-        const key = normalizePathKey(rawPath);
-        const bytes = Math.max(0, Number(rawBytes) || 0);
-        if (key && seenPaths.has(key)) continue;
-        if (key) seenPaths.add(key);
-        totalBytes += bytes;
-      }
-    } else {
-      const primaryPath = Array.isArray(it?.paths) && it.paths.length
-        ? normalizePathKey(it.paths[0])
-        : it?.path
-          ? normalizePathKey(it.path)
-          : "";
-      if (primaryPath && seenPaths.has(primaryPath)) continue;
-      if (primaryPath) seenPaths.add(primaryPath);
-      totalBytes += Math.max(0, Number(it?.sizeBytes) || 0);
-    }
-  }
-
-  const sizeText = formatFileSize(totalBytes) || "0 B";
-  dom.libraryStorageSummary.textContent =
-    `Total: ${movieCount} ${movieCount === 1 ? "movie" : "movies"} · ` +
-    `${tvCount} ${tvCount === 1 ? "show" : "shows"} · ${sizeText}`;
 }
 
 function initLibraryView() {
@@ -842,4 +639,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+Event listeners in bindEvents(): 
 
+Swap 
+  openSettingsModal, 
+    closeSettingsModal, saveSettingsModal, resetViewPreferences, syncLayoutOffsets, and dismissScanStatusBtn to uiChrome?. (and keep scanStatusTimer out of app.js).Startup: Call uiChrome?.registerServiceWorker() inside requestAnimationFrame.   Verification: Open Settings (
