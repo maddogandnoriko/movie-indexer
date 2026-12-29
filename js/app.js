@@ -31,7 +31,8 @@ let state = {
   onlyProbeFailed: false,
   lastDeleted: null,
   settings: { ...DEFAULT_SETTINGS },
-  probeStatusFilter: "all"
+  probeStatusFilter: "all" ,
+  subtitleFilter: "all"
 };
 
 const dom = {};
@@ -112,7 +113,8 @@ function cacheDom() {
     "reloadSwBtn",
     "dismissSwToastBtn",
     "editCodec",
-    "editAudio"
+    "editAudio",
+    "filterSubtitles"
   ];
 
   for (const id of ids) {
@@ -354,6 +356,15 @@ function bindEvents() {
       render();
     });
   }
+
+  if (dom.filterSubtitles) {
+    dom.filterSubtitles?.addEventListener("change", (e) => {
+      state.subtitleFilter = e.target.value || "all";
+      render();
+    });
+  }
+
+  In bindEvents(): listen to dom.filterSubtitles?.addEventListener("change", ...) and update state.subtitleFilter.
   
   dom.dismissScanStatusBtn?.addEventListener("click", () => {
     uiChrome?.dismissScanStatus();
@@ -459,6 +470,12 @@ function bindEvents() {
   window.addEventListener("resize", () => uiChrome?.syncLayoutOffsets());
 }
 
+
+In bindEvents(): 
+listen to 
+  dom.filterSubtitles?.addEventListener("change", ...) and update state.subtitleFilter.
+
+
 function clearFilters() {
   state.searchQuery = "";
   state.typeFilter = "all";
@@ -469,7 +486,8 @@ function clearFilters() {
   state.onlyProbeFailed = false;
   state.detailsFilter = "all";
   state.codecFilter = "all";
-
+  state.subtitleFilter = "all"
+    
   if (dom.searchInput) dom.searchInput.value = "";
   syncFilterInputsFromState();
 
@@ -506,6 +524,10 @@ function getActiveFilterCount() {
   if (state.onlyProbeFailed) count += 1;
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
   if (state.codecFilter && state.codecFilter !== "all") count += 1;
+  if (state.subtitleFilter && state.subtitleFilter !== "all") count += 1;
+
+
+  
   return count;
 }
 
@@ -541,6 +563,7 @@ function syncFilterInputsFromState() {
   if (dom.filterProbeFailed) dom.filterProbeFailed.checked = Boolean(state.onlyProbeFailed);
   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
   if (dom.filterCodec) dom.filterCodec.value = state.codecFilter || "all";
+  if (dom.filterSubtitles) dom.filterSubtitles.value = state.subtitleFilter || "all";
 }
 
 function toggleQuickFilter(key) {
