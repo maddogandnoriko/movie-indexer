@@ -5,9 +5,9 @@ export function createUiChrome({ state, dom, render }) {
   let scanStatusTimer = null;
 
   function syncLayoutOffsets() {
-    //const header = document.getElementById("appHeader");
+    const header = dom.appHeader;
     if (!header) return;
-    const headerHeight = dom.header.getBoundingClientRect().height;
+    const headerHeight = header.getBoundingClientRect().height;
     if (dom.azBar) {
       dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
       dom.azBar.style.maxHeight = `calc(100dvh - ${Math.round(headerHeight + 18)}px)`;
@@ -17,7 +17,7 @@ export function createUiChrome({ state, dom, render }) {
       `${Math.round(headerHeight + 12)}px`
     );
   }
-
+  
   function setScanStatus(message, mode = "active", autoHideMs = 0) {
     if (!dom.scanStatusBar || !dom.scanStatusText) return;
     if (scanStatusTimer) {
