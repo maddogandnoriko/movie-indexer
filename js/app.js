@@ -1,3 +1,8 @@
+Import createEditModal from ./edit-modal.js (and remove unused parseSeasonInput, mergeMediaEntry, parseSizeInput, and findWishlistMatches imports 
+from app.js if nothing else uses them).
+
+
+
 // UI/event coordinator
 import {
   stripExtension,
@@ -26,6 +31,7 @@ import {
 
 import { createScanner } from "./scanner.js";
 import { createLibraryView } from "./library-view.js";
+import { createEditModal } from "./edit-modal.js";
 
 let state = {
   items: [],
@@ -263,121 +269,6 @@ function renderAzBar() {
     });
     dom.azBar.appendChild(btn);
   }
-}
-
-function toggleTvFields() {
-  const isTv = dom.editType.value === "tv";
-  dom.tvFields.classList.toggle("hidden", !isTv);
-}
-
-function openEditModal(existingItem = null) {
-  if (existingItem) {
-    // edit mode
-    dom.editModalTitle.textContent = "Edit Entry";
-    dom.editId.value = existingItem.id;
-    dom.editStatus.value = existingItem.status || state.activeTab;
-    dom.editType.value = existingItem.type || "movie";
-    dom.editTitle.value = existingItem.title || "";
-    dom.editYear.value = existingItem.year || "";
-    dom.editSeasons.value = formatSeasonRange(existingItem.seasons || []);
-    dom.editEpisodes.value = existingItem.episodes ? String(existingItem.episodes) : "";
-    dom.editResolution.value = existingItem.resolution || "";
-    dom.editSize.value = formatFileSize(existingItem.sizeBytes) || "";
-    dom.editPath.value = existingItem.path || "";
-    dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
-    dom.editAudio.value = existingItem.audio || "";
-  } else {
-    // add mode
-    dom.editModalTitle.textContent =
-      state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
-    dom.editId.value = "";
-    dom.editStatus.value = state.activeTab;
-    dom.editType.value = "movie";
-    dom.editTitle.value = "";
-    dom.editYear.value = "";
-    dom.editSeasons.value = "";
-    dom.editEpisodes.value = "";
-    dom.editResolution.value = "";
-    dom.editSize.value = "";
-    dom.editPath.value = "";
-    dom.editCodec.value = "";
-    dom.editAudio.value = "";
-  }
-
-  toggleTvFields();
-  updateEditDuplicateWarning();
-  dom.editModal.classList.remove("hidden");
-  dom.editTitle.focus();
-}
-
-function closeEditModal() {
-  dom.editModal.classList.add("hidden");
-}
-
-function handleEditSubmit(e) {
-  e.preventDefault();
-  const title = dom.editTitle.value.trim();
-  if (!title) return;
-
-  const id = dom.editId.value;
-  const status = dom.editStatus.value === "wishlist" ? "wishlist" : "owned";
-  const type = dom.editType.value === "tv" ? "tv" : "movie";
-  const year = dom.editYear.value.trim();
-  const seasons = type === "tv" ? parseSeasonInput(dom.editSeasons.value) : [];
-  const episodes = type === "tv" ? Math.max(0, Number(dom.editEpisodes.value) || 0) : 0;
-  const path = dom.editPath.value.trim();
-
-  const resolution = dom.editResolution.value || detectResolution(title, path);
-  const sizeBytes = parseSizeInput(dom.editSize.value);
-  const codec = dom.editCodec?.value || detectCodec(title, path);
-  const audio = dom.editAudio?.value.trim() || "";
-
-  if (id) {
-    const item = state.items.find((it) => it.id === id);
-    if (item) {
-      item.status = status;
-      item.type = type;
-      item.title = title;
-      item.year = year;
-      item.seasons = seasons;
-      item.episodes = episodes;
-      item.resolution = resolution;
-      item.sizeBytes = sizeBytes;
-      item.path = path;
-      item.codec = codec;
-      item.audio = audio;
-      item.audios = audio ? [audio] : [];
-      // item.hasSubtitles is intentionally left untouched so editing doesn't wipe probed subtitle flags
-      
-      const currentPaths = Array.isArray(item.paths) ? item.paths : [];
-      if (currentPaths.length <= 1) {
-        item.paths = path ? [path] : [];
-      }
-    }
-  } else {
-    mergeMediaEntry(state.items, {
-      id: makeId(),
-      status,
-      type,
-      title,
-      year,
-      seasons,
-      episodes,
-      resolution,
-      sizeBytes,
-      path,
-      codec,
-      audio,
-      audios: audio ? [audio] : [],
-      hasSubtitles: false,
-      needsRename: false
-    });
-  }
-
-  state.activeTab = status;
-  saveLibraryState(state.items, state.settings);
-  closeEditModal();
-  render();
 }
 
 function openSettingsModal() {
@@ -717,61 +608,6 @@ function hasCompleteDetails(item) {
   const res = item.resolution || detectResolution(item.title, item.path);
   const size = Number(item.sizeBytes) || 0;
   return Boolean(res) && size > 0;
-}
-
-function formatMatchSummary(match) {
-  const loc = match.status === "wishlist" ? "Wishlist" : "Owned";
-  const parts = [loc];
-  if (match.year) parts.push(match.year);
-  if (match.resolution) parts.push(match.resolution);
-  if (match.type === "tv" && Array.isArray(match.seasons) && match.seasons.length) {
-    parts.push(formatSeasonRange(match.seasons));
-  }
-  return parts.join(" · ");
-}
-
-function updateEditDuplicateWarning() {
-  if (!dom.duplicateWarning) return;
-
-  const title = dom.editTitle?.value.trim() || "";
-  if (!title) {
-    dom.duplicateWarning.classList.add("hidden");
-    dom.duplicateWarning.textContent = "";
-    return;
-  }
-
-  const editingId = dom.editId?.value || "";
-  const candidate = {
-    id: editingId,
-    status: dom.editStatus?.value === "wishlist" ? "wishlist" : "owned",
-    type: dom.editType?.value === "tv" ? "tv" : "movie",
-    title,
-    year: dom.editYear?.value.trim() || ""
-  };
-
-  const pool = state.items.filter((it) => it.id !== editingId);
-  const { exactMatches, titleOnlyMatches } = findWishlistMatches(pool, candidate);
-
-  if (exactMatches.length > 0) {
-    const summary = exactMatches.slice(0, 2).map(formatMatchSummary).join(" | ");
-    dom.duplicateWarning.textContent =
-      `Already exists (${exactMatches.length}): ${summary}. You can still save if you want a different cut, encode, or resolution.`;
-    dom.duplicateWarning.classList.remove("hidden");
-    return;
-  }
-
-  if (titleOnlyMatches.length > 0) {
-    const years = Array.from(
-      new Set(titleOnlyMatches.map((m) => m.year || "no year"))
-    ).join(", ");
-    dom.duplicateWarning.textContent =
-      `Similar title found with different year (${years}). Double-check before saving.`;
-    dom.duplicateWarning.classList.remove("hidden");
-    return;
-  }
-
-  dom.duplicateWarning.classList.add("hidden");
-  dom.duplicateWarning.textContent = "";
 }
 
 function openFiltersModal() {
