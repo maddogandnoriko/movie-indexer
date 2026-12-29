@@ -32,6 +32,7 @@ import {
 } from "./storage.js";
 
 import { createScanner } from "./scanner.js";
+import { createLibraryView } from "./library-view.js";
 
 let state = {
   items: [],
@@ -959,3 +960,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+
+  
+  (and drop the now-unused formatBitrate, analyzeTvGaps, getMediaMatchKey, inspectDuplicateAndUpgradeGroups, getTitleYearMatchKey, and sortKeyTitle imports from app.js if nothing else there uses them).
