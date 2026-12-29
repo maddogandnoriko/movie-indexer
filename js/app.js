@@ -773,7 +773,6 @@ function initLibraryView() {
     getActiveFilterCount,
     syncLayoutOffsets,
     toggleQuickFilter,
-    openEditModal,
     moveWishlistToOwned,
     markFixed,
     deleteItem,
