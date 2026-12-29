@@ -760,18 +760,6 @@ function renderLibraryStorageSummary() {
     `${tvCount} ${tvCount === 1 ? "show" : "shows"} · ${sizeText}`;
 }
 
-function initScanner() {
-  scanner = createScanner({
-    state,
-    dom,
-    makeId,
-    render,
-    setScanStatus,
-    setScanningUi,
-    setLibraryLoading
-  });
-}
-
 function initLibraryView() {
   libraryView = createLibraryView({
     state,
@@ -801,6 +789,7 @@ function initEditModal() {
   });
 }
 
+let scanner = null;
 let scannerPromise = null;
 
 async function getScanner() {
@@ -831,7 +820,6 @@ document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   initEditModal();
   initLibraryView();
-  initScanner();
   renderAzBar();
   bindEvents();
   setLibraryLoading(true, "Loading library…");
