@@ -536,18 +536,6 @@ function bindEvents() {
   window.addEventListener("resize", syncLayoutOffsets);
 }
 
-
-
-
-
-eeww
-
-
-
-
-
-
-
 function clearFilters() {
   state.searchQuery = "";
   state.typeFilter = "all";
