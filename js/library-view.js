@@ -218,6 +218,9 @@ export function createLibraryView({
 
       const key = getMediaMatchKey(it);
       const info = dupUpgradeMap.get(key) || { isDuplicate: false, hasUpgrade: false };
+      const hasEmbedded = Boolean(it.hasSubtitles);
+      const hasExternal = Boolean(it.hasExternalSubtitles);
+      const hasAnySubs = hasEmbedded || hasExternal;
 
       if (state.activeTab === "owned") {
         if (state.onlyNeedsRename && !it.needsRename) return false;
@@ -229,6 +232,11 @@ export function createLibraryView({
           const codecs = collectCodecBadges(it).map((c) => c.toUpperCase());
           if (!codecs.includes(state.codecFilter.toUpperCase())) return false;
         }
+
+        if (state.subtitleFilter === "missing" && hasAnySubs) return false;
+        if (state.subtitleFilter === "any" && !hasAnySubs) return false;
+        if (state.subtitleFilter === "embedded" && !hasEmbedded) return false;
+        if (state.subtitleFilter === "external" && !hasExternal) return false;
       }
 
       return true;
