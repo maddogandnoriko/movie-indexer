@@ -1,27 +1,21 @@
 // UI/event coordinator
 import {
-  stripExtension,
   normalizeTitleForKey,
   formatSeasonRange,
-  parseMediaEntry,
   detectResolution,
-  formatFileSize,
-  normalizePathKey,
-  mergeFileSizeMaps,
-  detectCodec, 
 } from "./media.js";
 
 import {
   DEFAULT_SETTINGS,
   loadLibraryState,
   saveLibraryState,
-  updateBackupBadge,
   exportLibraryCsv,
   parseTextOrCsvList
 } from "./storage.js";
 
 import { createLibraryView } from "./library-view.js";
 import { createEditModal } from "./edit-modal.js";
+import { createUiChrome } from "./ui-chrome.js";
 
 let state = {
   items: [],
