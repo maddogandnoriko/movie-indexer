@@ -2282,7 +2282,7 @@ document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
   bindEvents();
-  
+  initScanner();
   setLibraryLoading(true, "Loading library…");
 
   requestAnimationFrame(() => {
