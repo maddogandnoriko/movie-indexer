@@ -795,7 +795,6 @@ function initEditModal() {
   });
 }
 
-let scanner = null;
 let scannerPromise = null;
 
 async function getScanner() {
