@@ -1,9 +1,3 @@
-
-
-and initialize it right after 
-  cacheDom() (before initEditModal() and initLibraryView()) 
-with { state, dom, render }.   
-
 // UI/event coordinator
 import {
   stripExtension,
