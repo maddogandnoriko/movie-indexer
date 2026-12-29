@@ -8,6 +8,7 @@ import {
   findWishlistMatches,
   detectCodec
 } from "./media.js";
+
 import { saveLibraryState } from "./storage.js";
 
 function formatMatchSummary(match) {
