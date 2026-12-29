@@ -1,9 +1,7 @@
 // UI/event coordinator
-
 import {
   stripExtension,
   normalizeTitleForKey,
-  sortKeyTitle,
   parseSeasonInput,
   formatSeasonRange,
   parseMediaEntry,
@@ -11,15 +9,10 @@ import {
   detectResolution,
   formatFileSize,
   parseSizeInput,
-  analyzeTvGaps,
-  getMediaMatchKey,
-  inspectDuplicateAndUpgradeGroups,
   normalizePathKey,
   mergeFileSizeMaps,
-  getTitleYearMatchKey,
   findWishlistMatches,
   detectCodec, 
-  formatBitrate
 } from "./media.js";
 
 import {
@@ -53,6 +46,7 @@ let state = {
 
 const dom = {};
 let scanner = null;
+let libraryView = null;
 
 function cacheDom() {
   const ids = [
@@ -941,8 +935,29 @@ function initScanner() {
   });
 }
 
+function initLibraryView() {
+  libraryView = createLibraryView({
+    state,
+    dom,
+    hasCompleteDetails,
+    getActiveFilterCount,
+    syncLayoutOffsets,
+    toggleQuickFilter,
+    openEditModal,
+    moveWishlistToOwned,
+    markFixed,
+    deleteItem,
+    addMissingSeasonsToWishlist
+  });
+}
+
+function render() {
+  libraryView?.render();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
+  initLibraryView();
   initScanner();
   renderAzBar();
   bindEvents();
@@ -958,8 +973,4 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-
-
-
-  
-  (and drop the now-unused formatBitrate, analyzeTvGaps, getMediaMatchKey, inspectDuplicateAndUpgradeGroups, getTitleYearMatchKey, and sortKeyTitle imports from app.js if nothing else there uses them).
+      
