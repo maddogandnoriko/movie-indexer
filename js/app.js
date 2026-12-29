@@ -1012,7 +1012,6 @@ function saveSettingsModal() {
 }
 
 let scanStatusTimer = null;
-let activeScanController = null;
 
 function setScanStatus(message, mode = "active", autoHideMs = 0) {
   if (!dom.scanStatusBar || !dom.scanStatusText) return;
@@ -1159,7 +1158,10 @@ function bindEvents() {
   }
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
-  dom.scanFolderBtn.addEventListener("click", scanner.handleScanFolder());
+  
+  dom.scanFolderBtn.addEventListener("click", () => {
+    void scanner?.handleScanFolder();
+  });
 
   dom.fileInput.addEventListener("change", async (e) => {
     if (e.target.files && e.target.files.length > 0) {
