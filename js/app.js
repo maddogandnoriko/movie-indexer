@@ -358,7 +358,7 @@ function bindEvents() {
   }
 
   if (dom.filterSubtitles) {
-    dom.filterSubtitles?.addEventListener("change", (e) => {
+    dom.filterSubtitles.addEventListener("change", (e) => {
       state.subtitleFilter = e.target.value || "all";
       render();
     });
