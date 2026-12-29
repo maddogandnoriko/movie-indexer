@@ -514,7 +514,7 @@ function render() {
     dom.filterBadge.classList.toggle("hidden", activeCount === 0);
   }
   
-  renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
+  //renderTriageSummaryBar(displayedItems, isOwned, ownedRawItems);
   dom.libraryContainer.innerHTML = "";  
   
   const tabTotal = isOwned ? ownedTotal : wishlistTotal;
@@ -1289,6 +1289,7 @@ function syncLayoutOffsets() {
   const headerHeight = header.getBoundingClientRect().height;
   if (dom.azBar) {
     dom.azBar.style.top = `${Math.round(headerHeight + 6)}px`;
+    dom.azBar.style.maxHeight = `calc(100dvh - ${Math.round(headerHeight + 18)}px)`;
   }
   document.documentElement.style.setProperty("--header-offset", `${Math.round(headerHeight + 12)}px`);
 }
