@@ -10,6 +10,7 @@ const ASSETS_TO_CACHE = [
   "./icon-maskable-512.png",
   "./css/styles.css",
   "./js/app.js",
+  "./js/library-view.js",
   "./js/media.js",
   "./js/storage.js",
   "./js/scanner.js",
