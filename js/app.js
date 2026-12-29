@@ -42,6 +42,7 @@ let uiChrome = null;
 
 function cacheDom() {
   const ids = [
+    "appHeader",
     "openAddBtn",
     "openSettingsBtn",
     "tabOwned",
@@ -455,7 +456,7 @@ function bindEvents() {
     el?.addEventListener("change", () => editModal?.updateEditDuplicateWarning());
   }
 
-  window.addEventListener("resize", uiChrome?.syncLayoutOffsets);
+  window.addEventListener("resize", () => uiChrome?.syncLayoutOffsets());
 }
 
 function clearFilters() {
