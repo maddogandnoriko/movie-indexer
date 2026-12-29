@@ -45,6 +45,7 @@ let state = {
 const dom = {};
 let scanner = null;
 let libraryView = null;
+let editModal = null;
 
 function cacheDom() {
   const ids = [
