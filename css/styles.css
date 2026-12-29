@@ -347,13 +347,18 @@ html, body {
 .az-bar {
   position: fixed;
   right: 0.15rem;
-  top: 225px;
-  bottom: 8px;
+  top: var(--header-offset, 225px);
+  bottom: auto;
+  max-height: calc(100dvh - var(--header-offset, 225px) - 16px);
   width: 1.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   z-index: 15;
   user-select: none;
   padding: 2px 0;
@@ -954,74 +959,72 @@ html, body {
 }
 
 @media (max-width: 640px) {
-  /* Card title full-width fix */
-.card-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.card-title {
-  width: 100%;
-  line-height: 1.3;
-  word-break: break-word;
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  width: 100%;
-}
-
-@media (max-width: 640px) {
+  .card-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .card-title {
+    width: 100%;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+  
   #appHeader {
     padding: 8px 10px 6px;
     gap: 6px;
   }
-
+  
   .header-top {
     gap: 6px;
   }
-
+  
   .header-top h1 {
     font-size: 1.05rem;
     line-height: 1.2;
   }
-
+  
   .header-actions .btn-icon,
   .search-row .btn-icon {
     width: 34px;
     height: 34px;
   }
-
+  
   .library-tabs,
   .type-filter-bar {
     gap: 4px;
   }
-
+  
   .tab-btn,
   .type-pill {
     padding: 5px 8px;
     font-size: 0.8rem;
   }
-
+  
   .search-row {
     gap: 6px;
   }
-
+  
   .search-input {
     padding: 7px 10px;
     font-size: 0.875rem;
   }
-
+  
   .import-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-
+  
   .import-controls .btn,
   .import-controls .file-label {
     flex: 1 1 auto;
@@ -1029,18 +1032,17 @@ html, body {
     font-size: 0.8rem;
     white-space: nowrap;
   }
-
+  
   #undoBar:empty,
   #undoBar:has(.hidden:only-child) {
     display: none;
   }
-
+  
   #triageSummaryBar {
     padding: 5px 10px;
     font-size: 0.78rem;
     gap: 6px;
   }
-}
 }
 
 
