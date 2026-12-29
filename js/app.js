@@ -1,7 +1,6 @@
 // UI/event coordinator
 
 import {
-  VIDEO_EXT_RE,
   stripExtension,
   normalizeTitleForKey,
   sortKeyTitle,
@@ -19,9 +18,7 @@ import {
   mergeFileSizeMaps,
   getTitleYearMatchKey,
   findWishlistMatches,
-  detectCodec,
-  SUBTITLE_EXT_RE, 
-  getSubtitleStemAndLang,
+  detectCodec, 
   formatBitrate
 } from "./media.js";
 
@@ -34,7 +31,7 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-import { probeMediaFile } from "./media-probe.js";
+import { createScanner } from "./scanner.js";
 
 let state = {
   items: [],
@@ -2267,10 +2264,25 @@ function renderLibraryStorageSummary() {
     `${tvCount} ${tvCount === 1 ? "show" : "shows"} · ${sizeText}`;
 }
 
+let scanner = null;
+
+function initScanner() {
+  scanner = createScanner({
+    state,
+    dom,
+    makeId,
+    render,
+    setScanStatus,
+    setScanningUi,
+    setLibraryLoading
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   renderAzBar();
   bindEvents();
+  
   setLibraryLoading(true, "Loading library…");
 
   requestAnimationFrame(() => {
