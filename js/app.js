@@ -514,10 +514,10 @@ function bindEvents() {
   }
 
   for (const el of [dom.editTitle, dom.editYear]) {
-    el?.addEventListener("input", updateEditDuplicateWarning);
+    el?.addEventListener("input", () => editModal?.updateEditDuplicateWarning());
   }
   for (const el of [dom.editType, dom.editStatus]) {
-    el?.addEventListener("change", updateEditDuplicateWarning);
+    el?.addEventListener("change", () => editModal?.updateEditDuplicateWarning());
   }
 
   window.addEventListener("resize", syncLayoutOffsets);
@@ -526,11 +526,9 @@ function bindEvents() {
 
 eeww
 
-dom.editModal backdrop click 
-  and Escape key handler → 
-    editModal?.closeEditModal()
-
-editTitle / editYear / editType / editStatus duplicate-warning listeners → () => editModal?.updateEditDuplicateWarning()
+editTitle / editYear / editType / editStatus 
+  duplicate-warning listeners → 
+    () => editModal?.updateEditDuplicateWarning()
 
 
 
