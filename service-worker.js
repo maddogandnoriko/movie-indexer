@@ -12,6 +12,7 @@ const ASSETS_TO_CACHE = [
   "./js/app.js",
   "./js/media.js",
   "./js/storage.js",
+  "./js/scanner.js",
   "./js/vendor/mediabunny.min.mjs"
 ];
 
