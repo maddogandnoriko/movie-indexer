@@ -21,7 +21,6 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-import { createScanner } from "./scanner.js";
 import { createLibraryView } from "./library-view.js";
 import { createEditModal } from "./edit-modal.js";
 
@@ -438,7 +437,9 @@ function bindEvents() {
   }
 
   if (dom.cancelScanBtn) {
-    dom.cancelScanBtn.addEventListener("click", scanner.cancelActiveScan);
+    dom.cancelScanBtn.addEventListener("click", () => {
+      scanner?.cancelActiveScan();
+    });
   }
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
@@ -448,11 +449,17 @@ function bindEvents() {
   });
 
   dom.fileInput.addEventListener("change", async (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      await scanner.processFileList(Array.from(e.target.files))
-      e.target.value = "";
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files);
+    e.target.value = "";
+    try {
+      const activeScanner = await getScanner();
+      await activeScanner.processFileList(files);
+    } catch (err) {
+      console.error("Failed to process selected files:", err);
+      setScanStatus("Could not import selected files.", "error", 5000);
     }
-  });
+});
 
   dom.closeEditModal.addEventListener("click", () => editModal?.closeEditModal());
   dom.cancelEditBtn.addEventListener("click", () => editModal?.closeEditModal());
@@ -794,6 +801,32 @@ function initEditModal() {
   });
 }
 
+let scannerPromise = null;
+
+async function getScanner() {
+  if (scanner) return scanner;
+  if (!scannerPromise) {
+    scannerPromise = import("./scanner.js")
+      .then(({ createScanner }) => {
+        scanner = createScanner({
+          state,
+          dom,
+          makeId,
+          render,
+          setScanStatus,
+          setScanningUi,
+          setLibraryLoading
+        });
+        return scanner;
+      })
+      .catch((err) => {
+        scannerPromise = null;
+        throw err;
+      });
+  }
+  return scannerPromise;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   initEditModal();
@@ -813,4 +846,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-      
+
+
+
