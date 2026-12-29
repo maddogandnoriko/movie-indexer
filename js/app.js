@@ -1160,13 +1160,16 @@ function bindEvents() {
       }
     });
   }
+
+  dom.cancelScanBtn.addEventListener("click", scanner.cancelActiveScan());
+
   
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
-  dom.scanFolderBtn.addEventListener("click", handleScanFolder);
+  dom.scanFolderBtn.addEventListener("click", scanner.handleScanFolder());
 
   dom.fileInput.addEventListener("change", async (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      await processFileList(Array.from(e.target.files));
+      await scanner.processFileList(Array.from(e.target.files))
       e.target.value = "";
     }
   });
