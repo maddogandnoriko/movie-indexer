@@ -1,4 +1,15 @@
-import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
+// import { Input, ALL_FORMATS, BlobSource } from "./vendor/mediabunny.min.mjs";
+let mediabunnyPromise = null;
+
+function loadMediabunny() {
+  if (!mediabunnyPromise) {
+    mediabunnyPromise = import("./vendor/mediabunny.min.mjs").catch((err) => {
+      mediabunnyPromise = null; // allow retry on transient network/SW error
+      throw err;
+    });
+  }
+  return mediabunnyPromise;
+}
 
 export function normalizeResolutionTier(width = 0, height = 0) {
   const w = Number(width) || 0;
@@ -40,17 +51,24 @@ function formatAudioBadge(track) {
 
 export async function probeMediaFile(file) {
   if (!file || typeof file.slice !== "function") {
-    return {
-      resolution: "",
-      codec: "",
-      audio: "",
-      audioTrackCount: null,
-      audioLanguages: [],
-      hasSubtitles: false,
-      probeFailed: true,
-      probeStatus: "unprobed",
-      probeReason: "no-file"
-    };
+    let mediabunny = null;
+    try {
+      mediabunny = await loadMediabunny();
+    } catch (err) {
+      return {
+        resolution: "",
+        codec: "",
+        audio: "",
+        audioTrackCount: null,
+        audioLanguages: [],
+        hasSubtitles: false,
+        probeFailed: true,
+        probeStatus: "unprobed",
+        probeReason: err?.name || "mediabunny-load-error"
+      };
+    }
+  
+    const { Input, ALL_FORMATS, BlobSource } = mediabunny;
   }
 
   let input = null;
