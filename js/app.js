@@ -441,11 +441,17 @@ function bindEvents() {
       scanner?.cancelActiveScan();
     });
   }
-  
+
   dom.undoDeleteBtn.addEventListener("click", undoDelete);
   
-  dom.scanFolderBtn.addEventListener("click", () => {
-    void scanner?.handleScanFolder();
+  dom.scanFolderBtn.addEventListener("click", async () => {
+    try {
+      const activeScanner = await getScanner();
+      await activeScanner.handleScanFolder();
+    } catch (err) {
+      console.error("Failed to load scanner:", err);
+      setScanStatus("Could not load scanner module.", "error", 5000);
+    }
   });
 
   dom.fileInput.addEventListener("change", async (e) => {
@@ -459,7 +465,7 @@ function bindEvents() {
       console.error("Failed to process selected files:", err);
       setScanStatus("Could not import selected files.", "error", 5000);
     }
-});
+  });
 
   dom.closeEditModal.addEventListener("click", () => editModal?.closeEditModal());
   dom.cancelEditBtn.addEventListener("click", () => editModal?.closeEditModal());
@@ -529,6 +535,18 @@ function bindEvents() {
 
   window.addEventListener("resize", syncLayoutOffsets);
 }
+
+
+
+
+
+eeww
+
+
+
+
+
+
 
 function clearFilters() {
   state.searchQuery = "";
