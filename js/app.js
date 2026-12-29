@@ -523,18 +523,6 @@ function bindEvents() {
   window.addEventListener("resize", syncLayoutOffsets);
 }
 
-
-eeww
-
-editTitle / editYear / editType / editStatus 
-  duplicate-warning listeners → 
-    () => editModal?.updateEditDuplicateWarning()
-
-
-
-
-
-
 function clearFilters() {
   state.searchQuery = "";
   state.typeFilter = "all";
