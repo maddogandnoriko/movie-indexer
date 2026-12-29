@@ -51,6 +51,7 @@ let state = {
 };
 
 const dom = {};
+let scanner = null;
 
 function cacheDom() {
   const ids = [
@@ -1794,8 +1795,6 @@ function renderLibraryStorageSummary() {
     `Total: ${movieCount} ${movieCount === 1 ? "movie" : "movies"} · ` +
     `${tvCount} ${tvCount === 1 ? "show" : "shows"} · ${sizeText}`;
 }
-
-let scanner = null;
 
 function initScanner() {
   scanner = createScanner({
