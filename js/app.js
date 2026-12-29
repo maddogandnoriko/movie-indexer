@@ -330,7 +330,7 @@ function setScanningUi(isScanning) {
 }
 
 function bindEvents() {
-  dom.openAddBtn.addEventListener("click", () => openEditModal(null));
+  dom.openAddBtn.addEventListener("click", () => editModal?.openEditModal(null));
   dom.openHelpBtn?.addEventListener("click", openHelpModal);
   dom.openSettingsBtn.addEventListener("click", openSettingsModal);
 
@@ -369,7 +369,7 @@ function bindEvents() {
     }
     if (dom.editModal && !dom.editModal.classList.contains("hidden")) {
       e.preventDefault();
-      closeEditModal();
+      editModal?.closeEditModal();
       return;
     }
 
@@ -454,17 +454,18 @@ function bindEvents() {
     }
   });
 
-  dom.closeEditModal.addEventListener("click", closeEditModal);
-  dom.cancelEditBtn.addEventListener("click", closeEditModal);
-  dom.editType.addEventListener("change", toggleTvFields);
-  dom.editForm.addEventListener("submit", handleEditSubmit);
+  dom.closeEditModal.addEventListener("click", () => editModal?.closeEditModal());
+  dom.cancelEditBtn.addEventListener("click", () => editModal?.closeEditModal());
+
+  dom.editType.addEventListener("change", () => editModal?.toggleTvFields());
+  dom.editForm.addEventListener("submit", (e) => editModal?.handleEditSubmit(e));
 
   dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
   dom.resetViewPrefsBtn?.addEventListener("click", resetViewPreferences);
   dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
 
   dom.editModal.addEventListener("click", (e) => {
-    if (e.target === dom.editModal) closeEditModal();
+    if (e.target === dom.editModal) editModal?.closeEditModal();
   });
   dom.settingsModal.addEventListener("click", (e) => {
     if (e.target === dom.settingsModal) closeSettingsModal();
@@ -521,6 +522,20 @@ function bindEvents() {
 
   window.addEventListener("resize", syncLayoutOffsets);
 }
+
+
+eeww
+
+dom.editModal backdrop click 
+  and Escape key handler → 
+    editModal?.closeEditModal()
+
+editTitle / editYear / editType / editStatus duplicate-warning listeners → () => editModal?.updateEditDuplicateWarning()
+
+
+
+
+
 
 function clearFilters() {
   state.searchQuery = "";
@@ -776,7 +791,8 @@ function initLibraryView() {
     moveWishlistToOwned,
     markFixed,
     deleteItem,
-    addMissingSeasonsToWishlist
+    addMissingSeasonsToWishlist,
+    openEditModal: (item) => editModal?.openEditModal(item)
   });
 }
 
@@ -784,8 +800,18 @@ function render() {
   libraryView?.render();
 }
 
+function initEditModal() {
+  editModal = createEditModal({
+    state,
+    dom,
+    makeId,
+    render
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
+  initEditModal();
   initLibraryView();
   initScanner();
   renderAzBar();
