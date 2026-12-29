@@ -360,16 +360,9 @@ function bindEvents() {
     });
   }
   
-  if (dom.dismissScanStatusBtn) {
-    dom.dismissScanStatusBtn.addEventListener("click", () => {
-      if (scanStatusTimer) {
-        clearTimeout(scanStatusTimer);
-        scanStatusTimer = null;
-      }
-      dom.scanStatusBar?.classList.add("hidden");
-      uiChrome?.syncLayoutOffsets();
-    });
-  }
+  dom.dismissScanStatusBtn?.addEventListener("click", () => {
+    uiChrome?.dismissScanStatus();
+  });
 
   if (dom.cancelScanBtn) {
     dom.cancelScanBtn.addEventListener("click", () => {
@@ -576,9 +569,6 @@ function initLibraryView() {
     addMissingSeasonsToWishlist
   });
 }
-
-
-
 
 function render() {
   libraryView?.render();
