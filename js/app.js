@@ -1,4 +1,9 @@
-  
+
+
+and initialize it right after 
+  cacheDom() (before initEditModal() and initLibraryView()) 
+with { state, dom, render }.   
+
 // UI/event coordinator
 import {
   stripExtension,
@@ -45,6 +50,7 @@ const dom = {};
 let scanner = null;
 let libraryView = null;
 let editModal = null;
+let uiChrome = null;
 
 function cacheDom() {
   const ids = [
@@ -823,6 +829,7 @@ async function getScanner() {
 
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
+  createUiChrome({ state, dom, render });
   initEditModal();
   initLibraryView();
   renderAzBar();
@@ -834,7 +841,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.items = loaded.items;
     state.settings = { ...DEFAULT_SETTINGS, ...loaded.settings };
     render();
-    registerServiceWorker();
+    uiChrome?.registerServiceWorker();
   });
 });
 
