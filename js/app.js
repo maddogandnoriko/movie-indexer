@@ -1,22 +1,14 @@
-Import createEditModal from ./edit-modal.js (and remove unused parseSeasonInput, mergeMediaEntry, parseSizeInput, and findWishlistMatches imports 
-from app.js if nothing else uses them).
-
-
-
+  
 // UI/event coordinator
 import {
   stripExtension,
   normalizeTitleForKey,
-  parseSeasonInput,
   formatSeasonRange,
   parseMediaEntry,
-  mergeMediaEntry,
   detectResolution,
   formatFileSize,
-  parseSizeInput,
   normalizePathKey,
   mergeFileSizeMaps,
-  findWishlistMatches,
   detectCodec, 
 } from "./media.js";
 
