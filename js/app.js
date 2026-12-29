@@ -263,12 +263,10 @@ function renderAzBar() {
   }
 }
 
-let scanStatusTimer = null;
-
 function bindEvents() {
   dom.openAddBtn.addEventListener("click", () => editModal?.openEditModal(null));
   dom.openHelpBtn?.addEventListener("click", openHelpModal);
-  dom.openSettingsBtn.addEventListener("click", openSettingsModal);
+  dom.openSettingsBtn.addEventListener("click", uiChrome?.openSettingsModal);
 
   dom.tabOwned.addEventListener("click", () => {
     state.activeTab = "owned";
@@ -300,7 +298,7 @@ function bindEvents() {
     }
     if (dom.settingsModal && !dom.settingsModal.classList.contains("hidden")) {
       e.preventDefault();
-      closeSettingsModal();
+      uiChrome?.closeSettingsModal();
       return;
     }
     if (dom.editModal && !dom.editModal.classList.contains("hidden")) {
@@ -369,7 +367,7 @@ function bindEvents() {
         scanStatusTimer = null;
       }
       dom.scanStatusBar?.classList.add("hidden");
-      syncLayoutOffsets();
+      uiChrome?.syncLayoutOffsets();
     });
   }
 
@@ -410,15 +408,15 @@ function bindEvents() {
   dom.editType.addEventListener("change", () => editModal?.toggleTvFields());
   dom.editForm.addEventListener("submit", (e) => editModal?.handleEditSubmit(e));
 
-  dom.closeSettingsModal.addEventListener("click", closeSettingsModal);
-  dom.resetViewPrefsBtn?.addEventListener("click", resetViewPreferences);
-  dom.saveSettingsBtn.addEventListener("click", saveSettingsModal);
+  dom.closeSettingsModal.addEventListener("click", uiChrome?.closeSettingsModal);
+  dom.resetViewPrefsBtn?.addEventListener("click", uiChrome?.resetViewPreferences);
+  dom.saveSettingsBtn.addEventListener("click", uiChrome?.saveSettingsModal);
 
   dom.editModal.addEventListener("click", (e) => {
     if (e.target === dom.editModal) editModal?.closeEditModal();
   });
   dom.settingsModal.addEventListener("click", (e) => {
-    if (e.target === dom.settingsModal) closeSettingsModal();
+    if (e.target === dom.settingsModal) uiChrome?.closeSettingsModal();
   });
 
   dom.closeHelpModal?.addEventListener("click", closeHelpModal);
@@ -470,7 +468,7 @@ function bindEvents() {
     el?.addEventListener("change", () => editModal?.updateEditDuplicateWarning());
   }
 
-  window.addEventListener("resize", syncLayoutOffsets);
+  window.addEventListener("resize", uiChrome?.syncLayoutOffsets);
 }
 
 function clearFilters() {
@@ -569,15 +567,18 @@ function initLibraryView() {
     dom,
     hasCompleteDetails,
     getActiveFilterCount,
-    syncLayoutOffsets,
+    syncLayoutOffsets: () => uiChrome?.syncLayoutOffsets(),
     toggleQuickFilter,
+    openEditModal: (item) => editModal?.openEditModal(item),
     moveWishlistToOwned,
     markFixed,
     deleteItem,
-    addMissingSeasonsToWishlist,
-    openEditModal: (item) => editModal?.openEditModal(item)
+    addMissingSeasonsToWishlist
   });
 }
+
+
+
 
 function render() {
   libraryView?.render();
@@ -618,9 +619,21 @@ async function getScanner() {
   return scannerPromise;
 }
 
+function setScanStatus(message, mode = "active", autoHideMs = 0) {
+  uiChrome?.setScanStatus(message, mode, autoHideMs);
+}
+
+function setScanningUi(isScanning) {
+  uiChrome?.setScanningUi(isScanning);
+}
+
+function setLibraryLoading(isLoading, message = "Loading library…") {
+  uiChrome?.setLibraryLoading(isLoading, message);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
-  createUiChrome({ state, dom, render });
+  uiChrome = createUiChrome({ state, dom, render });
   initEditModal();
   initLibraryView();
   renderAzBar();
@@ -639,8 +652,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-Event listeners in bindEvents(): 
 
-Swap 
-  openSettingsModal, 
-    closeSettingsModal, saveSettingsModal, resetViewPreferences, syncLayoutOffsets, and dismissScanStatusBtn to uiChrome?. (and keep scanStatusTimer out of app.js).Startup: Call uiChrome?.registerServiceWorker() inside requestAnimationFrame.   Verification: Open Settings (
