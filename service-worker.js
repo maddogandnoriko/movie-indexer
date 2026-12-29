@@ -1,4 +1,4 @@
-const FALLBACK_VERSION= "v1.4.21";
+const FALLBACK_VERSION= "v1.4.22";
 const CACHE_PREFIX = "movie-indexer-";
 const ASSETS_TO_CACHE = [
   "./",
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   "./js/media.js",
   "./js/storage.js",
   "./js/scanner.js",
+  "./js/ui-chrome.js",
   "./js/vendor/mediabunny.min.mjs"
 ];
 
