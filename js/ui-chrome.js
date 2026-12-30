@@ -165,26 +165,30 @@ export function createUiChrome({ state, dom, render }) {
     render();
   }
 
-  function showSwUpdateToast(registration) {
-    const waiting = registration?.waiting;
-    if (!waiting || !dom.swUpdateToast) return;
-
+  function showSwUpdateToast(registration, onFallbackReload) {
+    const waiting = registration?.waiting || registration?.installing;
+    if (!waiting || !dom.swUpdateToast || !dom.reloadSwBtn) return;
+  
     dom.swUpdateToast.classList.remove("hidden");
-
-    dom.reloadSwBtn?.addEventListener(
-      "click",
-      () => {
-        dom.reloadSwBtn.disabled = true;
-        waiting.postMessage({ type: "SKIP_WAITING" });
-      },
-      { once: true }
-    );
-
-    dom.dismissSwToastBtn?.addEventListener(
-      "click",
-      () => dom.swUpdateToast.classList.add("hidden"),
-      { once: true }
-    );
+    dom.reloadSwBtn.disabled = false;
+  
+    const handleReload = () => {
+      dom.reloadSwBtn.disabled = true;
+      const target = registration.waiting || waiting;
+      target.postMessage({ type: "SKIP_WAITING" });
+      window.setTimeout(() => {
+        onFallbackReload?.();
+      }, 1500);
+    };
+  
+    const handleDismiss = () => {
+      dom.swUpdateToast.classList.add("hidden");
+    };
+  
+    dom.reloadSwBtn.onclick = handleReload;
+    if (dom.dismissSwToastBtn) {
+      dom.dismissSwToastBtn.onclick = handleDismiss;
+    }
   }
 
   function registerServiceWorker() {
