@@ -40,7 +40,7 @@ self.addEventListener("install", (event) => {
       caches.open(cacheVersion).then((cache) => cache.addAll(ASSETS_TO_CACHE))
     )
   );
-  self.skipWaiting();
+  // self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
