@@ -189,31 +189,54 @@ export function createUiChrome({ state, dom, render }) {
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
-
+  
+    const hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;
+  
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
+      if (!hadControllerAtStart || refreshing) return;
       refreshing = true;
       window.location.reload();
     });
-
-    window.addEventListener("load", async () => {
+  
+    const attachRegistration = async () => {
       try {
-        const reg = await navigator.serviceWorker.register("./service-worker.js");
-        if (reg.waiting) showSwUpdateToast(reg);
+        const reg = await navigator.serviceWorker.register("./service-worker.js", {
+          updateViaCache: "none"
+        });
+  
+        const wireWaiting = (worker) => {
+          if (!worker) return;
+          showSwUpdateToast(reg, () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+          });
+        };
+  
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          wireWaiting(reg.waiting);
+        }
+  
         reg.addEventListener("updatefound", () => {
           const installing = reg.installing;
           if (!installing) return;
           installing.addEventListener("statechange", () => {
             if (installing.state === "installed" && navigator.serviceWorker.controller) {
-              showSwUpdateToast(reg);
+              wireWaiting(reg.waiting || installing);
             }
           });
         });
       } catch (err) {
         console.error("Service worker registration failed:", err);
       }
-    });
+    };
+  
+    if (document.readyState === "complete") {
+      attachRegistration();
+    } else {
+      window.addEventListener("load", attachRegistration, { once: true });
+    }
   }
 
   return {
