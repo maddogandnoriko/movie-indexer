@@ -577,6 +577,22 @@ export function createLibraryView({
       const displayTitle = state.settings.stripExt ? stripExtension(item.title) : item.title;
       titleEl.textContent = item.year ? `${displayTitle} (${item.year})` : displayTitle;
 
+
+      
+
+      if (state.settings.simpleView) {
+        card.classList.add("is-simple");
+        card.appendChild(titleEl);
+        dom.libraryContainer.appendChild(card);
+        continue;
+      }
+
+
+
+      
+
+
+      
       const badges = document.createElement("div");
       badges.className = "badges";
 
