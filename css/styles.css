@@ -958,6 +958,10 @@ html, body {
   /*letter-spacing: 0.01em;*/
 }
 
+.media-card.is-simple {
+  padding: 0.45rem 0.7rem;
+}
+
 @media (max-width: 640px) {
   .card-top {
     display: flex;
