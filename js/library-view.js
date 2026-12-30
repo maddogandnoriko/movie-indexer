@@ -846,13 +846,11 @@ export function createLibraryView({
 
       if (ext) {
         const extBadge = document.createElement("span");
-        extBadge.className = "badge badge-meta";
+        extBadge.className = "badge badge-format";
         extBadge.textContent = ext;
         extBadge.title = `Container: .${ext}`;
         badges.appendChild(extBadge);
       }
-      
-      
       
       if (!state.settings.simpleView && item.type === "tv" && filePaths.length > 1) {
         const details = document.createElement("details");
