@@ -206,13 +206,14 @@ export function createUiChrome({ state, dom, render }) {
       window.location.reload();
     });
 
-    swRegistration = reg;
     
     const attachRegistration = async () => {
       try {
         const reg = await navigator.serviceWorker.register("./service-worker.js", {
           updateViaCache: "none"
         });
+        
+        swRegistration = reg;
   
         const wireWaiting = (worker) => {
           if (!worker) return;
