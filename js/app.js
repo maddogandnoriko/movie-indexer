@@ -468,12 +468,6 @@ function bindEvents() {
   window.addEventListener("resize", () => uiChrome?.syncLayoutOffsets());
 }
 
-
-In bindEvents(): 
-listen to 
-  dom.filterSubtitles?.addEventListener("change", ...) and update state.subtitleFilter.
-
-
 function clearFilters() {
   state.searchQuery = "";
   state.typeFilter = "all";
