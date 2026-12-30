@@ -840,8 +840,6 @@ export function createLibraryView({
 
       const filePaths = collectNormalizedPaths(item);
       
-      
-      
       const ext = getContainerExtension(filePaths[0] || item.path || item.title || "");
 
       if (ext) {
