@@ -954,11 +954,39 @@ html, body {
   padding: 0.45rem 0.7rem;
 }
 
-
 .badge-format {
   background: rgba(236, 72, 153, 0.16);
   color: #f9a8d4;
   border-color: rgba(236, 72, 153, 0.42);
+}
+
+#swUpdateToast,
+.update-toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  border-radius: 14px;
+}
+
+#swUpdateToast span,
+.update-toast span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#reloadSwBtn,
+#dismissSwToastBtn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
@@ -1082,38 +1110,3 @@ html, body {
   border-color: rgba(16, 185, 129, 0.42);
 }
 */
-
-
-
-
-
-
-
-#swUpdateToast,
-.update-toast {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  box-sizing: border-box;
-  max-width: calc(100vw - 24px);
-  border-radius: 14px;
-}
-
-#swUpdateToast span,
-.update-toast span {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-#reloadSwBtn,
-#dismissSwToastBtn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
