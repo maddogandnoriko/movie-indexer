@@ -842,6 +842,15 @@ export function createLibraryView({
         const listEl = document.createElement("ul");
         listEl.className = "file-breakdown-list";
         const sizeMap = mergeFileSizeMaps(item.fileSizes, null);
+        const durationMap =
+          item.fileDurations && typeof item.fileDurations === "object"
+            ? item.fileDurations
+            : null;
+        const totalDurationSec = Number(item.durationSec) || 0;
+        const fallbackSec =
+          totalDurationSec > 0 && filePaths.length > 0
+            ? totalDurationSec / filePaths.length
+            : 0;
 
         for (const p of filePaths) {
           const li = document.createElement("li");
@@ -853,10 +862,18 @@ export function createLibraryView({
           const meta = [];
           const res = detectResolution("", p);
           const codec = detectCodec("", p);
-          const bytes = sizeMap.get(normalizePathKey(p)) || 0;
+          const key = normalizePathKey(p);
+          const bytes = sizeMap.get(key) || 0;
           if (res) meta.push(res);
           if (codec) meta.push(codec);
           if (bytes > 0) meta.push(formatFileSize(bytes));
+
+          const mappedSec = durationMap ? Number(durationMap[key] ?? durationMap[p]) || 0 : 0;
+          const effectiveSec = mappedSec > 0 ? mappedSec : fallbackSec;
+          const bitrate = bytes > 0 && effectiveSec > 0 ? formatBitrate(bytes, effectiveSec) : "";
+          if (bitrate) {
+            meta.push(mappedSec > 0 ? bitrate : `~${bitrate}`);
+          }
 
           if (meta.length) {
             const metaSpan = document.createElement("span");
