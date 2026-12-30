@@ -989,6 +989,19 @@ html, body {
   white-space: nowrap;
 }
 
+.file-gap-note {
+  margin: 0.45rem 0 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 @media (max-width: 640px) {
   .card-top {
     display: flex;
