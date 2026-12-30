@@ -1,11 +1,10 @@
 import { formatFileSize, normalizePathKey } from "./media.js";
 import { DEFAULT_SETTINGS, saveLibraryState, updateBackupBadge } from "./storage.js";
 
-
 export function createUiChrome({ state, dom, render }) {
   let scanStatusTimer = null;
   let swRegistration = null;
-  
+
   function syncLayoutOffsets() {
     const header = dom.appHeader;
     if (!header) return;
@@ -19,7 +18,7 @@ export function createUiChrome({ state, dom, render }) {
       `${Math.round(headerHeight + 12)}px`
     );
   }
-  
+
   function setScanStatus(message, mode = "active", autoHideMs = 0) {
     if (!dom.scanStatusBar || !dom.scanStatusText) return;
     if (scanStatusTimer) {
@@ -133,6 +132,12 @@ export function createUiChrome({ state, dom, render }) {
     if (dom.settingStripExt) dom.settingStripExt.checked = Boolean(state.settings.stripExt);
   }
 
+  function setUpdateStatus(text) {
+    if (dom.updateStatusText) {
+      dom.updateStatusText.textContent = text;
+    }
+  }
+
   function openSettingsModal() {
     syncSettingsInputs();
     if (dom.appVersionLabel && !dom.appVersionLabel.textContent.trim()) {
@@ -171,10 +176,10 @@ export function createUiChrome({ state, dom, render }) {
   function showSwUpdateToast(registration, onFallbackReload) {
     const waiting = registration?.waiting || registration?.installing;
     if (!waiting || !dom.swUpdateToast || !dom.reloadSwBtn) return;
-  
+
     dom.swUpdateToast.classList.remove("hidden");
     dom.reloadSwBtn.disabled = false;
-  
+
     const handleReload = () => {
       dom.reloadSwBtn.disabled = true;
       const target = registration.waiting || waiting;
@@ -183,11 +188,11 @@ export function createUiChrome({ state, dom, render }) {
         onFallbackReload?.();
       }, 1500);
     };
-  
+
     const handleDismiss = () => {
       dom.swUpdateToast.classList.add("hidden");
     };
-  
+
     dom.reloadSwBtn.onclick = handleReload;
     if (dom.dismissSwToastBtn) {
       dom.dismissSwToastBtn.onclick = handleDismiss;
@@ -196,25 +201,23 @@ export function createUiChrome({ state, dom, render }) {
 
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
-  
+
     const hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;
-  
+
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadControllerAtStart || refreshing) return;
       refreshing = true;
       window.location.reload();
     });
 
-    
     const attachRegistration = async () => {
       try {
         const reg = await navigator.serviceWorker.register("./service-worker.js", {
           updateViaCache: "none"
         });
-        
         swRegistration = reg;
-  
+
         const wireWaiting = (worker) => {
           if (!worker) return;
           showSwUpdateToast(reg, () => {
@@ -223,11 +226,11 @@ export function createUiChrome({ state, dom, render }) {
             window.location.reload();
           });
         };
-  
+
         if (reg.waiting && navigator.serviceWorker.controller) {
           wireWaiting(reg.waiting);
         }
-  
+
         reg.addEventListener("updatefound", () => {
           const installing = reg.installing;
           if (!installing) return;
@@ -241,11 +244,88 @@ export function createUiChrome({ state, dom, render }) {
         console.error("Service worker registration failed:", err);
       }
     };
-  
+
     if (document.readyState === "complete") {
       attachRegistration();
     } else {
       window.addEventListener("load", attachRegistration, { once: true });
+    }
+  }
+
+  async function checkForUpdates() {
+    if (!("serviceWorker" in navigator)) {
+      setUpdateStatus("Service workers are not supported in this browser.");
+      return;
+    }
+
+    const btn = dom.checkUpdatesBtn;
+    if (btn) btn.disabled = true;
+    setUpdateStatus("Checking for updates…");
+
+    try {
+      const reg = swRegistration || (await navigator.serviceWorker.getRegistration());
+      if (!reg) {
+        setUpdateStatus("No active service worker registered yet.");
+        return;
+      }
+      swRegistration = reg;
+
+      await reg.update();
+
+      let remoteVersion = "";
+      try {
+        const res = await fetch("./version.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          remoteVersion = String(data?.version || "").trim();
+        }
+      } catch {
+        // Ignore offline fetch failure; worker state still tells us local status
+      }
+
+      if (reg.waiting) {
+        showSwUpdateToast(reg);
+        setUpdateStatus(
+          remoteVersion
+            ? `Update ready (${remoteVersion}). Tap Reload in the toast.`
+            : "Update ready. Tap Reload in the toast."
+        );
+        return;
+      }
+
+      const installing = reg.installing;
+      if (installing) {
+        setUpdateStatus("Downloading update…");
+        await new Promise((resolve) => {
+          const onStateChange = () => {
+            if (installing.state === "installed" || installing.state === "redundant") {
+              installing.removeEventListener("statechange", onStateChange);
+              resolve();
+            }
+          };
+          installing.addEventListener("statechange", onStateChange);
+          window.setTimeout(resolve, 4000);
+        });
+
+        if (reg.waiting) {
+          showSwUpdateToast(reg);
+          setUpdateStatus(
+            remoteVersion
+              ? `Update ready (${remoteVersion}). Tap Reload in the toast.`
+              : "Update ready. Tap Reload in the toast."
+          );
+          return;
+        }
+      }
+
+      setUpdateStatus(
+        remoteVersion ? `Up to date (${remoteVersion}).` : "You are on the latest cached build."
+      );
+    } catch (err) {
+      console.warn("Update check failed:", err);
+      setUpdateStatus("Could not check for updates.");
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -262,89 +342,4 @@ export function createUiChrome({ state, dom, render }) {
     registerServiceWorker,
     checkForUpdates
   };
-}
-
-
-function setUpdateStatus(text) {
-  if (dom.updateStatusText) {
-    dom.updateStatusText.textContent = text;
-  }
-}
-
-async function checkForUpdates() {
-  if (!("serviceWorker" in navigator)) {
-    setUpdateStatus("Service workers are not supported in this browser.");
-    return;
-  }
-
-  const btn = dom.checkUpdatesBtn;
-  if (btn) btn.disabled = true;
-  setUpdateStatus("Checking for updates…");
-
-  try {
-    const reg = swRegistration || (await navigator.serviceWorker.getRegistration());
-    if (!reg) {
-      setUpdateStatus("No active service worker registered yet.");
-      return;
-    }
-    swRegistration = reg;
-
-    await reg.update();
-
-    // Check if version.json on the server is newer than the displayed label
-    let remoteVersion = "";
-    try {
-      const res = await fetch("./version.json", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        remoteVersion = String(data?.version || "").trim();
-      }
-    } catch {
-      // Ignore offline fetch failure; worker state still tells us local status
-    }
-
-    if (reg.waiting) {
-      showSwUpdateToast(reg);
-      setUpdateStatus(
-        remoteVersion
-          ? `Update ready (${remoteVersion}). Tap Reload in the toast.`
-          : "Update ready. Tap Reload in the toast."
-      );
-      return;
-    }
-
-    const installing = reg.installing;
-    if (installing) {
-      setUpdateStatus("Downloading update…");
-      await new Promise((resolve) => {
-        const onStateChange = () => {
-          if (installing.state === "installed" || installing.state === "redundant") {
-            installing.removeEventListener("statechange", onStateChange);
-            resolve();
-          }
-        };
-        installing.addEventListener("statechange", onStateChange);
-        window.setTimeout(resolve, 4000);
-      });
-
-      if (reg.waiting) {
-        showSwUpdateToast(reg);
-        setUpdateStatus(
-          remoteVersion
-            ? `Update ready (${remoteVersion}). Tap Reload in the toast.`
-            : "Update ready. Tap Reload in the toast."
-        );
-        return;
-      }
-    }
-
-    setUpdateStatus(
-      remoteVersion ? `Up to date (${remoteVersion}).` : "You are on the latest cached build."
-    );
-  } catch (err) {
-    console.warn("Update check failed:", err);
-    setUpdateStatus("Could not check for updates.");
-  } finally {
-    if (btn) btn.disabled = false;
-  }
 }
