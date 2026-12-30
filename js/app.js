@@ -364,8 +364,6 @@ function bindEvents() {
     });
   }
 
-  In bindEvents(): listen to dom.filterSubtitles?.addEventListener("change", ...) and update state.subtitleFilter.
-  
   dom.dismissScanStatusBtn?.addEventListener("click", () => {
     uiChrome?.dismissScanStatus();
   });
