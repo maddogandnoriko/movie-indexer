@@ -610,10 +610,24 @@ export function createLibraryView({
           gapBadge.className = "badge badge-warn";
           gapBadge.textContent = gapInfo.badgeText;
           if (gapInfo.episodeGapSummary) gapBadge.title = gapInfo.episodeGapSummary;
+
+          gapBadge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const existingNote = card.querySelector(".inline-gap-summary");
+            if (existingNote) {
+              existingNote.remove();
+              return;
+            }
+            const note = document.createElement("div");
+            note.className = "inline-gap-summary file-gap-note";
+            note.textContent = gapInfo.episodeGapSummary || gapInfo.badgeText;
+            card.insertBefore(note, card.querySelector(".card-actions") || null);
+          });
+
           badges.appendChild(gapBadge);
         }
       }
-
+      
       if (item.needsRename) {
         const renameBadge = document.createElement("span");
         renameBadge.className = "badge badge-rename";
