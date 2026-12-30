@@ -114,7 +114,9 @@ function cacheDom() {
     "dismissSwToastBtn",
     "editCodec",
     "editAudio",
-    "filterSubtitles"
+    "filterSubtitles",
+    "checkUpdatesBtn",
+    "updateStatusText"
   ];
 
   for (const id of ids) {
@@ -438,6 +440,10 @@ function bindEvents() {
   
   dom.downloadCsvBtn.addEventListener("click", () => exportLibraryCsv(state.items, dom.backupStatusBadge));
 
+  dom.checkUpdatesBtn?.addEventListener("click", () => {
+    uiChrome?.checkForUpdates();
+  });
+  
   if (dom.typeFilterBar) {
     dom.typeFilterBar.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-type-filter]");
