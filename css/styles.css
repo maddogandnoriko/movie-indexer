@@ -927,14 +927,6 @@ html, body {
   color: #c7d2fe;
   border: 1px solid rgba(99, 102, 241, 0.35);
 }
-/*.badge-codec {
-  background: rgba(148, 163, 184, 0.16);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: color-mix(in srgb, var(--muted, #94a3b8) 16%, transparent);
-  color: var(--text-muted, #cbd5e1);
-  border-color: color-mix(in srgb, var(--muted, #94a3b8) 38%, transparent);
-}*/
 
 .badge-audio-lang {
   background: rgba(20, 184, 166, 0.14);
