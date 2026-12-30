@@ -954,6 +954,19 @@ html, body {
   padding: 0.45rem 0.7rem;
 }
 
+.badge-format {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+/*.badge-format-mkv {
+  background: rgba(236, 72, 153, 0.16);
+  color: #f9a8d4;
+  border-color: rgba(236, 72, 153, 0.42);
+}*/
+
 @media (max-width: 640px) {
   .card-top {
     display: flex;
@@ -1041,6 +1054,37 @@ html, body {
   }
 }
 
+/* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
+/*
+.badge-format {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  font-variant-numeric: tabular-nums;
+}
 
+.badge-format-mkv {
+  background: rgba(236, 72, 153, 0.16);
+  color: #f9a8d4;
+  border-color: rgba(236, 72, 153, 0.42);
+}
 
+.badge-format-mp4,
+.badge-format-m4v {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.42);
+}
 
+.badge-format-mov {
+  background: rgba(168, 85, 247, 0.16);
+  color: #d8b4fe;
+  border-color: rgba(168, 85, 247, 0.42);
+}
+
+.badge-format-webm {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.42);
+}
+*/
