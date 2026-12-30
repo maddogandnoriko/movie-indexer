@@ -512,6 +512,14 @@ export function createLibraryView({
     }
   }
 
+  function getContainerExtension(rawPath = "") {
+    const clean = String(rawPath || "").replace(/\\/g, "/").trim();
+    if (!clean) return "";
+    const base = clean.slice(clean.lastIndexOf("/") + 1);
+    const match = base.match(/\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|vob)$/i);
+    return match ? match[1].toLowerCase() : "";
+  }
+  
   function render() {
     const ownedTotal = state.items.filter((i) => i.status === "owned").length;
     const wishlistTotal = state.items.filter((i) => i.status === "wishlist").length;
@@ -577,9 +585,6 @@ export function createLibraryView({
       const displayTitle = state.settings.stripExt ? stripExtension(item.title) : item.title;
       titleEl.textContent = item.year ? `${displayTitle} (${item.year})` : displayTitle;
 
-
-      
-
       if (state.settings.simpleView) {
         card.classList.add("is-simple");
         card.appendChild(titleEl);
@@ -587,12 +592,6 @@ export function createLibraryView({
         continue;
       }
 
-
-
-      
-
-
-      
       const badges = document.createElement("div");
       badges.className = "badges";
 
@@ -779,6 +778,7 @@ export function createLibraryView({
       if (!state.settings.simpleView && formattedSize) {
         const metaLine = document.createElement("div");
         metaLine.className = "card-meta";
+        
         const fileCount = collectNormalizedPaths(item).length;
         const sizePart =
           item.type === "tv" && fileCount > 1
@@ -839,6 +839,21 @@ export function createLibraryView({
       if (actions.childElementCount > 0) card.appendChild(actions);
 
       const filePaths = collectNormalizedPaths(item);
+      
+      
+      
+      const ext = getContainerExtension(filePaths[0] || item.path || item.title || "");
+
+      if (ext) {
+        const extBadge = document.createElement("span");
+        extBadge.className = "badge badge-meta";
+        extBadge.textContent = ext;
+        extBadge.title = `Container: .${ext}`;
+        badges.appendChild(extBadge);
+      }
+      
+      
+      
       if (!state.settings.simpleView && item.type === "tv" && filePaths.length > 1) {
         const details = document.createElement("details");
         details.className = "card-details";
