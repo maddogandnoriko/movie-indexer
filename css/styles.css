@@ -954,12 +954,6 @@ html, body {
   padding: 0.45rem 0.7rem;
 }
 
-/*.badge-format {
-  background: rgba(148, 163, 184, 0.16);
-  color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.38);
-  font-variant-numeric: tabular-nums;
-}*/
 
 .badge-format {
   background: rgba(236, 72, 153, 0.16);
