@@ -1069,6 +1069,13 @@ html, body {
   text-decoration: none;
 }
 
+.share-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 /* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
 /*
 .badge-format {
