@@ -847,7 +847,7 @@ export function createLibraryView({
 
 
 
-        if (navigator.share) {
+        if (navigator.share && tmdbLink?.href) {
   const shareBtn = document.createElement("button");
   shareBtn.type = "button";
   shareBtn.className = "btn btn-secondary btn-sm";
@@ -857,8 +857,10 @@ export function createLibraryView({
     e.stopPropagation();
     try {
       await navigator.share({ title: queryText, url: tmdbLink.href });
-    } catch {
-      // User cancelled share sheet
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        console.warn("Share failed:", err);
+      }
     }
   });
   actions.appendChild(shareBtn);
