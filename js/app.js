@@ -450,6 +450,16 @@ function bindEvents() {
   dom.downloadCsvBtn.addEventListener("click", () => exportLibraryCsv(state.items, dom.backupStatusBadge));
 
   dom.checkUpdatesBtn?.addEventListener("click", () => {
+
+    
+const diag = diagnoseStorage(state.items, state.settings);
+if (dom.updateStatusText) {
+  dom.updateStatusText.textContent =
+    `${diag.origin} | saved=${diag.existingLen} | next=${diag.payloadChars} | ok=${diag.writeOk}` +
+    (diag.error ? ` | ${diag.error}` : "");
+}
+
+    
     uiChrome?.checkForUpdates();
   });
   
@@ -743,16 +753,6 @@ document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   setLibraryLoading(true, "Loading library…");
 
-
-  const diag = diagnoseStorage(state.items, state.settings);
-if (dom.updateStatusText) {
-  dom.updateStatusText.textContent =
-    `${diag.origin} | saved=${diag.existingLen} | next=${diag.payloadChars} | ok=${diag.writeOk}` +
-    (diag.error ? ` | ${diag.error}` : "");
-}
-
-
-  
   requestAnimationFrame(() => {
     const loaded = loadLibraryState(makeId);
     state.items = loaded.items;
