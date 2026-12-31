@@ -1039,6 +1039,9 @@ html, body {
     padding: 5px 10px;
     font-size: 0.78rem;
     gap: 6px;
+    position: relative;
+    z-index: 25;
+    background: var(--bg);
   }
 }
 
