@@ -154,7 +154,7 @@ export function updateBackupBadge(badgeEl, itemCount = 0) {
   badgeEl.classList.remove("ok", "stale");
 
   if (!rawTs) {
-    badgeEl.textContent = "Last backed up: Never";
+    badgeEl.textContent = "Backed up: Never";
     if (itemCount > 0) {
       badgeEl.classList.add("stale");
     }
