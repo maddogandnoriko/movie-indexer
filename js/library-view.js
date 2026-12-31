@@ -135,6 +135,20 @@ export function collectAudioBadges(item) {
   return Array.from(new Set(list.filter(Boolean)));
 }
 
+export function collectGenreBadges(item) {
+  const raw = Array.isArray(item?.genres) ? item.genres : [];
+  const seen = new Map();
+  for (const g of raw) {
+    const clean = String(g || "").trim().replace(/\s+/g, " ");
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, key === "anime" ? "Anime" : clean);
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export function getMixedResolutions(item) {
   if (!item || item.type !== "tv") return [];
   const tiers = new Set(
@@ -169,7 +183,8 @@ export function createLibraryView({
   moveWishlistToOwned,
   markFixed,
   deleteItem,
-  addMissingSeasonsToWishlist
+  addMissingSeasonsToWishlist,
+  toggleItemGenre
 }) {
   if (!createLibraryView._outsideClickBound) {
     createLibraryView._outsideClickBound = true;
