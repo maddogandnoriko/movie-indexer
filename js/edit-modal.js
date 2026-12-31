@@ -26,7 +26,8 @@ export function createEditModal({
   state,
   dom,
   makeId,
-  render
+  render,
+  populateGenreSelect
 }) {
   function toggleTvFields() {
     const isTv = dom.editType.value === "tv";
@@ -77,6 +78,27 @@ export function createEditModal({
     dom.duplicateWarning.textContent = "";
   }
 
+
+  if (existingItem) {
+      // ...existing assignments...
+      dom.editAudio.value = existingItem.audio || "";
+      const primaryGenre = Array.isArray(existingItem.genres) ? existingItem.genres[0] || "" : "";
+      if (typeof populateGenreSelect === "function") {
+        populateGenreSelect(dom.editGenre, primaryGenre);
+      } else if (dom.editGenre) {
+        dom.editGenre.value = primaryGenre;
+      }
+    } else {
+      // ...existing resets...
+      dom.editAudio.value = "";
+      if (typeof populateGenreSelect === "function") {
+        populateGenreSelect(dom.editGenre, "");
+      } else if (dom.editGenre) {
+        dom.editGenre.value = "";
+      }
+    }
+
+  
   function openEditModal(existingItem = null) {
     if (existingItem) {
       dom.editModalTitle.textContent = "Edit Entry";
@@ -92,6 +114,12 @@ export function createEditModal({
       dom.editPath.value = existingItem.path || "";
       dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
       dom.editAudio.value = existingItem.audio || "";
+      const primaryGenre = Array.isArray(existingItem.genres) ? existingItem.genres[0] || "" : "";
+      if (typeof populateGenreSelect === "function") {
+        populateGenreSelect(dom.editGenre, primaryGenre);
+      } else if (dom.editGenre) {
+        dom.editGenre.value = primaryGenre;
+      }
     } else {
       dom.editModalTitle.textContent =
         state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
@@ -107,6 +135,11 @@ export function createEditModal({
       dom.editPath.value = "";
       dom.editCodec.value = "";
       dom.editAudio.value = "";
+      if (typeof populateGenreSelect === "function") {
+        populateGenreSelect(dom.editGenre, "");
+      } else if (dom.editGenre) {
+        dom.editGenre.value = "";
+      }
     }
 
     toggleTvFields();
