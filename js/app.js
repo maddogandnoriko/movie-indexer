@@ -368,6 +368,13 @@ function bindEvents() {
     });
   }
 
+  if (dom.filterGenre) {
+    dom.filterGenre.addEventListener("change", (e) => {
+      state.genreFilter = e.target.value || "all";
+      render();
+    });
+  }
+
   dom.dismissScanStatusBtn?.addEventListener("click", () => {
     uiChrome?.dismissScanStatus();
   });
@@ -487,7 +494,8 @@ function clearFilters() {
   state.detailsFilter = "all";
   state.codecFilter = "all";
   state.subtitleFilter = "all"
-    
+  state.genreFilter = "all";
+  
   if (dom.searchInput) dom.searchInput.value = "";
   syncFilterInputsFromState();
 
@@ -525,9 +533,9 @@ function getActiveFilterCount() {
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
   if (state.codecFilter && state.codecFilter !== "all") count += 1;
   if (state.subtitleFilter && state.subtitleFilter !== "all") count += 1;
+  if (state.subtitleFilter && state.subtitleFilter !== "all") count += 1;
+  if (state.genreFilter && state.genreFilter !== "all") count += 1;
 
-
-  
   return count;
 }
 
@@ -564,6 +572,7 @@ function syncFilterInputsFromState() {
   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
   if (dom.filterCodec) dom.filterCodec.value = state.codecFilter || "all";
   if (dom.filterSubtitles) dom.filterSubtitles.value = state.subtitleFilter || "all";
+  if (dom.filterGenre) dom.filterGenre.value = state.genreFilter || "all";
 }
 
 function toggleQuickFilter(key) {
@@ -584,7 +593,11 @@ function initLibraryView() {
     moveWishlistToOwned,
     markFixed,
     deleteItem,
-    addMissingSeasonsToWishlist
+    addMissingSeasonsToWishlist,
+    markFixed,
+    deleteItem,
+    addMissingSeasonsToWishlist,
+    toggleItemGenre
   });
 }
 
@@ -639,6 +652,51 @@ function setLibraryLoading(isLoading, message = "Loading library…") {
   uiChrome?.setLibraryLoading(isLoading, message);
 }
 
+export function normalizeGenres(rawGenres) {
+  const list = Array.isArray(rawGenres)
+    ? rawGenres
+    : typeof rawGenres === "string"
+      ? rawGenres.split(",")
+      : [];
+
+  const seen = new Map();
+  for (const entry of list) {
+    const clean = String(entry || "").trim().replace(/\s+/g, " ");
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, key === "anime" ? "Anime" : clean);
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function toggleItemGenre(itemId, genre) {
+  const item = state.items.find((it) => it.id === itemId);
+  if (!item) return;
+
+  const normalizedGenre = normalizeGenres([genre])[0];
+  if (!normalizedGenre) return;
+
+  const current = new Set(normalizeGenres(item.genres).map((g) => g.toLowerCase()));
+  const key = normalizedGenre.toLowerCase();
+  if (current.has(key)) {
+    current.delete(key);
+  } else {
+    current.add(key);
+  }
+
+  const next = normalizeGenres(Array.from(current));
+  if (next.length > 0) {
+    item.genres = next;
+  } else {
+    delete item.genres;
+  }
+
+  saveLibraryState(state.items, state.settings);
+  render();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   uiChrome = createUiChrome({ state, dom, render });
@@ -660,4 +718,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+  
+  
 
+// In `initLibraryView()`
+    
