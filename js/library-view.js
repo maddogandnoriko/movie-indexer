@@ -856,7 +856,7 @@ export function createLibraryView({
   shareBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
     try {
-      await navigator.share({ title: queryText, url: tmdbLink });
+      await navigator.share({ title: queryText, url: tmdbLink.href });
     } catch {
       // User cancelled share sheet
     }
