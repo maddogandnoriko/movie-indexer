@@ -598,7 +598,7 @@ function initLibraryView() {
     markFixed,
     deleteItem,
     addMissingSeasonsToWishlist,
-    toggleItemGenre
+    toggleItemGenre,
   });
 }
 
