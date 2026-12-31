@@ -955,6 +955,46 @@ html, body {
   line-height: 1.35;
 }
 
+/* Replace both #swUpdateToast / .update-toast and .sw-toast rules with this one */
+#swUpdateToast,
+.sw-toast,
+.update-toast {
+  position: fixed;
+  left: 12px;
+  right: 28px; /* leaves breathing room beside the right-edge A-Z bar */
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: auto;
+  max-width: none;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+  font-size: 0.85rem;
+}
+
+#swUpdateToast .sw-toast-text,
+.sw-toast .sw-toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+#reloadSwBtn,
+#dismissSwToastBtn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .info-link {
   text-decoration: none;
   border-radius: 999px;
@@ -1001,59 +1041,6 @@ html, body {
   border-radius: 999px;
   padding: 0.28rem 0.55rem;
   font-size: 0.75rem;
-}
-
-
-/* Replace both #swUpdateToast / .update-toast and .sw-toast rules with this one */
-#swUpdateToast,
-.sw-toast,
-.update-toast {
-  position: fixed;
-  left: 12px;
-  right: 28px; /* leaves breathing room beside the right-edge A-Z bar */
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  transform: none;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: auto;
-  max-width: none;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--accent);
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  box-sizing: border-box;
-  font-size: 0.85rem;
-}
-
-#swUpdateToast .sw-toast-text,
-.sw-toast .sw-toast-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.3;
-}
-
-#reloadSwBtn,
-#dismissSwToastBtn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.info-link {
-  text-decoration: none;
-}
-
-.share-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-  width: 100%;
 }
 
 /* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
