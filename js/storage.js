@@ -26,6 +26,25 @@ function defaultMakeId() {
   return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
 }
 
+function normalizeGenreList(raw) {
+  const parts = Array.isArray(raw)
+    ? raw
+    : typeof raw === "string"
+      ? raw.split(/[|;/,]+/)
+      : [];
+
+  const seen = new Map();
+  for (const entry of parts) {
+    const clean = String(entry || "").trim().replace(/\s+/g, " ");
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, key === "anime" ? "Anime" : clean);
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export function loadLibraryState(createId = defaultMakeId) {
   let items = [];
   let settings = { ...DEFAULT_SETTINGS };
@@ -84,6 +103,8 @@ export function loadLibraryState(createId = defaultMakeId) {
                 .filter(Boolean)
             )
           );
+
+          
           
           return {
             id: item.id || createId(),
@@ -111,6 +132,7 @@ export function loadLibraryState(createId = defaultMakeId) {
             hasExternalSubtitles: Boolean(item.hasExternalSubtitles || externalSubtitleLangs.length > 0),
             externalSubtitleLangs,
             hasSubtitles: Boolean(item.hasSubtitles),
+            genres,
             needsRename: Boolean(item.needsRename),
             probeFailed: Boolean(item.probeFailed),
             probeStatus: item.probeStatus
@@ -211,6 +233,7 @@ export function exportLibraryCsv(items, badgeEl = null) {
     "Subtitles",
     "ExtSubs",
     "ExtSubLangs",
+    "Genres",
     "DurationSec"
   ];
   
@@ -237,6 +260,7 @@ export function exportLibraryCsv(items, badgeEl = null) {
         item.hasSubtitles ? "Yes" : "No",
         item.hasExternalSubtitles ? "Yes" : "No",
         Array.isArray(item.externalSubtitleLangs) ? item.externalSubtitleLangs.join("|") : "",
+        normalizeGenreList(item.genres).join("|"),
         item.durationSec ?? ""
       ]
         .map(csvEscape)
@@ -324,6 +348,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       firstCells.includes("subtitles") ||
       firstCells.includes("extsubs") || 
       firstCells.includes("extsublangs") || 
+      firstCells.includes("genres") ||
       firstCells.includes("durationsec")
     );
 
@@ -441,7 +466,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
       const hasSubtitles =
         rawSubtitles === "yes" || rawSubtitles === "true" || rawSubtitles === "1";
 
-const rawExtSubLangs =
+      const rawExtSubLangs =
         colIndex.extsublangs !== undefined ? String(cols[colIndex.extsublangs] ?? "") : "";
       const externalSubtitleLangs = Array.from(
         new Set(
@@ -462,6 +487,10 @@ const rawExtSubLangs =
         rawExtSubs === "1" ||
         externalSubtitleLangs.length > 0;
 
+      const genres =
+        colIndex.genres !== undefined
+          ? normalizeGenreList(cols[colIndex.genres] ?? "")
+          : [];
       
       const entry = {
         id: createId(),
@@ -485,6 +514,7 @@ const rawExtSubLangs =
         hasSubtitles,
         hasExternalSubtitles,
         externalSubtitleLangs,
+        genres,
         probeFailed: false,
         durationSec
       };
@@ -506,7 +536,8 @@ const rawExtSubLangs =
           items.push(entry);
           stats.added += 1;
         }
-      } else {
+      } 
+      else {
         const normKey = normalizeTitleForKey(title);
         const existingTv =
           type === "tv"
@@ -536,6 +567,13 @@ const rawExtSubLangs =
 
         hasOwned = true;
         mergeMediaEntry(items, entry);
+
+        if (existingTv && entry.genres.length > 0) {
+          existingTv.genres = normalizeGenreList([
+            ...(existingTv.genres || []),
+            ...entry.genres
+          ]);
+        }
 
         if (type === "tv") {
           if (!existingTv) {
@@ -594,7 +632,6 @@ const rawExtSubLangs =
 
   return { items, hasWishlist, hasOwned, stats };
 }
-
 
 
 
