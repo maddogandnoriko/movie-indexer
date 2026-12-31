@@ -837,9 +837,10 @@ export function createLibraryView({
           const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
           const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
           const hmUrl = `https://v6.hindmovie.im/?s=${encodedQuery}`;
+          const SHARE_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
           
           const tmdbLink = document.createElement("a");
-          tmdbLink.className = "btn btn-secondary btn-sm info-link";
+          tmdbLink.className = "btn btn-secondary btn-sm info-link info-link-tmdb";
           tmdbLink.href = tmdbUrl;
           tmdbLink.target = "_blank";
           tmdbLink.rel = "noopener noreferrer";
@@ -849,7 +850,7 @@ export function createLibraryView({
           actions.appendChild(tmdbLink);
 
           const imdbLink = document.createElement("a");
-          imdbLink.className = "btn btn-secondary btn-sm info-link";
+          imdbLink.className = "btn btn-secondary btn-sm info-link info-link-imdb";
           imdbLink.href = imdbUrl;
           imdbLink.target = "_blank";
           imdbLink.rel = "noopener noreferrer";
@@ -868,11 +869,25 @@ export function createLibraryView({
           hmLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(hmLink);
           */
+
+
+
+
+
+
+
+
+          
           const shareBtn = document.createElement("button");
           shareBtn.type = "button";
-          shareBtn.className = "btn btn-secondary btn-sm";
+          shareBtn.className = "btn btn-secondary btn-sm share-toggle-btn";
           shareBtn.textContent = typeof navigator.share === "function" ? "Share" : "Copy Link";
-          shareBtn.title = `Share or copy TMDB/IMDb link for ${queryText}`;
+          shareBtn.innerHTML = typeof navigator.share === "function" ? SHARE_ICON_SVG : "Copy";
+          shareBtn.setAttribute(
+            "aria-label",
+            typeof navigator.share === "function" ? "Share or copy links" : "Copy link"
+          );
+          shareBtn.title = `Share or copy links for ${queryText}`;
 
           const picker = document.createElement("div");
           picker.className = "share-picker hidden";
