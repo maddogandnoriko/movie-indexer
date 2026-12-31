@@ -247,6 +247,9 @@ html, body {
   flex-direction: column;
   gap: 0.4rem;
   cursor: pointer;
+  position: relative;
+  overflow: clip;
+  scroll-margin-top: var(--header-offset, 230px);
 }
 
 .media-card:hover {
