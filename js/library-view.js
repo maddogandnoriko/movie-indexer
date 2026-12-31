@@ -171,7 +171,28 @@ export function getMixedResolutions(item) {
     return a.localeCompare(b);
   });
 }
-  
+
+export function collectAvailableGenres(items) {
+  const genresByKey = new Map([["anime", "Anime"]]);
+
+  for (const item of items || []) {
+    for (const label of collectGenreBadges(item)) {
+      const key = label.toLowerCase();
+      if (!genresByKey.has(key)) {
+        genresByKey.set(key, label);
+      }
+    }
+  }
+
+  const anime = genresByKey.get("anime");
+  const custom = Array.from(genresByKey.entries())
+    .filter(([key]) => key !== "anime")
+    .map(([, label]) => label)
+    .sort((a, b) => a.localeCompare(b));
+
+  return [anime, ...custom];
+}
+
 export function createLibraryView({
   state,
   dom,
@@ -229,6 +250,47 @@ export function createLibraryView({
     });
   }
 
+  function syncGenreFilterOptions() {
+    const select = dom.filterGenre;
+    if (!select) return;
+
+    const genres = collectAvailableGenres(state.items);
+    const desiredValues = ["all", ...genres];
+    const currentValues = Array.from(select.options).map((opt) => opt.value);
+
+    const isSameList =
+      currentValues.length === desiredValues.length &&
+      currentValues.every((val, idx) => val === desiredValues[idx]);
+
+    if (!isSameList) {
+      const frag = document.createDocumentFragment();
+
+      const allOpt = document.createElement("option");
+      allOpt.value = "all";
+      allOpt.textContent = "All Genres";
+      frag.appendChild(allOpt);
+
+      for (const genre of genres) {
+        const opt = document.createElement("option");
+        opt.value = genre;
+        opt.textContent = genre;
+        frag.appendChild(opt);
+      }
+
+      select.replaceChildren(frag);
+    }
+
+    const activeKey = String(state.genreFilter || "all").toLowerCase();
+    const matched = desiredValues.find((val) => val.toLowerCase() === activeKey);
+
+    if (!matched) {
+      state.genreFilter = "all";
+      select.value = "all";
+    } else if (select.value !== matched) {
+      select.value = matched;
+    }
+  }
+  
   function getDisplayedItems() {
     const tabItems = state.items.filter((it) => it.status === state.activeTab);
     const dupUpgradeMap = inspectDuplicateAndUpgradeGroups(tabItems);
