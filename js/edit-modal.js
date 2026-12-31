@@ -169,6 +169,7 @@ export function createEditModal({
     const sizeBytes = parseSizeInput(dom.editSize.value);
     const codec = dom.editCodec?.value || detectCodec(title, path);
     const audio = dom.editAudio?.value.trim() || "";
+    const selectedGenre = String(dom.editGenre?.value || "").trim();
 
     if (id) {
       const item = state.items.find((it) => it.id === id);
@@ -185,9 +186,18 @@ export function createEditModal({
         item.codec = codec;
         item.audio = audio;
         item.audios = audio ? [audio] : [];
-        // Leave item.hasSubtitles and item.genres untouched so editing doesn't wipe tags
-        if (!Array.isArray(item.genres)) {
-          item.genres = [];
+
+        // Preserve probed/existing subtitle & rename flags on edits
+        item.hasSubtitles = Boolean(item.hasSubtitles);
+        item.needsRename = Boolean(item.needsRename);
+
+        const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
+        if (selectedGenre) {
+          const lower = selectedGenre.toLowerCase();
+          const withoutDupes = existingGenres.filter((g) => String(g).toLowerCase() !== lower);
+          item.genres = [selectedGenre, ...withoutDupes];
+        } else {
+          item.genres = existingGenres;
         }
 
         const currentPaths = Array.isArray(item.paths) ? item.paths : [];
@@ -211,7 +221,7 @@ export function createEditModal({
         audio,
         audios: audio ? [audio] : [],
         hasSubtitles: false,
-        genres: [],
+        genres: selectedGenre ? [selectedGenre] : [],
         needsRename: false
       });
     }
@@ -221,7 +231,7 @@ export function createEditModal({
     closeEditModal();
     render();
   }
-
+  
   return {
     toggleTvFields,
     updateEditDuplicateWarning,
