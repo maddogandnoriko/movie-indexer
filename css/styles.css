@@ -251,7 +251,6 @@ html, body {
   position: relative;
   overflow: clip;
   scroll-margin-top: var(--header-offset, 230px);
-  -webkit-tap-highlight-color: transparent;
 }
 
 .media-card:focus,
