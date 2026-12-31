@@ -836,7 +836,8 @@ export function createLibraryView({
           const encodedQuery = encodeURIComponent(queryText);
           const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
           const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
-  
+          const hmUrl = `https://v6.hindmovie.im/?s=${encodedQuery}`;
+          
           const tmdbLink = document.createElement("a");
           tmdbLink.className = "btn btn-secondary btn-sm info-link";
           tmdbLink.href = tmdbUrl;
@@ -857,6 +858,16 @@ export function createLibraryView({
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(imdbLink);
 
+          const hmLink = document.createElement("a");
+          hmLink.className = "btn btn-secondary btn-sm info-link";
+          hmLink.href = hmUrl;
+          hmLink.target = "_blank";
+          hmLink.rel = "noopener noreferrer";
+          hmLink.textContent = "IMDb";
+          hmLink.title = `Search HindMovie for ${queryText}`;
+          hmLink.addEventListener("click", (e) => e.stopPropagation());
+          actions.appendChild(hmLink);
+          
           const shareBtn = document.createElement("button");
           shareBtn.type = "button";
           shareBtn.className = "btn btn-secondary btn-sm";
@@ -932,9 +943,11 @@ export function createLibraryView({
           if (typeof navigator.share === "function") {
             picker.appendChild(makeOption("Share TMDB", "share", tmdbUrl, "TMDB"));
             picker.appendChild(makeOption("Share IMDb", "share", imdbUrl, "IMDb"));
+            picker.appendChild(makeOption("Share HindMovie", "share", hmUrl, "HindMovie"));
           }
           picker.appendChild(makeOption("Copy TMDB", "copy", tmdbUrl, "TMDB"));
           picker.appendChild(makeOption("Copy IMDb", "copy", imdbUrl, "IMDb"));
+          picker.appendChild(makeOption("Copy HindMovie", "copy", hmUrl, "HindMovie"));
 
           shareBtn.addEventListener("click", (e) => {
             e.stopPropagation();
