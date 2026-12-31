@@ -955,6 +955,142 @@ html, body {
   line-height: 1.35;
 }
 
+.info-link {
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.24rem 0.6rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.info-link-tmdb {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+
+.info-link-imdb {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #fcd34d;
+}
+
+.share-toggle-btn {
+  border-radius: 999px;
+  padding: 0.24rem 0.52rem;
+  min-width: 2rem;
+  background: rgba(168, 85, 247, 0.16);
+  border-color: rgba(168, 85, 247, 0.42);
+  color: #d8b4fe;
+}
+
+.share-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0.45rem;
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.share-picker .btn {
+  flex: 1 1 calc(50% - 3px);
+  border-radius: 999px;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.75rem;
+}
+
+
+/* Replace both #swUpdateToast / .update-toast and .sw-toast rules with this one */
+#swUpdateToast,
+.sw-toast,
+.update-toast {
+  position: fixed;
+  left: 12px;
+  right: 28px; /* leaves breathing room beside the right-edge A-Z bar */
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: auto;
+  max-width: none;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+  font-size: 0.85rem;
+}
+
+#swUpdateToast .sw-toast-text,
+.sw-toast .sw-toast-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+#reloadSwBtn,
+#dismissSwToastBtn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.info-link {
+  text-decoration: none;
+}
+
+.share-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  width: 100%;
+}
+
+/* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
+/*
+.badge-format {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-format-mkv {
+  background: rgba(236, 72, 153, 0.16);
+  color: #f9a8d4;
+  border-color: rgba(236, 72, 153, 0.42);
+}
+
+.badge-format-mp4,
+.badge-format-m4v {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.badge-format-mov {
+  background: rgba(168, 85, 247, 0.16);
+  color: #d8b4fe;
+  border-color: rgba(168, 85, 247, 0.42);
+}
+
+.badge-format-webm {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.42);
+}
+*/
+
 @media (max-width: 640px) {
   .card-top {
     display: flex;
@@ -1044,90 +1180,3 @@ html, body {
     background: var(--bg);
   }
 }
-
-/* Replace both #swUpdateToast / .update-toast and .sw-toast rules with this one */
-#swUpdateToast,
-.sw-toast,
-.update-toast {
-  position: fixed;
-  left: 12px;
-  right: 28px; /* leaves breathing room beside the right-edge A-Z bar */
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  transform: none;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: auto;
-  max-width: none;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--accent);
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  box-sizing: border-box;
-  font-size: 0.85rem;
-}
-
-#swUpdateToast .sw-toast-text,
-.sw-toast .sw-toast-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  line-height: 1.3;
-}
-
-#reloadSwBtn,
-#dismissSwToastBtn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.info-link {
-  text-decoration: none;
-}
-
-.share-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-  width: 100%;
-}
-
-/* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
-/*
-.badge-format {
-  background: rgba(148, 163, 184, 0.16);
-  color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.38);
-  font-variant-numeric: tabular-nums;
-}
-
-.badge-format-mkv {
-  background: rgba(236, 72, 153, 0.16);
-  color: #f9a8d4;
-  border-color: rgba(236, 72, 153, 0.42);
-}
-
-.badge-format-mp4,
-.badge-format-m4v {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.42);
-}
-
-.badge-format-mov {
-  background: rgba(168, 85, 247, 0.16);
-  color: #d8b4fe;
-  border-color: rgba(168, 85, 247, 0.42);
-}
-
-.badge-format-webm {
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
-  border-color: rgba(16, 185, 129, 0.42);
-}
-*/
