@@ -152,7 +152,10 @@ export function createEditModal({
         item.codec = codec;
         item.audio = audio;
         item.audios = audio ? [audio] : [];
-        // Leave item.hasSubtitles untouched so editing doesn't wipe probed subtitle flags
+        // Leave item.hasSubtitles and item.genres untouched so editing doesn't wipe tags
+        if (!Array.isArray(item.genres)) {
+          item.genres = [];
+        }
 
         const currentPaths = Array.isArray(item.paths) ? item.paths : [];
         if (currentPaths.length <= 1) {
@@ -175,6 +178,7 @@ export function createEditModal({
         audio,
         audios: audio ? [audio] : [],
         hasSubtitles: false,
+        genres: [],
         needsRename: false
       });
     }
