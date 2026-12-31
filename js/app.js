@@ -694,6 +694,46 @@ function toggleItemGenre(itemId, genre) {
   render();
 }
 
+
+
+
+export function diagnoseStorage(items = [], settings = {}) {
+  const report = {
+    origin: window.location.origin,
+    existingLen: 0,
+    payloadChars: 0,
+    writeOk: false,
+    error: null
+  };
+
+  try {
+    const existing = localStorage.getItem("savedMediaLibrary");
+    report.existingLen = existing ? existing.length : 0;
+  } catch (err) {
+    report.error = `read: ${err?.name || err}`;
+    return report;
+  }
+
+  try {
+    const payload = JSON.stringify(items);
+    report.payloadChars = payload.length;
+    const probeKey = "__storage_probe__";
+    localStorage.setItem(probeKey, payload.slice(0, 1024));
+    localStorage.removeItem(probeKey);
+
+    localStorage.setItem("savedMediaLibrary", payload);
+    localStorage.setItem("mediaIndexerSettings", JSON.stringify(settings));
+    report.writeOk = true;
+  } catch (err) {
+    report.error = `${err?.name || "Error"}: ${err?.message || err}`;
+  }
+
+  return report;
+}
+
+
+
+
 document.addEventListener("DOMContentLoaded", () => {
   cacheDom();
   uiChrome = createUiChrome({ state, dom, render });
@@ -703,6 +743,16 @@ document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   setLibraryLoading(true, "Loading library…");
 
+
+  const diag = diagnoseStorage(state.items, state.settings);
+if (dom.updateStatusText) {
+  dom.updateStatusText.textContent =
+    `${diag.origin} | saved=${diag.existingLen} | next=${diag.payloadChars} | ok=${diag.writeOk}` +
+    (diag.error ? ` | ${diag.error}` : "");
+}
+
+
+  
   requestAnimationFrame(() => {
     const loaded = loadLibraryState(makeId);
     state.items = loaded.items;
