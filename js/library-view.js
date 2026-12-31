@@ -625,7 +625,8 @@ export function createLibraryView({
 
     dom.ownedCount.textContent = String(ownedTotal);
     dom.wishlistCount.textContent = String(wishlistTotal);
-
+    syncGenreFilterOptions();
+    
     const { items: displayedItems, ownedRawItems } = getDisplayedItems();
     const isOwned = state.activeTab === "owned";
 
