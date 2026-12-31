@@ -1194,6 +1194,10 @@ export function createLibraryView({
   return {
     getDisplayedItems,
     renderTriageSummaryBar,
+    syncGenreFilterOptions,
     render
   };
 }
+
+
+  
