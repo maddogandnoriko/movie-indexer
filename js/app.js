@@ -32,7 +32,8 @@ let state = {
   lastDeleted: null,
   settings: { ...DEFAULT_SETTINGS },
   probeStatusFilter: "all" ,
-  subtitleFilter: "all"
+  subtitleFilter: "all",
+  genreFilter: "all"
 };
 
 const dom = {};
@@ -116,7 +117,8 @@ function cacheDom() {
     "editAudio",
     "filterSubtitles",
     "checkUpdatesBtn",
-    "updateStatusText"
+    "updateStatusText",
+    "filterGenre"
   ];
 
   for (const id of ids) {
