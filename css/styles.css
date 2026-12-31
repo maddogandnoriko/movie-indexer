@@ -232,6 +232,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  scroll-padding-top: var(--header-offset, 230px);
 }
 
 .section-heading {
@@ -250,6 +251,12 @@ html, body {
   position: relative;
   overflow: clip;
   scroll-margin-top: var(--header-offset, 230px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.media-card:focus,
+.media-card:focus-visible {
+  outline: none;
 }
 
 .media-card:hover {
@@ -854,6 +861,14 @@ html, body {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+
+#triageSummaryBar,
+.triage-summary-bar {
+  position: relative;
+  z-index: 25;
+  background: var(--bg);
 }
 
 .triage-sep {
