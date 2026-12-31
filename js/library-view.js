@@ -840,6 +840,34 @@ export function createLibraryView({
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(imdbLink);
         }
+
+
+
+
+
+
+
+        if (navigator.share) {
+  const shareBtn = document.createElement("button");
+  shareBtn.type = "button";
+  shareBtn.className = "btn btn-secondary btn-sm";
+  shareBtn.textContent = "Share";
+  shareBtn.title = `Share TMDB search for ${queryText}`;
+  shareBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.share({ title: queryText, url: tmdbUrl });
+    } catch {
+      // User cancelled share sheet
+    }
+  });
+  actions.appendChild(shareBtn);
+}
+
+
+
+
+        
       }
 
       if (item.needsRename) {
