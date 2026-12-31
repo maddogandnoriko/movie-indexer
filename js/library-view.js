@@ -858,7 +858,7 @@ export function createLibraryView({
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(imdbLink);
 
-          const hmLink = document.createElement("a");
+          /*const hmLink = document.createElement("a");
           hmLink.className = "btn btn-secondary btn-sm info-link";
           hmLink.href = hmUrl;
           hmLink.target = "_blank";
@@ -867,7 +867,7 @@ export function createLibraryView({
           hmLink.title = `Search HindMovie for ${queryText}`;
           hmLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(hmLink);
-          
+          */
           const shareBtn = document.createElement("button");
           shareBtn.type = "button";
           shareBtn.className = "btn btn-secondary btn-sm";
