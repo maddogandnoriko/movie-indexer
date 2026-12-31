@@ -533,7 +533,6 @@ function getActiveFilterCount() {
   if (state.detailsFilter && state.detailsFilter !== "all") count += 1;
   if (state.codecFilter && state.codecFilter !== "all") count += 1;
   if (state.subtitleFilter && state.subtitleFilter !== "all") count += 1;
-  if (state.subtitleFilter && state.subtitleFilter !== "all") count += 1;
   if (state.genreFilter && state.genreFilter !== "all") count += 1;
 
   return count;
