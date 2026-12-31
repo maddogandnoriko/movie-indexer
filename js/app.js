@@ -13,7 +13,7 @@ import {
   parseTextOrCsvList
 } from "./storage.js";
 
-import { createLibraryView } from "./library-view.js";
+import { createLibraryView, collectAvailableGenres } from "./library-view.js";
 import { createEditModal } from "./edit-modal.js";
 import { createUiChrome } from "./ui-chrome.js";
 
@@ -118,7 +118,8 @@ function cacheDom() {
     "filterSubtitles",
     "checkUpdatesBtn",
     "updateStatusText",
-    "filterGenre"
+    "filterGenre",
+    "editGenre"
   ];
 
   for (const id of ids) {
@@ -607,7 +608,8 @@ function initEditModal() {
     state,
     dom,
     makeId,
-    render
+    render, 
+    populateGenreSelect
   });
 }
 
@@ -757,4 +759,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   
   
+// Helper in js/app.js (imported from ./library-view.js: collectAvailableGenres)
+function populateGenreSelect(selectEl, selectedGenre = "") {
+  if (!selectEl) return;
 
+  const baseGenres = collectAvailableGenres(state.items);
+  const cleanSelected = normalizeGenres(selectedGenre ? [selectedGenre] : [])[0] || "";
+  const seen = new Set(baseGenres.map((g) => g.toLowerCase()));
+  const options = [...baseGenres];
+
+  if (cleanSelected && !seen.has(cleanSelected.toLowerCase())) {
+    options.push(cleanSelected);
+  }
+
+  const frag = document.createDocumentFragment();
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "";
+  noneOpt.textContent = "None";
+  frag.appendChild(noneOpt);
+
+  for (const genre of options) {
+    const opt = document.createElement("option");
+    opt.value = genre;
+    opt.textContent = genre;
+    frag.appendChild(opt);
+  }
+
+  selectEl.replaceChildren(frag);
+  selectEl.value = cleanSelected;
+}
