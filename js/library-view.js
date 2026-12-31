@@ -857,7 +857,7 @@ export function createLibraryView({
               }
             });
             actions.appendChild(shareBtn);
-          } else{
+          } else {
             navigator.clipboard?.writeText(tmdbLink.href)
           }
         }
