@@ -842,13 +842,6 @@ export function createLibraryView({
         }
       }
 
-
-
-
-
-
-      
-
       if (item.needsRename) {
         const markFixedBtn = document.createElement("button");
         markFixedBtn.type = "button";
