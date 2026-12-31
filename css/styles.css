@@ -68,6 +68,18 @@ html, body {
   flex-wrap: wrap;
 }
 
+.badge-genre {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+.card-actions .btn.is-active {
+  background: rgba(244, 63, 94, 0.22);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fecdd3;
+}
+
 .filter-bar:empty {
   display: none;
 }
