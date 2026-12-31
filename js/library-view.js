@@ -813,7 +813,41 @@ export function createLibraryView({
         gotItBtn.textContent = "Got It";
         gotItBtn.addEventListener("click", () => moveWishlistToOwned(item.id));
         actions.appendChild(gotItBtn);
+      
+        const cleanTitle = stripExtension(item.title || "").trim();
+        const queryText = [cleanTitle, item.year].filter(Boolean).join(" ").trim();
+
+        if (queryText) {
+          const encodedQuery = encodeURIComponent(queryText);
+
+          const tmdbLink = document.createElement("a");
+          tmdbLink.className = "btn btn-secondary btn-sm info-link";
+          tmdbLink.href = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
+          tmdbLink.target = "_blank";
+          tmdbLink.rel = "noopener noreferrer";
+          tmdbLink.textContent = "TMDB";
+          tmdbLink.title = `Search TMDB for ${queryText}`;
+          tmdbLink.addEventListener("click", (e) => e.stopPropagation());
+          actions.appendChild(tmdbLink);
+
+          const imdbLink = document.createElement("a");
+          imdbLink.className = "btn btn-secondary btn-sm info-link";
+          imdbLink.href = `https://www.imdb.com/find/?q=${encodedQuery}`;
+          imdbLink.target = "_blank";
+          imdbLink.rel = "noopener noreferrer";
+          imdbLink.textContent = "IMDb";
+          imdbLink.title = `Search IMDb for ${queryText}`;
+          imdbLink.addEventListener("click", (e) => e.stopPropagation());
+          actions.appendChild(imdbLink);
+        }
       }
+
+
+
+
+
+
+      
 
       if (item.needsRename) {
         const markFixedBtn = document.createElement("button");
