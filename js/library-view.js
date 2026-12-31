@@ -157,25 +157,6 @@ export function getMixedResolutions(item) {
     return a.localeCompare(b);
   });
 }
-
-
-
-
-
-export function createLibraryView({
-  state,
-  dom,
-  hasCompleteDetails,
-  getActiveFilterCount,
-  syncLayoutOffsets,
-  toggleQuickFilter,
-  openEditModal,
-  moveWishlistToOwned,
-  markFixed,
-  deleteItem,
-  addMissingSeasonsToWishlist
-}) {
-
   
 export function createLibraryView({
   state,
