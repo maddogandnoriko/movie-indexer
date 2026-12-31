@@ -455,7 +455,7 @@ function bindEvents() {
 const diag = diagnoseStorage(state.items, state.settings);
 
     
-    uiChrome?.checkForUpdates();
+    //uiChrome?.checkForUpdates();
 if (dom.updateStatusText) {
   dom.updateStatusText.textContent =
     `${diag.origin} | saved=${diag.existingLen} | next=${diag.payloadChars} | ok=${diag.writeOk}` +
