@@ -77,27 +77,6 @@ export function createEditModal({
     dom.duplicateWarning.classList.add("hidden");
     dom.duplicateWarning.textContent = "";
   }
-
-
-  if (existingItem) {
-      // ...existing assignments...
-      dom.editAudio.value = existingItem.audio || "";
-      const primaryGenre = Array.isArray(existingItem.genres) ? existingItem.genres[0] || "" : "";
-      if (typeof populateGenreSelect === "function") {
-        populateGenreSelect(dom.editGenre, primaryGenre);
-      } else if (dom.editGenre) {
-        dom.editGenre.value = primaryGenre;
-      }
-    } else {
-      // ...existing resets...
-      dom.editAudio.value = "";
-      if (typeof populateGenreSelect === "function") {
-        populateGenreSelect(dom.editGenre, "");
-      } else if (dom.editGenre) {
-        dom.editGenre.value = "";
-      }
-    }
-
   
   function openEditModal(existingItem = null) {
     if (existingItem) {
