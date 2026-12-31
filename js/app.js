@@ -572,6 +572,7 @@ function syncFilterInputsFromState() {
   if (dom.filterDetailsState) dom.filterDetailsState.value = state.detailsFilter || "all";
   if (dom.filterCodec) dom.filterCodec.value = state.codecFilter || "all";
   if (dom.filterSubtitles) dom.filterSubtitles.value = state.subtitleFilter || "all";
+  libraryView?.syncGenreFilterOptions?.();
   if (dom.filterGenre) dom.filterGenre.value = state.genreFilter || "all";
 }
 
