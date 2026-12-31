@@ -841,35 +841,24 @@ export function createLibraryView({
           actions.appendChild(imdbLink);
         }
 
-
-
-
-
-
-
         if (navigator.share && tmdbLink?.href) {
-  const shareBtn = document.createElement("button");
-  shareBtn.type = "button";
-  shareBtn.className = "btn btn-secondary btn-sm";
-  shareBtn.textContent = "Share";
-  shareBtn.title = `Share TMDB search for ${queryText}`;
-  shareBtn.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    try {
-      await navigator.share({ title: queryText, url: tmdbLink.href });
-    } catch (err) {
-      if (err?.name !== "AbortError") {
-        console.warn("Share failed:", err);
-      }
-    }
-  });
-  actions.appendChild(shareBtn);
-}
-
-
-
-
-        
+          const shareBtn = document.createElement("button");
+          shareBtn.type = "button";
+          shareBtn.className = "btn btn-secondary btn-sm";
+          shareBtn.textContent = "Share";
+          shareBtn.title = `Share TMDB search for ${queryText}`;
+          shareBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            try {
+              await navigator.share({ title: queryText, url: tmdbLink.href });
+            } catch (err) {
+              if (err?.name !== "AbortError") {
+                console.warn("Share failed:", err);
+              }
+            }
+          });
+          actions.appendChild(shareBtn);
+        }
       }
 
       if (item.needsRename) {
