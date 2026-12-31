@@ -1065,6 +1065,9 @@ html, body {
   white-space: nowrap;
 }
 
+.info-link {
+  text-decoration: none;
+}
 
 /* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
 /*
