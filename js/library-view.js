@@ -817,6 +817,7 @@ export function createLibraryView({
         const cleanTitle = stripExtension(item.title || "").trim();
         const queryText = [cleanTitle, item.year].filter(Boolean).join(" ").trim();
 
+        /*
         if (queryText) {
           const encodedQuery = encodeURIComponent(queryText);
           const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
@@ -899,6 +900,124 @@ export function createLibraryView({
           });
 
           actions.appendChild(shareBtn);
+        }
+        */
+
+        if (queryText) {
+          const encodedQuery = encodeURIComponent(queryText);
+          const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
+          const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
+
+          const tmdbLink = document.createElement("a");
+          tmdbLink.className = "btn btn-secondary btn-sm info-link";
+          tmdbLink.href = tmdbUrl;
+          tmdbLink.target = "_blank";
+          tmdbLink.rel = "noopener noreferrer";
+          tmdbLink.textContent = "TMDB";
+          tmdbLink.title = `Search TMDB for ${queryText}`;
+          tmdbLink.addEventListener("click", (e) => e.stopPropagation());
+          actions.appendChild(tmdbLink);
+
+          const imdbLink = document.createElement("a");
+          imdbLink.className = "btn btn-secondary btn-sm info-link";
+          imdbLink.href = imdbUrl;
+          imdbLink.target = "_blank";
+          imdbLink.rel = "noopener noreferrer";
+          imdbLink.textContent = "IMDb";
+          imdbLink.title = `Search IMDb for ${queryText}`;
+          imdbLink.addEventListener("click", (e) => e.stopPropagation());
+          actions.appendChild(imdbLink);
+
+          const shareBtn = document.createElement("button");
+          shareBtn.type = "button";
+          shareBtn.className = "btn btn-secondary btn-sm";
+          shareBtn.textContent = typeof navigator.share === "function" ? "Share" : "Copy Link";
+          shareBtn.title = `Share or copy TMDB/IMDb link for ${queryText}`;
+
+          const picker = document.createElement("div");
+          picker.className = "share-picker hidden";
+          picker.addEventListener("click", (e) => e.stopPropagation());
+
+          const copyToClipboard = async (url, triggerBtn) => {
+            const flash = (label) => {
+              const prev = triggerBtn.textContent;
+              triggerBtn.textContent = label;
+              triggerBtn.disabled = true;
+              window.setTimeout(() => {
+                triggerBtn.textContent = prev;
+                triggerBtn.disabled = false;
+              }, 1400);
+            };
+
+            try {
+              if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(url);
+                flash("Copied!");
+                return;
+              }
+            } catch {
+              // Fall through to execCommand fallback
+            }
+
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = url;
+              ta.setAttribute("readonly", "");
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              const ok = document.execCommand("copy");
+              document.body.removeChild(ta);
+              flash(ok ? "Copied!" : "Failed");
+            } catch {
+              flash("Failed");
+            }
+          };
+
+          const runAction = async (mode, url, label, triggerBtn) => {
+            if (mode === "share" && typeof navigator.share === "function") {
+              try {
+                await navigator.share({ title: `${queryText} (${label})`, url });
+                picker.classList.add("hidden");
+                return;
+              } catch (err) {
+                if (err?.name === "AbortError") return;
+              }
+            }
+            await copyToClipboard(url, triggerBtn);
+          };
+
+          const makeOption = (text, mode, url, sourceLabel) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-secondary btn-sm";
+            btn.textContent = text;
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              runAction(mode, url, sourceLabel, btn);
+            });
+            return btn;
+          };
+
+          if (typeof navigator.share === "function") {
+            picker.appendChild(makeOption("Share TMDB", "share", tmdbUrl, "TMDB"));
+            picker.appendChild(makeOption("Share IMDb", "share", imdbUrl, "IMDb"));
+          }
+          picker.appendChild(makeOption("Copy TMDB", "copy", tmdbUrl, "TMDB"));
+          picker.appendChild(makeOption("Copy IMDb", "copy", imdbUrl, "IMDb"));
+
+          shareBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            // Close any other open pickers on the screen first
+            document.querySelectorAll(".share-picker:not(.hidden)").forEach((el) => {
+              if (el !== picker) el.classList.add("hidden");
+            });
+            picker.classList.toggle("hidden");
+          });
+
+          actions.appendChild(shareBtn);
+          card.appendChild(picker);
         }
 
 
