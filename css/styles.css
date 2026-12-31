@@ -1073,7 +1073,8 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 6px;
+  width: 100%;
 }
 
 /* Base fallback for avi, wmv, flv, mpg, mpeg, ts, m2ts, vob */
