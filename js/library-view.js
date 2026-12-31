@@ -265,6 +265,10 @@ export function createLibraryView({
         if (state.subtitleFilter === "any" && !hasAnySubs) return false;
         if (state.subtitleFilter === "embedded" && !hasEmbedded) return false;
         if (state.subtitleFilter === "external" && !hasExternal) return false;
+        if (state.genreFilter && state.genreFilter !== "all") {
+          const genres = collectGenreBadges(it).map((g) => g.toLowerCase());
+          if (!genres.includes(state.genreFilter.toLowerCase())) return false;
+        }
       }
 
       return true;
@@ -308,7 +312,8 @@ export function createLibraryView({
               hasExternalSubtitles: Boolean(it.hasExternalSubtitles),
               externalSubtitleLangs: Array.isArray(it.externalSubtitleLangs)
                 ? [...it.externalSubtitleLangs]
-                : []
+                : [],
+              genres: collectGenreBadges(it)
             });
           } else {
             const g = groupedMap.get(key);
@@ -370,6 +375,10 @@ export function createLibraryView({
             if (it.hasExternalSubtitles) g.hasExternalSubtitles = true;
             g.externalSubtitleLangs = Array.from(
               new Set([...(g.externalSubtitleLangs || []), ...(it.externalSubtitleLangs || [])])
+            );
+            
+            g.genres = Array.from(
+              new Set([...collectGenreBadges(g), ...collectGenreBadges(it)])
             );
           }
         } else {
@@ -810,6 +819,13 @@ export function createLibraryView({
         badges.appendChild(extBadge);
       }
 
+      for (const genreLabel of collectGenreBadges(item)) {
+        const genreBadge = document.createElement("span");
+        genreBadge.className = "badge badge-genre";
+        genreBadge.textContent = genreLabel;
+        badges.appendChild(genreBadge);
+      }
+
       top.appendChild(titleEl);
       top.appendChild(badges);
       card.appendChild(top);
@@ -873,25 +889,6 @@ export function createLibraryView({
           imdbLink.title = `Search IMDb for ${queryText}`;
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
           actions.appendChild(imdbLink);
-
-          /*const hmLink = document.createElement("a");
-          hmLink.className = "btn btn-secondary btn-sm info-link";
-          hmLink.href = hmUrl;
-          hmLink.target = "_blank";
-          hmLink.rel = "noopener noreferrer";
-          hmLink.textContent = "IMDb";
-          hmLink.title = `Search HindMovie for ${queryText}`;
-          hmLink.addEventListener("click", (e) => e.stopPropagation());
-          actions.appendChild(hmLink);
-          */
-
-
-
-
-
-
-
-
           
           const shareBtn = document.createElement("button");
           shareBtn.type = "button";
@@ -1026,6 +1023,22 @@ export function createLibraryView({
           addMissingSeasonsToWishlist(item, gapInfo.missingSeasons)
         );
         actions.appendChild(wishlistMissingBtn);
+      }
+
+      if (typeof toggleItemGenre === "function") {
+        const hasAnime = collectGenreBadges(item).some(
+          (g) => g.toLowerCase() === "anime"
+        );
+        const animeBtn = document.createElement("button");
+        animeBtn.type = "button";
+        animeBtn.className = `btn btn-secondary btn-sm${hasAnime ? " is-active" : ""}`;
+        animeBtn.setAttribute("aria-pressed", String(hasAnime));
+        animeBtn.textContent = hasAnime ? "Anime ✓" : "+ Anime";
+        animeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleItemGenre(item.id, "Anime");
+        });
+        actions.appendChild(animeBtn);
       }
 
       if (actions.childElementCount > 0) {
