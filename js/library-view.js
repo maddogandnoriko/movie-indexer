@@ -806,6 +806,8 @@ export function createLibraryView({
       actions.className = "card-actions";
       actions.addEventListener("click", (e) => e.stopPropagation());
 
+      let sharePicker = null;
+      
       if (item.status === "wishlist") {
         const gotItBtn = document.createElement("button");
         gotItBtn.type = "button";
@@ -817,97 +819,11 @@ export function createLibraryView({
         const cleanTitle = stripExtension(item.title || "").trim();
         const queryText = [cleanTitle, item.year].filter(Boolean).join(" ").trim();
 
-        /*
         if (queryText) {
           const encodedQuery = encodeURIComponent(queryText);
           const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
           const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
-
-          const tmdbLink = document.createElement("a");
-          tmdbLink.className = "btn btn-secondary btn-sm info-link";
-          tmdbLink.href = tmdbUrl;
-          tmdbLink.target = "_blank";
-          tmdbLink.rel = "noopener noreferrer";
-          tmdbLink.textContent = "TMDB";
-          tmdbLink.title = `Search TMDB for ${queryText}`;
-          tmdbLink.addEventListener("click", (e) => e.stopPropagation());
-          actions.appendChild(tmdbLink);
-
-          const imdbLink = document.createElement("a");
-          imdbLink.className = "btn btn-secondary btn-sm info-link";
-          imdbLink.href = imdbUrl;
-          imdbLink.target = "_blank";
-          imdbLink.rel = "noopener noreferrer";
-          imdbLink.textContent = "IMDb";
-          imdbLink.title = `Search IMDb for ${queryText}`;
-          imdbLink.addEventListener("click", (e) => e.stopPropagation());
-          actions.appendChild(imdbLink);
-
-          const shareBtn = document.createElement("button");
-          shareBtn.type = "button";
-          shareBtn.className = "btn btn-secondary btn-sm";
-          shareBtn.textContent = navigator.share ? "Share" : "Copy Link";
-          shareBtn.title = navigator.share
-            ? `Share TMDB search for ${queryText}`
-            : `Copy TMDB search link for ${queryText}`;
-
-          shareBtn.addEventListener("click", async (e) => {
-            e.stopPropagation();
-
-            const flashLabel = (label) => {
-              const prev = shareBtn.textContent;
-              shareBtn.textContent = label;
-              shareBtn.disabled = true;
-              window.setTimeout(() => {
-                shareBtn.textContent = prev;
-                shareBtn.disabled = false;
-              }, 1400);
-            };
-
-            if (typeof navigator.share === "function") {
-              try {
-                await navigator.share({ title: queryText, url: tmdbUrl });
-                return;
-              } catch (err) {
-                if (err?.name === "AbortError") return;
-              }
-            }
-
-            try {
-              if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(tmdbUrl);
-                flashLabel("Copied!");
-                return;
-              }
-            } catch {
-              // Fall through to execCommand fallback
-            }
-
-            try {
-              const ta = document.createElement("textarea");
-              ta.value = tmdbUrl;
-              ta.setAttribute("readonly", "");
-              ta.style.position = "fixed";
-              ta.style.opacity = "0";
-              document.body.appendChild(ta);
-              ta.select();
-              const ok = document.execCommand("copy");
-              document.body.removeChild(ta);
-              flashLabel(ok ? "Copied!" : "Failed");
-            } catch {
-              flashLabel("Failed");
-            }
-          });
-
-          actions.appendChild(shareBtn);
-        }
-        */
-
-        if (queryText) {
-          const encodedQuery = encodeURIComponent(queryText);
-          const tmdbUrl = `https://www.themoviedb.org/search?language=en-US&query=${encodedQuery}`;
-          const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
-
+  
           const tmdbLink = document.createElement("a");
           tmdbLink.className = "btn btn-secondary btn-sm info-link";
           tmdbLink.href = tmdbUrl;
@@ -1017,12 +933,8 @@ export function createLibraryView({
           });
 
           actions.appendChild(shareBtn);
-          card.appendChild(picker);
+          sharePicker = picker;
         }
-
-
-
-        
       }
 
       if (item.needsRename) {
@@ -1060,10 +972,12 @@ export function createLibraryView({
         actions.appendChild(wishlistMissingBtn);
       }
 
-      if (actions.childElementCount > 0) card.appendChild(actions);
+      if (actions.childElementCount > 0) {
+        card.appendChild(actions);
+        if (sharePicker) card.appendChild(sharePicker);
+      }
 
       const filePaths = collectNormalizedPaths(item);
-      
       const ext = getContainerExtension(filePaths[0] || item.path || item.title || "");
 
       if (ext) {
