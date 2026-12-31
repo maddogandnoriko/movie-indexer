@@ -104,7 +104,7 @@ export function loadLibraryState(createId = defaultMakeId) {
             )
           );
 
-          
+          const genres = normalizeGenreList(item?.genres);
           
           return {
             id: item.id || createId(),
@@ -185,7 +185,7 @@ export function updateBackupBadge(badgeEl, itemCount = 0) {
 
   const ts = Number(rawTs);
   if (!Number.isFinite(ts) || ts <= 0) {
-    badgeEl.textContent = "Last backed up: Never";
+    badgeEl.textContent = "Backed up: Never";
     return;
   }
 
@@ -193,13 +193,13 @@ export function updateBackupBadge(badgeEl, itemCount = 0) {
   const days = Math.floor(elapsedMs / (1000 * 60 * 60 * 24));
 
   if (days === 0) {
-    badgeEl.textContent = "Last backed up: Today";
+    badgeEl.textContent = "Backed up: Today";
     badgeEl.classList.add("ok");
   } else if (days === 1) {
-    badgeEl.textContent = "Last backed up: 1 day ago";
+    badgeEl.textContent = "Backed up: 1 day ago";
     badgeEl.classList.add("ok");
   } else {
-    badgeEl.textContent = `Last backed up: ${days} days ago`;
+    badgeEl.textContent = `Backed up: ${days} days ago`;
     badgeEl.classList.add(days >= 14 ? "stale" : "ok");
   }
 }
