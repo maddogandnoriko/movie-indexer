@@ -158,6 +158,10 @@ export function getMixedResolutions(item) {
   });
 }
 
+
+
+
+
 export function createLibraryView({
   state,
   dom,
@@ -171,6 +175,34 @@ export function createLibraryView({
   deleteItem,
   addMissingSeasonsToWishlist
 }) {
+
+  
+export function createLibraryView({
+  state,
+  dom,
+  hasCompleteDetails,
+  getActiveFilterCount,
+  syncLayoutOffsets,
+  toggleQuickFilter,
+  openEditModal,
+  moveWishlistToOwned,
+  markFixed,
+  deleteItem,
+  addMissingSeasonsToWishlist
+}) {
+  if (!createLibraryView._outsideClickBound) {
+    createLibraryView._outsideClickBound = true;
+    document.addEventListener("click", (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target && (target.closest(".share-picker") || target.closest(".card-actions"))) {
+        return;
+      }
+      document.querySelectorAll(".share-picker:not(.hidden)").forEach((picker) => {
+        picker.classList.add("hidden");
+      });
+    });
+  }
+  
   function getOwnedRawItemsForTriage(filteredBeforeGrouping, dupUpgradeMap) {
     if (state.activeTab !== "owned") return [];
 
