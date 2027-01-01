@@ -187,12 +187,6 @@ export function createEditModal({
         // Preserve probed/existing subtitle & rename flags on edits
         item.hasSubtitles = Boolean(item.hasSubtitles);
         item.needsRename = Boolean(item.needsRename);
-
-
-
-item.genres = finalGenres;
-        
-
         
         const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
         const seen = new Map();
@@ -223,8 +217,6 @@ item.genres = finalGenres;
           item.genres = [];
         }
 
-
-        
         const currentPaths = Array.isArray(item.paths) ? item.paths : [];
         if (currentPaths.length <= 1) {
           item.paths = path ? [path] : [];
@@ -246,14 +238,6 @@ item.genres = finalGenres;
         audio,
         audios: audio ? [audio] : [],
         hasSubtitles: false,
-        genres: Array.from(
-          new Map(
-            [...(selectedGenre ? [selectedGenre] : []), ...customGenres]
-              .map((g) => String(g || "").trim().replace(/\s+/g, " "))
-              .filter(Boolean)
-              .map((g) => [g.toLowerCase(), g.toLowerCase() === "anime" ? "Anime" : g])
-          ).values()
-        ),
         genres: finalGenres,
         needsRename: false
       });
