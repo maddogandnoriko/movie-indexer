@@ -99,7 +99,7 @@ export function createEditModal({
       } else if (dom.editGenre) {
         dom.editGenre.value = primaryGenre;
       }
-      dom.editCustomGenre.value = "";
+      if (dom.editCustomGenre) dom.editCustomGenre.value = "";
     } else {
       dom.editModalTitle.textContent =
         state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
@@ -120,7 +120,7 @@ export function createEditModal({
       } else if (dom.editGenre) {
         dom.editGenre.value = "";
       }
-      dom.editCustomGenre.value = "";
+      if (dom.editCustomGenre) dom.editCustomGenre.value = "";
     }
 
     toggleTvFields();
@@ -175,8 +175,6 @@ export function createEditModal({
         // Preserve probed/existing subtitle & rename flags on edits
         item.hasSubtitles = Boolean(item.hasSubtitles);
         item.needsRename = Boolean(item.needsRename);
-
-        
 
         const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
         const seen = new Map();
