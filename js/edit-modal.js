@@ -79,6 +79,7 @@ export function createEditModal({
   }
   
   function openEditModal(existingItem = null) {
+    bindGenreControls();
     if (existingItem) {
       dom.editModalTitle.textContent = "Edit Entry";
       dom.editId.value = existingItem.id;
@@ -93,13 +94,18 @@ export function createEditModal({
       dom.editPath.value = existingItem.path || "";
       dom.editCodec.value = existingItem.codec || detectCodec(existingItem.title, existingItem.path) || "";
       dom.editAudio.value = existingItem.audio || "";
-      const primaryGenre = Array.isArray(existingItem.genres) ? existingItem.genres[0] || "" : "";
+      
+      draftGenres = Array.isArray(existingItem.genres)
+        ? normalizeTagList(existingItem.genres)
+        : [];
+      const primaryGenre = draftGenres[0] || "";
       if (typeof populateGenreSelect === "function") {
         populateGenreSelect(dom.editGenre, primaryGenre);
       } else if (dom.editGenre) {
         dom.editGenre.value = primaryGenre;
       }
       if (dom.editCustomGenre) dom.editCustomGenre.value = "";
+      renderGenreChips();
     } else {
       dom.editModalTitle.textContent =
         state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
@@ -115,12 +121,15 @@ export function createEditModal({
       dom.editPath.value = "";
       dom.editCodec.value = "";
       dom.editAudio.value = "";
+
+      draftGenres = [];
       if (typeof populateGenreSelect === "function") {
         populateGenreSelect(dom.editGenre, "");
       } else if (dom.editGenre) {
         dom.editGenre.value = "";
       }
       if (dom.editCustomGenre) dom.editCustomGenre.value = "";
+      renderGenreChips();
     }
 
     toggleTvFields();
@@ -179,6 +188,12 @@ export function createEditModal({
         item.hasSubtitles = Boolean(item.hasSubtitles);
         item.needsRename = Boolean(item.needsRename);
 
+
+
+item.genres = finalGenres;
+        
+
+        
         const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
         const seen = new Map();
 
@@ -239,6 +254,7 @@ export function createEditModal({
               .map((g) => [g.toLowerCase(), g.toLowerCase() === "anime" ? "Anime" : g])
           ).values()
         ),
+        genres: finalGenres,
         needsRename: false
       });
     }
