@@ -152,9 +152,12 @@ export function createEditModal({
     const audio = dom.editAudio?.value.trim() || "";
     const selectedGenre = String(dom.editGenre?.value || "").trim();
     const customRaw = String(dom.editCustomGenre?.value || "").trim();
-    const customGenres = customRaw
-      ? customRaw.split(/[|;,]+/).map((g) => g.trim()).filter(Boolean)
-      : [];
+    const customGenres = customRaw ? customRaw.split(/[|;,]+/) : [];
+    const finalGenres = normalizeTagList([
+      ...draftGenres,
+      ...(selectedGenre ? [selectedGenre] : []),
+      ...customGenres
+    ]);
 
     if (id) {
       const item = state.items.find((it) => it.id === id);
