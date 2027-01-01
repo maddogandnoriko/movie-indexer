@@ -932,12 +932,14 @@ export function createLibraryView({
           const imdbUrl = `https://www.imdb.com/find/?q=${encodedQuery}`;
           const hmUrl = `https://v6.hindmovie.im/?s=${encodedQuery}`;
           const SHARE_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+          const EXTERNAL_LINK_ICON_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
           
           const tmdbLink = document.createElement("a");
           tmdbLink.className = "btn btn-secondary btn-sm info-link info-link-tmdb";
           tmdbLink.href = tmdbUrl;
           tmdbLink.target = "_blank";
           tmdbLink.rel = "noopener noreferrer";
+          imdbLink.innerHTML = `IMDb ${EXTERNAL_LINK_ICON_SVG}`;
           tmdbLink.textContent = "TMDB";
           tmdbLink.title = `Search TMDB for ${queryText}`;
           tmdbLink.addEventListener("click", (e) => e.stopPropagation());
@@ -948,6 +950,7 @@ export function createLibraryView({
           imdbLink.href = imdbUrl;
           imdbLink.target = "_blank";
           imdbLink.rel = "noopener noreferrer";
+          tmdbLink.innerHTML = `TMDB ${EXTERNAL_LINK_ICON_SVG}`;
           imdbLink.textContent = "IMDb";
           imdbLink.title = `Search IMDb for ${queryText}`;
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
