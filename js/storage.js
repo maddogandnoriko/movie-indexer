@@ -434,6 +434,10 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
           fileSizes = {};
         }
       }
+
+
+      const sizeKeys = Object.keys(fileSizes || {}).filter(Boolean);
+      const paths = Array.from(new Set([...(path ? [path] : []), ...sizeKeys]));
       
       const codec =
         colIndex.codec !== undefined ? String(cols[colIndex.codec] ?? "").trim() : "";
@@ -501,7 +505,11 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         seasons: type === "tv" ? parsedSeasons : [],
         episodes: type === "tv" ? episodes : 0,
         path,
-        paths: path ? [path] : [],
+        //paths: path ? [path] : [],
+      
+        path: path || paths[0] || "", paths).
+        
+        
         needsRename,
         resolution,
         sizeBytes,
