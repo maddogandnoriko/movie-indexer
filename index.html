@@ -171,8 +171,16 @@
             <span>File Size (optional)</span>
             <input id="editSize" type="text" placeholder="e.g., 1.4 GB or 700 MB" />
           </label>
-          
         </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <span>Active Genres</span>
+            <button id="clearGenresBtn" type="button" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+          <div id="editGenreChips" class="genre-chip-list" aria-live="polite"></div>
+        </div>
+        
         <small class="field-hint"><b>4K</b>: ~3840px wide (2160p) · <b>HD</b>: ~1280–1920px wide (720p–1080p) · <b>SD</b>: ~640–720px wide (480p–576p)</small>
 
         <div id="duplicateWarning" class="warning-banner hidden" role="status" aria-live="polite"></div>
