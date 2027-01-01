@@ -30,7 +30,7 @@ function normalizeGenreList(raw) {
   const parts = Array.isArray(raw)
     ? raw
     : typeof raw === "string"
-      ? raw.split(/[|;/,]+/)
+      ? raw.split(/|/)
       : [];
 
   const seen = new Map();
