@@ -161,11 +161,7 @@ export function createEditModal({
     const selectedGenre = String(dom.editGenre?.value || "").trim();
     const customRaw = String(dom.editCustomGenre?.value || "").trim();
     const customGenres = customRaw ? customRaw.split(/[|;,]+/) : [];
-    const finalGenres = normalizeTagList([
-      ...draftGenres,
-      ...(selectedGenre ? [selectedGenre] : []),
-      ...customGenres
-    ]);
+    const finalGenres = normalizeTagList([...draftGenres, ...customGenres]);
 
     if (id) {
       const item = state.items.find((it) => it.id === id);
