@@ -245,6 +245,77 @@ export function createEditModal({
     closeEditModal();
     render();
   }
+
+  let draftGenres = [];
+  let genreControlsBound = false;
+
+  function normalizeTagList(rawList) {
+    const seen = new Map();
+    for (const g of rawList || []) {
+      const clean = String(g || "").trim().replace(/\s+/g, " ");
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, key === "anime" ? "Anime" : clean);
+      }
+    }
+    return Array.from(seen.values());
+  }
+
+  function renderGenreChips() {
+    const container = dom.editGenreChips;
+    if (!container) return;
+
+    container.replaceChildren();
+    if (!draftGenres.length) {
+      const empty = document.createElement("span");
+      empty.className = "muted-note";
+      empty.textContent = "No genre tags";
+      container.appendChild(empty);
+      return;
+    }
+
+    for (const genre of draftGenres) {
+      const chip = document.createElement("span");
+      chip.className = "genre-chip";
+
+      const label = document.createElement("span");
+      label.textContent = genre;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "genre-chip-remove";
+      removeBtn.textContent = "×";
+      removeBtn.setAttribute("aria-label", `Remove ${genre}`);
+      removeBtn.addEventListener("click", () => {
+        draftGenres = draftGenres.filter((g) => g.toLowerCase() !== genre.toLowerCase());
+        renderGenreChips();
+      });
+
+      chip.appendChild(label);
+      chip.appendChild(removeBtn);
+      container.appendChild(chip);
+    }
+  }
+
+  function bindGenreControls() {
+    if (genreControlsBound) return;
+    genreControlsBound = true;
+
+    dom.clearGenresBtn?.addEventListener("click", () => {
+      draftGenres = [];
+      if (dom.editGenre) dom.editGenre.value = "";
+      if (dom.editCustomGenre) dom.editCustomGenre.value = "";
+      renderGenreChips();
+    });
+
+    dom.editGenre?.addEventListener("change", () => {
+      const picked = String(dom.editGenre.value || "").trim();
+      if (!picked) return;
+      draftGenres = normalizeTagList([picked, ...draftGenres]);
+      renderGenreChips();
+    });
+  }
   
   return {
     toggleTvFields,
