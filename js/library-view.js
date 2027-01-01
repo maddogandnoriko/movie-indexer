@@ -939,7 +939,7 @@ export function createLibraryView({
           tmdbLink.href = tmdbUrl;
           tmdbLink.target = "_blank";
           tmdbLink.rel = "noopener noreferrer";
-          imdbLink.innerHTML = `IMDb ${EXTERNAL_LINK_ICON_SVG}`;
+          tmdbLink.innerHTML = `TMDB ${EXTERNAL_LINK_ICON_SVG}`;
           tmdbLink.textContent = "TMDB";
           tmdbLink.title = `Search TMDB for ${queryText}`;
           tmdbLink.addEventListener("click", (e) => e.stopPropagation());
@@ -950,7 +950,7 @@ export function createLibraryView({
           imdbLink.href = imdbUrl;
           imdbLink.target = "_blank";
           imdbLink.rel = "noopener noreferrer";
-          tmdbLink.innerHTML = `TMDB ${EXTERNAL_LINK_ICON_SVG}`;
+          imdbLink.innerHTML = `IMDb ${EXTERNAL_LINK_ICON_SVG}`;
           imdbLink.textContent = "IMDb";
           imdbLink.title = `Search IMDb for ${queryText}`;
           imdbLink.addEventListener("click", (e) => e.stopPropagation());
