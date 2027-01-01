@@ -173,7 +173,7 @@ export function getMixedResolutions(item) {
 }
 
 export function collectAvailableGenres(items) {
-  const genresByKey = new Map([["anime", "Anime"]]);
+  const genresByKey = new Map();
 
   for (const item of items || []) {
     for (const label of collectGenreBadges(item)) {
@@ -184,13 +184,7 @@ export function collectAvailableGenres(items) {
     }
   }
 
-  const anime = genresByKey.get("anime");
-  const custom = Array.from(genresByKey.entries())
-    .filter(([key]) => key !== "anime")
-    .map(([, label]) => label)
-    .sort((a, b) => a.localeCompare(b));
-
-  return [anime, ...custom];
+  return Array.from(genresByKey.values()).sort((a, b) => a.localeCompare(b));
 }
 
 export function createLibraryView({
