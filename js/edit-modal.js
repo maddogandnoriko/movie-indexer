@@ -176,17 +176,36 @@ export function createEditModal({
         item.hasSubtitles = Boolean(item.hasSubtitles);
         item.needsRename = Boolean(item.needsRename);
 
-        const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
-        const incomingGenres = [...(selectedGenre ? [selectedGenre] : []), ...customGenres];
-        const seen = new Map();
-        for (const g of [...incomingGenres, ...existingGenres]) {
-          const clean = String(g || "").trim().replace(/\s+/g, " ");
-          if (!clean) continue;
-          const key = clean.toLowerCase();
-          if (!seen.has(key)) seen.set(key, key === "anime" ? "Anime" : clean);
-        }
-        item.genres = Array.from(seen.values());
+        
 
+        const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
+        const seen = new Map();
+
+        if (customGenres.length > 0) {
+          for (const g of [...existingGenres, ...customGenres]) {
+            const clean = String(g || "").trim().replace(/\s+/g, " ");
+            if (!clean) continue;
+            const key = clean.toLowerCase();
+            if (!seen.has(key)) seen.set(key, key === "anime" ? "Anime" : clean);
+          }
+          if (selectedGenre) {
+            const clean = selectedGenre.trim().replace(/\s+/g, " ");
+            const key = clean.toLowerCase();
+            const label = key === "anime" ? "Anime" : clean;
+            const rest = Array.from(seen.entries()).filter(([k]) => k !== key);
+            item.genres = [label, ...rest.map(([, v]) => v)];
+          } else {
+            item.genres = Array.from(seen.values());
+          }
+        } else if (selectedGenre) {
+          const clean = selectedGenre.trim().replace(/\s+/g, " ");
+          const key = clean.toLowerCase();
+          const label = key === "anime" ? "Anime" : clean;
+          const rest = existingGenres.filter((g) => String(g).toLowerCase() !== key);
+          item.genres = [label, ...rest];
+        } else {
+          item.genres = [];
+        }
 
 
         
