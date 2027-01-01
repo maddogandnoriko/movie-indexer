@@ -98,11 +98,10 @@ export function createEditModal({
       draftGenres = Array.isArray(existingItem.genres)
         ? normalizeTagList(existingItem.genres)
         : [];
-      const primaryGenre = draftGenres[0] || "";
       if (typeof populateGenreSelect === "function") {
-        populateGenreSelect(dom.editGenre, primaryGenre);
+        populateGenreSelect(dom.editGenre, "");
       } else if (dom.editGenre) {
-        dom.editGenre.value = primaryGenre;
+        dom.editGenre.value = "";
       }
       if (dom.editCustomGenre) dom.editCustomGenre.value = "";
       renderGenreChips();
@@ -291,9 +290,6 @@ export function createEditModal({
       dom.editGenre.value = "";
       renderGenreChips();
     });
-
-
-    
   }
   
   return {
