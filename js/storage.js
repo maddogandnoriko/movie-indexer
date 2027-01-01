@@ -440,7 +440,6 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         }
       }
 
-
       const sizeKeys = Object.keys(fileSizes || {}).filter(Boolean);
       const paths = Array.from(new Set([...(path ? [path] : []), ...sizeKeys]));
       
@@ -512,8 +511,7 @@ export function parseTextOrCsvList(text, existingItems = [], createId = defaultM
         path,
         //paths: path ? [path] : [],
       
-        path: path || paths[0] || "", paths).
-        
+        path: path || paths[0] || "", paths),
         
         needsRename,
         resolution,
