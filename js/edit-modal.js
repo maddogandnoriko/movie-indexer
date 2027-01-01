@@ -161,8 +161,10 @@ export function createEditModal({
     const selectedGenre = String(dom.editGenre?.value || "").trim();
     const customRaw = String(dom.editCustomGenre?.value || "").trim();
     const customGenres = customRaw ? customRaw.split(/[|;,]+/) : [];
-    const finalGenres = normalizeTagList([...draftGenres, ...customGenres]);
-
+    
+    commitCustomGenreInput(true);
+    const finalGenres = normalizeTagList([...draftGenres]);
+    
     if (id) {
       const item = state.items.find((it) => it.id === id);
       if (item) {
@@ -268,6 +270,28 @@ export function createEditModal({
     }
   }
 
+  function commitCustomGenreInput(flushRemainder = false) {
+    const input = dom.editCustomGenre;
+    if (!input) return;
+
+    const raw = input.value;
+    if (!raw) return;
+
+    const hasPipe = raw.includes("|");
+    if (!hasPipe && !flushRemainder) return;
+
+    const parts = raw.split("|");
+    const remainder = flushRemainder ? "" : (parts.pop() ?? "");
+    const completed = parts.map((g) => g.trim()).filter(Boolean);
+
+    if (completed.length > 0) {
+      draftGenres = normalizeTagList([...draftGenres, ...completed]);
+      renderGenreChips();
+    }
+
+    input.value = remainder.replace(/^\s+/, "");
+  }
+  
   function bindGenreControls() {
     if (genreControlsBound) return;
     genreControlsBound = true;
@@ -286,8 +310,26 @@ export function createEditModal({
       dom.editGenre.value = "";
       renderGenreChips();
     });
+
+    dom.editCustomGenre?.addEventListener("input", () => {
+      commitCustomGenreInput(false);
+    });
+
+    dom.editCustomGenre?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitCustomGenreInput(true);
+      } else if (
+        e.key === "Backspace" &&
+        !dom.editCustomGenre.value &&
+        draftGenres.length > 0
+      ) {
+        draftGenres = draftGenres.slice(0, -1);
+        renderGenreChips();
+      }
+    });
   }
-  
+
   return {
     toggleTvFields,
     updateEditDuplicateWarning,
