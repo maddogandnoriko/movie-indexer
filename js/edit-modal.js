@@ -287,9 +287,13 @@ export function createEditModal({
     dom.editGenre?.addEventListener("change", () => {
       const picked = String(dom.editGenre.value || "").trim();
       if (!picked) return;
-      draftGenres = normalizeTagList([picked, ...draftGenres]);
+      draftGenres = normalizeTagList([...draftGenres, picked]);
+      dom.editGenre.value = "";
       renderGenreChips();
     });
+
+
+    
   }
   
   return {
