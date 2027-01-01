@@ -119,7 +119,8 @@ function cacheDom() {
     "checkUpdatesBtn",
     "updateStatusText",
     "filterGenre",
-    "editGenre"
+    "editGenre",
+    "editCustomGenre"
   ];
 
   for (const id of ids) {
