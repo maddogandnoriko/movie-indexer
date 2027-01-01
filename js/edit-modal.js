@@ -99,6 +99,7 @@ export function createEditModal({
       } else if (dom.editGenre) {
         dom.editGenre.value = primaryGenre;
       }
+      dom.editCustomGenre.value = "";
     } else {
       dom.editModalTitle.textContent =
         state.activeTab === "wishlist" ? "Add to Wishlist" : "Add to Owned Library";
@@ -119,6 +120,7 @@ export function createEditModal({
       } else if (dom.editGenre) {
         dom.editGenre.value = "";
       }
+      dom.editCustomGenre.value = "";
     }
 
     toggleTvFields();
@@ -149,6 +151,10 @@ export function createEditModal({
     const codec = dom.editCodec?.value || detectCodec(title, path);
     const audio = dom.editAudio?.value.trim() || "";
     const selectedGenre = String(dom.editGenre?.value || "").trim();
+    const customRaw = String(dom.editCustomGenre?.value || "").trim();
+    const customGenres = customRaw
+      ? customRaw.split(/[|;,]+/).map((g) => g.trim()).filter(Boolean)
+      : [];
 
     if (id) {
       const item = state.items.find((it) => it.id === id);
@@ -171,14 +177,19 @@ export function createEditModal({
         item.needsRename = Boolean(item.needsRename);
 
         const existingGenres = Array.isArray(item.genres) ? [...item.genres] : [];
-        if (selectedGenre) {
-          const lower = selectedGenre.toLowerCase();
-          const withoutDupes = existingGenres.filter((g) => String(g).toLowerCase() !== lower);
-          item.genres = [selectedGenre, ...withoutDupes];
-        } else {
-          item.genres = existingGenres;
+        const incomingGenres = [...(selectedGenre ? [selectedGenre] : []), ...customGenres];
+        const seen = new Map();
+        for (const g of [...incomingGenres, ...existingGenres]) {
+          const clean = String(g || "").trim().replace(/\s+/g, " ");
+          if (!clean) continue;
+          const key = clean.toLowerCase();
+          if (!seen.has(key)) seen.set(key, key === "anime" ? "Anime" : clean);
         }
+        item.genres = Array.from(seen.values());
 
+
+
+        
         const currentPaths = Array.isArray(item.paths) ? item.paths : [];
         if (currentPaths.length <= 1) {
           item.paths = path ? [path] : [];
@@ -200,7 +211,14 @@ export function createEditModal({
         audio,
         audios: audio ? [audio] : [],
         hasSubtitles: false,
-        genres: selectedGenre ? [selectedGenre] : [],
+        genres: Array.from(
+          new Map(
+            [...(selectedGenre ? [selectedGenre] : []), ...customGenres]
+              .map((g) => String(g || "").trim().replace(/\s+/g, " "))
+              .filter(Boolean)
+              .map((g) => [g.toLowerCase(), g.toLowerCase() === "anime" ? "Anime" : g])
+          ).values()
+        ),
         needsRename: false
       });
     }
