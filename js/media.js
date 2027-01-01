@@ -77,6 +77,7 @@ export function sortKeyTitle(title) {
     .toLowerCase();
 }
 
+/*
 export function parseSeasonInput(input) {
   if (Array.isArray(input)) {
     return input
@@ -88,6 +89,35 @@ export function parseSeasonInput(input) {
   const parts = String(input || "").split(",");
   for (const part of parts) {
     const trimmed = part.trim();
+    const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      const start = Number(rangeMatch[1]);
+      const end = Number(rangeMatch[2]);
+      if (start > 0 && end >= start && end - start <= 100) {
+        for (let s = start; s <= end; s++) nums.add(s);
+      }
+    } else if (/^\d+$/.test(trimmed)) {
+      const n = Number(trimmed);
+      if (n > 0) nums.add(n);
+    }
+  }
+  return Array.from(nums).sort((a, b) => a - b);
+}
+*/
+export function parseSeasonInput(input) {
+  if (Array.isArray(input)) {
+    return input
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .sort((a, b) => a - b);
+  }
+  const nums = new Set();
+  const parts = String(input || "").split(",");
+  for (const part of parts) {
+    const trimmed = part
+      .trim()
+      .replace(/^(?:season\s*|s)/i, "")
+      .replace(/-\s*(?:season\s*|s)/i, "-");
     const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
     if (rangeMatch) {
       const start = Number(rangeMatch[1]);
