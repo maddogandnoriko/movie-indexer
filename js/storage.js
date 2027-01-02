@@ -62,7 +62,10 @@ export function loadLibraryState(createId = defaultMakeId) {
           const type = detectMediaType(item.title, item.path, seasons, episodes, item.type);
           const resolution = item.resolution || detectResolution(item.title, item.path);
           const sizeBytes = Number(item.sizeBytes) > 0 ? Number(item.sizeBytes) : 0;
-        
+          const fileSizes =
+            item.fileSizes && typeof item.fileSizes === "object" && !Array.isArray(item.fileSizes)
+              ? { ...item.fileSizes }
+              : {};
           const sizePaths = Object.keys(fileSizes).filter(Boolean);
           const paths = Array.from(
             new Set([
@@ -71,11 +74,6 @@ export function loadLibraryState(createId = defaultMakeId) {
               ...sizePaths
             ])
           );
-          
-          const fileSizes =
-            item.fileSizes && typeof item.fileSizes === "object" && !Array.isArray(item.fileSizes)
-              ? { ...item.fileSizes }
-              : {};
           
           const rawDur = item?.durationSec;
           const durationSec =
