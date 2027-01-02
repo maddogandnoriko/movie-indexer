@@ -1,4 +1,4 @@
-const FALLBACK_VERSION= "v1.5.7";
+const FALLBACK_VERSION= "v1.5.8";
 const CACHE_PREFIX = "movie-indexer-";
 const ASSETS_TO_CACHE = [
   "./",
@@ -10,6 +10,33 @@ const ASSETS_TO_CACHE = [
   "./icon-maskable-512.png",
   "./css/styles.css",
   "./js/app.js",
+  "./js/edit-modal.js",
+  "./js/library-view.js",
+  "./js/media.js",
+  "./js/scanner.js",
+  "./js/storage.js",
+  "./js/ui-chrome.js",
+  "./js/vendor/mediabunny.min.mjs"
+];
+
+
+
+
+
+
+const FALLBACK_VERSION = "v1.5.6";
+const CACHE_PREFIX = "movie-indexer-";
+const ASSETS_TO_CACHE = [
+  "./",
+  "./index.html",
+  "./version.json",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./css/styles.css",
+  "./js/app.js",
+  "./js/edit-modal.js",
   "./js/library-view.js",
   "./js/media.js",
   "./js/storage.js",
@@ -17,6 +44,32 @@ const ASSETS_TO_CACHE = [
   "./js/ui-chrome.js",
   "./js/vendor/mediabunny.min.mjs"
 ];
+
+let activeCacheName = null;
+
+async function resolveCacheName() {
+  if (activeCacheName) return activeCacheName;
+  const version = await getAppVersion();
+  activeCacheName = `${CACHE_PREFIX}${version}`;
+  return activeCacheName;
+}
+
+async function matchFromAnyCache(request) {
+  const primaryName = await resolveCacheName();
+  const primaryCache = await caches.open(primaryName);
+  const direct =
+    (await primaryCache.match(request, { ignoreSearch: true })) ||
+    (await caches.match(request, { ignoreSearch: true }));
+  if (direct) return direct;
+
+  if (request.mode === "navigate") {
+    return (
+      (await primaryCache.match("./index.html")) ||
+      (await caches.match("./index.html"))
+    );
+  }
+  return null;
+}
 
 async function getAppVersion() {
   try {
@@ -36,24 +89,25 @@ async function getCacheVersion() {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    getCacheVersion().then((cacheVersion) =>
+    resolveCacheName().then((cacheVersion) =>
       caches.open(cacheVersion).then((cache) => cache.addAll(ASSETS_TO_CACHE))
     )
   );
-  // self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    getCacheVersion().then((cacheVersion) =>
-      caches.keys().then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== cacheVersion)
-            .map((key) => caches.delete(key))
-        )
-      )
-    ).then(() => self.clients.claim())
+    (async () => {
+      activeCacheName = null;
+      const cacheVersion = await resolveCacheName();
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== cacheVersion)
+          .map((key) => caches.delete(key))
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
@@ -75,20 +129,13 @@ self.addEventListener("fetch", (event) => {
             networkResponse.status === 200 &&
             networkResponse.type === "basic"
           ) {
-            const cacheVersion = await getCacheVersion();
+            const cacheVersion = await resolveCacheName();
             const clone = networkResponse.clone();
             caches.open(cacheVersion).then((cache) => cache.put(event.request, clone));
           }
           return networkResponse;
         })
-        .catch(async () => {
-          const cacheVersion = await getCacheVersion();
-          const cache = await caches.open(cacheVersion);
-          return (
-            (await cache.match(event.request, { ignoreSearch: true })) ||
-            caches.match(event.request, { ignoreSearch: true })
-          );
-        })
+        .catch(() => matchFromAnyCache(event.request))
     );
     return;
   }
@@ -104,7 +151,7 @@ self.addEventListener("fetch", (event) => {
           networkResponse.status === 200 &&
           networkResponse.type === "basic"
         ) {
-          const cacheVersion = await getCacheVersion();
+          const cacheVersion = await resolveCacheName();
           const clone = networkResponse.clone();
           caches.open(cacheVersion).then((cache) => cache.put(event.request, clone));
         }
